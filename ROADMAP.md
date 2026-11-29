@@ -1,8 +1,8 @@
 # ElectronicWerk Roadmap
 
-> **Status:** v0.36 (2026-11-29). M0 to M22 are complete (releases v0.1.0 to
-> v0.23.0; M0, M1 and M3 accepted by the maintainer). Next: M23 (exchange),
-> then M24 (v1.0).
+> **Status:** v0.37 (2026-11-29). M0 to M23 are complete (releases v0.1.0 to
+> v0.24.0; M0, M1 and M3 accepted by the maintainer). Next: M24 (hardening
+> and v1.0).
 > The GitHub integration (M11) is switched off since v0.14.1 until the
 > maintainer decides to offer it (ADR-0014).
 > This roadmap is a living document. It **must** be updated with every feature
@@ -261,7 +261,7 @@ own work only. Maintainer test cycles and feedback come on top. Status values:
 | M20 | Everyday editing                                      | v0.21.0 | F17               | 8–12 S          | ✅     |
 | M21 | Layout construction                                   | v0.22.0 | F18               | 10–15 S         | ✅     |
 | M22 | Layout routing                                        | v0.23.0 | F19               | 12–20 S         | ✅     |
-| M23 | Exchange: ODB++, Gerber to board, version comparison  | v0.24.0 | F20               | 8–12 S          | ⬜     |
+| M23 | Exchange: ODB++, Gerber to board, version comparison  | v0.24.0 | F20               | 8–12 S          | ✅     |
 | M24 | Hardening, UX audit, final docs and videos            | v1.0.0  | T3–T5, D1         | 6–10 S          | ⬜     |
 |     | **Total to v1.0**                                     |         |                   | **≈ 185–280 S** |        |
 
@@ -1137,7 +1137,7 @@ and MCP `route_board`; `ewerk synth routing` makes a demo board. Measured: a
 dense four-layer board with 1,268 connections from scratch, 97 % routed in
 about 40 s without a DRC violation. See ADR-0023.
 
-### M23 — Exchange (v0.24.0, 8–12 S)
+### M23 — Exchange (v0.24.0, 8–12 S) ✅
 
 - **ODB++ export** in the output jobs.
 - **Gerber to board:** Gerber and drill files back into an editable board
@@ -1145,6 +1145,23 @@ about 40 s without a DRC violation. See ADR-0023.
 - **Version comparison** of schematics and boards (two files, two Git
   revisions, a file and its last save): changed, added and removed
   objects listed and shown in colour.
+
+Done in v0.24.0: the ODB++ output (product model 8.1 after the published
+specification: matrix with the stack-up, features with standard and user
+symbols, profile, packages and components of both sides, `eda/data` with
+the subnets of every net, the CAD netlist; TGZ, ZIP or folder, mm or inch),
+checked by reading its copper back and against KiCad 10's model of the
+example board; Gerber, Excellon and IPC-D-356 files (also in ZIP archives)
+to a new project with a board — roles from X2 file functions and file
+names, pads fitted to the flashes, vias and through-hole pads from the
+attributes, copper regions as zones, nets from the touching copper named by
+X2 or the netlist, shorts reported (`import.gerberProbe`, `import.gerber`,
+`ewerk import gerber`), checked by a round trip of our own files and with
+KiCad's; the version comparison by object id with the old and new areas of
+every difference, against the last save, another file or Git revisions read
+with isomorphic-git (`compare.documents`, `compare.files`, `view.scene` with
+a source, `ewerk diff`). Fixed on the way: outlines without a width were
+missing from the Gerber profile. See ADR-0024.
 
 ### M24 — Hardening, UX audit, final docs and videos (v1.0.0, 6–10 S)
 
@@ -1298,4 +1315,5 @@ about 40 s without a DRC violation. See ADR-0023.
 | 2026-11-23 | v0.34      | M20 complete: v0.21.0 with the everyday editing tools — selection filter, select similar and multi-edit, net inspector, net colours, groups, custom shortcuts, calculators, logos and QR codes (ADR-0021).                                                                                                                                                                                                                                                 |
 | 2026-11-23 | v0.35      | M21 complete: v0.22.0 with layout construction — dimensions, fabrication drawing, rooms, creepage check, padstacks, via filling after IPC-4761, design blocks (ADR-0022).                                                                                                                                                                                                                                                                                  |
 | 2026-11-29 | v0.36      | M22 complete: v0.23.0 with layout routing — arc corners and rounded corners, fan-out of BGA and QFN parts, bus routing, the built-in autorouter (ADR-0023).                                                                                                                                                                                                                                                                                                |
+| 2026-11-29 | v0.37      | M23 complete: v0.24.0 with exchange — ODB++ export, Gerber files to an editable board, version comparison of sheets and boards with Git revisions (ADR-0024).                                                                                                                                                                                                                                                                                              |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |

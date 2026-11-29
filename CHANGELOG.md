@@ -6,6 +6,35 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **ODB++ export**: the output **ODB++** writes the whole board as an ODB++
+  8.1 product model — the layer matrix with the stack-up, copper with nets,
+  solder mask, paste, silkscreen, drills, outline, the parts of both sides
+  and the netlist for the electrical test — as a TGZ file, a ZIP file or a
+  folder, in millimetres or inches. See [ODB++](docs/guide/gerber-drill.md#odb).
+- **Gerber files to a board** (start screen, **File → Import Gerber
+  Files…**): Gerber, drill and IPC-D-356 files, also in a ZIP archive,
+  become a new project with an editable board — tracks, pads, vias,
+  through-hole pads, zones, mask and paste margins, silkscreen and outline.
+  The nets follow from the copper that touches and take their names from
+  the X2 attributes or the netlist; parts are grouped by designator; shorts
+  in the files are reported. `ewerk import gerber` does the same on the
+  command line. See [Gerber files to a board](docs/guide/gerber-import.md).
+- **Version comparison** (**Compare versions** in the details of a sheet or
+  board, or in the command palette): the open document, its last save,
+  another file or any Git revision of the file, compared object by object —
+  added, changed and removed objects listed and marked in colour on the
+  drawing, moved ones also where they were. `ewerk diff` compares two files
+  (also Git revisions through the shell). See
+  [Comparing versions](docs/guide/compare.md).
+
+### Fixed
+
+- Board outlines drawn without a line width (Eagle's dimension layer) were
+  missing from the Gerber profile file and other outputs; they are now
+  plotted with a 0.1 mm pen.
+
 ## [0.23.0] - 2026-11-29
 
 Layout routing: the routing aids of professional layout tools — arc tracks
