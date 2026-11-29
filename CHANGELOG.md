@@ -6,25 +6,35 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-29
+
+Layout routing: the routing aids of professional layout tools — arc tracks
+and rounded corners, fan-out of BGA and QFN parts, bus routing of many nets
+at once, and a built-in autorouter with rip-up and reroute. Every new track
+bends at 45° unless the board allows 90°.
+
 ### Added
 
 - **Arc tracks**: _Arc corners_ in the layout toolbar rounds the corners of
   new routes with arcs that touch both segments (radius next to it; smaller
   where the segments are short or other copper is close). **Round corners**
   rounds the corners of routed tracks — the selection, their nets or the
-  whole board — and turns arcs back into corners.
+  whole board — and turns arcs back into corners. See
+  [Arc tracks and rounded corners](docs/guide/arc-tracks.md).
 - **Fan-out** of BGA, QFN and other parts: a short track and a via at every
   free pad of the selected parts — dog-bones diagonally out of every quarter
   of a ball grid, rows along the edges leading outwards with staggered vias
   where they do not fit side by side, vias in the pad (filled and capped,
   IPC-4761 type VII) where nothing else fits, and thermal vias in an exposed
   pad. Every via and track keeps the design rules; the summary lists what
-  each part gets and which pads are left out, and why.
+  each part gets and which pads are left out, and why. See
+  [Fan-out of BGA and QFN parts](docs/guide/fanout.md).
 - **Bus routing** (<kbd>7</kbd>): click the pads of several nets one after
   another, then route them together — side by side at the clearance of
   their nets, in the order of their pads so they never cross, out of the row
   of pads and onto their lanes at 45°. A click on a pad of one of the nets
-  at the far end lands every track on its own pad.
+  at the far end lands every track on its own pad. See
+  [Bus routing](docs/guide/bus-routing.md).
 - **Built-in autorouter** (Autorouter → Built-in): routes the unrouted
   connections with 45° bends on the layers you choose, with vias between
   them, sizes and clearances from the design rules, locked tracks kept. A
@@ -34,7 +44,9 @@ project uses [Semantic Versioning](https://semver.org/).
   and reroute). It runs in the background with its progress and can be
   stopped; the result goes in as one step, with the zones filled again.
   `ewerk board route` and the MCP tool `route_board` use it too (`--ripup`,
-  `--no-vias`).
+  `--no-vias`). See [Autorouter](docs/guide/autorouter.md).
+- `ewerk synth routing`: a small demo board with a BGA, a QFN and headers
+  for trying the routing aids.
 
 ### Changed
 
@@ -1697,7 +1709,9 @@ quality gates and the delivery pipeline that every later feature builds on.
   process ([ujap1994.github.io/ElectronicWerk](https://ujap1994.github.io/ElectronicWerk/)).
   **Help → Documentation** opens it.
 
-[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.22.0...v0.23.0
+[0.22.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.19.0...v0.19.1
