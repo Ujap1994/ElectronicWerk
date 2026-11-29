@@ -103,6 +103,18 @@ pub struct Hidden {
     pub severity: ErcSeverity,
     /// How many are not listed.
     pub count: usize,
+    /// Where they are and a hash of their keys, so that a check of a region
+    /// can replace those it finds again (not sent: 24 bytes each instead of
+    /// a whole finding).
+    #[serde(skip)]
+    pub at: Vec<(Point, u64)>,
+}
+
+/// The hash of a finding key (FNV-1a).
+fn key_hash(key: &str) -> u64 {
+    key.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 /// Counts of a report.
@@ -413,8 +425,10 @@ impl Context<'_> {
                     code: code.to_owned(),
                     severity,
                     count: 0,
+                    at: Vec::new(),
                 });
                 hidden.count += 1;
+                hidden.at.push((at.point(), key_hash(&key)));
                 return;
             }
             *kept += 1;
@@ -607,6 +621,16 @@ pub fn merge(previous: Report, fresh: Report, region: BBox, max_clearance: f64) 
     sort(&mut fresh_findings);
     let fresh_keys: crate::fast::FastSet<&str> =
         fresh_findings.iter().map(|f| f.key.as_str()).collect();
+    let fresh_hashes: crate::fast::FastSet<u64> = fresh_findings
+        .iter()
+        .map(|f| key_hash(&f.key))
+        .chain(
+            fresh
+                .hidden
+                .iter()
+                .flat_map(|h| h.at.iter().map(|(_, k)| *k)),
+        )
+        .collect();
     // The findings are sorted by code: the answer for one code serves the
     // next finding too.
     let mut last_code: Option<(String, bool)> = None;
@@ -634,12 +658,27 @@ pub fn merge(previous: Report, fresh: Report, region: BBox, max_clearance: f64) 
         findings.push(finding);
     }
     findings.extend(rest);
-    // Findings beyond the listing limit: those of the earlier check stay
-    // (an estimate until the next full check), the region's are added.
-    let mut hidden = previous.hidden;
+    // Findings beyond the listing limit: those of the earlier check outside
+    // the region stay, the region's come from the new check (as the listed
+    // ones). Without their places they stay as an estimate.
+    let mut hidden: Vec<Hidden> = previous
+        .hidden
+        .into_iter()
+        .filter(|h| local(&h.code))
+        .filter_map(|mut h| {
+            if h.at.len() == h.count {
+                h.at.retain(|(p, key)| !inside(*p) && !fresh_hashes.contains(key));
+                h.count = h.at.len();
+            }
+            (h.count > 0).then_some(h)
+        })
+        .collect();
     for h in fresh.hidden {
         match hidden.iter_mut().find(|own| own.code == h.code) {
-            Some(own) => own.count += h.count,
+            Some(own) => {
+                own.count += h.count;
+                own.at.extend(h.at);
+            }
             None => hidden.push(h),
         }
     }
@@ -2267,6 +2306,7 @@ mod tests {
             code: "clearance".into(),
             severity: ErcSeverity::Error,
             count: 5,
+            at: Vec::new(),
         }];
         let counts = count(&[], &hidden, 2);
         assert_eq!((counts.errors, counts.warnings, counts.unrouted), (5, 0, 2));
@@ -2283,6 +2323,32 @@ mod tests {
         );
         assert_eq!(merged.counts.errors, 5);
         assert_eq!(merged.hidden, hidden);
+        // With their places, those in the region give way to the new check.
+        let placed = vec![Hidden {
+            code: "clearance".into(),
+            severity: ErcSeverity::Error,
+            count: 3,
+            at: vec![
+                (Point::mm(0, 0), 1),
+                (Point::mm(10, 0), 2),
+                (Point::mm(20, 0), 3),
+            ],
+        }];
+        let previous = Report {
+            hidden: placed,
+            ..Report::default()
+        };
+        let merged = merge(
+            previous,
+            Report::default(),
+            BBox::of(V::new(0.0, 0.0)).grow(1e6),
+            0.0,
+        );
+        assert_eq!(merged.counts.errors, 2);
+        assert_eq!(
+            merged.hidden[0].at,
+            [(Point::mm(10, 0), 2), (Point::mm(20, 0), 3)]
+        );
     }
 
     #[test]
