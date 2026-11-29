@@ -167,16 +167,22 @@ export const GERBER_EXTENSIONS = [
 export async function chooseGerbers(
   window: BrowserWindow | null,
   t: Translate,
+  forImport = false,
 ): Promise<readonly string[] | null> {
   const stub = takeQueued();
   if (stub !== null) {
     return stub.answer === null ? null : stub.answer.split('\n').filter((p) => p !== '');
   }
   const options: Electron.OpenDialogOptions = {
-    title: t('dialogs.gerberTitle'),
+    title: forImport ? t('dialogs.gerberImportTitle') : t('dialogs.gerberTitle'),
     properties: ['openFile', 'multiSelections'],
     filters: [
-      { name: t('dialogs.gerberFilter'), extensions: [...GERBER_EXTENSIONS] },
+      forImport
+        ? {
+            name: t('dialogs.gerberImportFilter'),
+            extensions: [...GERBER_EXTENSIONS, 'zip', 'ipc', 'd356', 'gm', 'g7', 'g8'],
+          }
+        : { name: t('dialogs.gerberFilter'), extensions: [...GERBER_EXTENSIONS] },
       { name: t('dialogs.allFiles'), extensions: ['*'] },
     ],
   };

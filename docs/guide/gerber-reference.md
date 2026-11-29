@@ -8,7 +8,8 @@ drawing**: filled areas on user layers, under your own design. Use it to
 - **compare** a design with the files that were sent to the board maker.
 
 The areas are drawings only — no copper, no nets — and do not end up in
-your own Gerber files.
+your own Gerber files. To turn the files into a board with tracks, pads,
+vias and nets instead, see [Gerber files to a board](./gerber-import).
 
 ![The Gerber reference dialog](/screenshots/gerber-reference-dialog.png)
 

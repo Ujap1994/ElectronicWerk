@@ -477,3 +477,104 @@ fn odb_holds_the_parts_nets_and_netlist_of_kicad() {
     assert!(matrix.contains("NAME=CU.IN1") && matrix.contains("TYPE=DIELECTRIC"));
     assert!(matrix.contains("START_NAME=cu.top\n    END_NAME=cu.bottom"));
 }
+
+#[test]
+fn kicad_gerbers_become_a_board() {
+    use ew_output::gerber_board::{Role, Source, build, classify};
+    let dir = fixture("tests/fixtures/blinky-kicad");
+    let mut sources = Vec::new();
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let role = classify(&name, &text);
+        sources.push(Source { name, role, text });
+    }
+    sources.sort_by(|a, b| a.name.cmp(&b.name));
+    for s in &sources {
+        eprintln!("{} → {}", s.name, s.role);
+    }
+    assert!(sources.iter().any(|s| s.role == Role::Outline));
+    let built = build(&sources, "blinky").unwrap();
+    eprintln!("{:#?}", built.summary);
+    let pcb = board();
+    let rebuilt = &built.pcb;
+    // The fixture's copper joins nets on purpose; the build reports the
+    // same shorts as the connectivity of the original board.
+    let shorts = built
+        .summary
+        .notes
+        .iter()
+        .find(|n| n.code == "shorts")
+        .map(|n| n.args[1].clone())
+        .unwrap_or_default();
+    let groups: Vec<Vec<&str>> = shorts
+        .split("; ")
+        .map(|g| g.split(", ").collect())
+        .collect();
+    let b = ew_pcb::items::Board::new(&pcb);
+    let names: std::collections::HashMap<_, _> =
+        pcb.nets.iter().map(|n| (n.id, n.name.clone())).collect();
+    for short in &ew_pcb::connectivity::analyze(&b).shorts {
+        let net = |i: usize| b.copper[i].net.and_then(|n| names.get(&n).cloned());
+        if let (Some(na), Some(nb)) = (net(short.a), net(short.b)) {
+            assert!(
+                groups
+                    .iter()
+                    .any(|g| g.contains(&na.as_str()) && g.contains(&nb.as_str())),
+                "{na} / {nb} in {shorts}"
+            );
+        }
+    }
+    assert_eq!(built.summary.layers, 4);
+    // KiCad's X2 attributes name every part and net.
+    let mut designators: Vec<String> = rebuilt
+        .footprints
+        .iter()
+        .map(|f| f.designator.clone())
+        .collect();
+    designators.sort();
+    let mut expected: Vec<String> = pcb
+        .footprints
+        .iter()
+        .map(|f| f.designator.clone())
+        .collect();
+    expected.sort();
+    assert_eq!(designators, expected);
+    let mut nets: Vec<String> = rebuilt.nets.iter().map(|n| n.name.clone()).collect();
+    nets.sort();
+    for name in ["/CV", "/DIS", "/LED_A", "/OUT", "/TRIG", "GND", "VCC"] {
+        assert!(nets.iter().any(|n| n == name), "{name} in {nets:?}");
+    }
+    assert_eq!(rebuilt.vias.len(), pcb.vias.len());
+    assert_eq!(rebuilt.tracks.len(), pcb.tracks.len());
+    assert_eq!(
+        rebuilt
+            .footprints
+            .iter()
+            .map(|f| f.pads.len())
+            .sum::<usize>(),
+        pcb.footprints.iter().map(|f| f.pads.len()).sum::<usize>()
+    );
+    // The copper of the new board, plotted again, is KiCad's copper.
+    let resolve = |s: &str| s.to_owned();
+    let art = BoardArt::new(rebuilt, ArtOptions::default(), &resolve);
+    let options = GerberOptions {
+        layers: vec![
+            Layer::Copper(CopperLayer::Top),
+            Layer::Copper(CopperLayer::Bottom),
+        ],
+        job_file: false,
+        ..GerberOptions::default()
+    };
+    let ours = gerbers(&art, &options, &context());
+    for (file, suffix) in ours.iter().zip(["F_Cu.gtl", "B_Cu.gbl"]) {
+        let image = read::read(&String::from_utf8(file.data.clone()).unwrap()).unwrap();
+        let kicad = reference(suffix);
+        let offset = alignment(&image, &kicad);
+        let ratio = compare(&image, &kicad, offset, suffix);
+        assert!(ratio < 0.005, "{suffix}: {:.3} %", ratio * 100.0);
+    }
+}

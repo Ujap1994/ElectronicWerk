@@ -9,6 +9,7 @@ import {
   type ImportFinding,
 } from '@shared/project';
 
+import { isCopperRole, type GerberSummary } from '../project/gerber';
 import { useProject } from '../project/ProjectProvider';
 import { useAppState } from '../state';
 import { Icon } from './Icon';
@@ -294,6 +295,290 @@ function ImportReportDialog(): ReactNode {
   );
 }
 
+/** The translated name of a file role of the Gerber import. */
+function roleLabel(t: Translate, role: string): string {
+  const inner = /^cu\.in(\d+)$/u.exec(role);
+  if (inner !== null) {
+    return t('exchange.gerber.roles.inner', { n: inner[1] ?? '' });
+  }
+  // `mask.top` → `maskTop`.
+  const key = role.replace(/\.(\w)/u, (_, c: string) => c.toUpperCase());
+  return t(`exchange.gerber.roles.${key}` as MessageKey);
+}
+
+const GERBER_NOTES = new Set([
+  'noDrill',
+  'noOutline',
+  'emptyOutline',
+  'oddDraws',
+  'shorts',
+  'generatedNets',
+  'loosePads',
+  'viaOpenings',
+  'warnings',
+]);
+
+function GerberImportDialog(): ReactNode {
+  const { t, appInfo } = useAppState();
+  const { prompts, runGerberImport, closeGerberImport } = useProject();
+  const formId = useId();
+  const probe = prompts.gerberImport;
+  const [roles, setRoles] = useState<Readonly<Record<string, string>>>(() =>
+    Object.fromEntries((probe?.files ?? []).map((file) => [file.id, file.role])),
+  );
+  const [name, setName] = useState(probe?.name ?? '');
+  const [location, setLocation] = useState('');
+  const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([window.ew.projects.recent(), window.ew.projects.defaultLocation()]).then(
+      ([recent, fallback]) => {
+        if (!cancelled) {
+          setLocation((current) => (current === '' ? (recent.lastLocation ?? fallback) : current));
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (probe === null) {
+    return null;
+  }
+  const nameProblem = checkName(name);
+  const copper = probe.files.some((file) => isCopperRole(roles[file.id] ?? file.role));
+  const valid = nameProblem === null && location.trim() !== '' && copper;
+  const target = joinPath(location.trim(), sanitizeFolderName(name), appInfo.platform);
+  const submit = (): void => {
+    setTouched(true);
+    if (valid) {
+      void runGerberImport({
+        files: probe.files.map((file) => ({ id: file.id, role: roles[file.id] ?? file.role })),
+        name: name.trim(),
+        location: location.trim(),
+      });
+    }
+  };
+  return (
+    <Modal
+      title={t('exchange.gerber.title')}
+      testId="gerber-import-dialog"
+      className="dialog--wide"
+      onClose={closeGerberImport}
+      footer={
+        <>
+          <button type="button" className="button" onClick={closeGerberImport}>
+            {t('wizard.cancel')}
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            data-testid="gerber-import-start"
+            disabled={(touched && !valid) || !copper}
+            onClick={submit}
+          >
+            {t('exchange.gerber.start')}
+          </button>
+        </>
+      }
+    >
+      <p className="dialog__text dialog__text--muted">{t('exchange.gerber.intro')}</p>
+      {probe.files.length === 0 ? (
+        <p className="callout callout--warning">
+          <Icon name="warning" />
+          <span>{t('exchange.gerber.none')}</span>
+        </p>
+      ) : (
+        <table className="netlist-table gerber-files" data-testid="gerber-files">
+          <thead>
+            <tr>
+              <th>{t('exchange.gerber.file')}</th>
+              <th>{t('exchange.gerber.kind')}</th>
+              <th>{t('exchange.gerber.role')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {probe.files.map((file) => (
+              <tr key={file.id} data-testid="gerber-file">
+                <td>
+                  <code title={file.id}>{file.name}</code>
+                </td>
+                <td title={file.function}>{t(`exchange.gerber.kinds.${file.kind}`)}</td>
+                <td>
+                  <select
+                    className="field__control"
+                    aria-label={`${t('exchange.gerber.role')}: ${file.name}`}
+                    data-testid={`gerber-role-${file.name}`}
+                    value={roles[file.id] ?? file.role}
+                    onChange={(event) => {
+                      const role = event.target.value;
+                      setRoles((current) => ({ ...current, [file.id]: role }));
+                    }}
+                  >
+                    {probe.roles.map((role) => (
+                      <option key={role} value={role}>
+                        {roleLabel(t, role)}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!copper && probe.files.length > 0 && (
+        <p className="field__error" data-testid="gerber-no-copper">
+          {t('exchange.gerber.noCopper')}
+        </p>
+      )}
+      <label className="field">
+        <span className="field__label">{t('exchange.gerber.name')}</span>
+        <input
+          className="field__control"
+          value={name}
+          data-testid="gerber-import-name"
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              submit();
+            }
+          }}
+        />
+        {touched && nameProblem !== null && (
+          <span className="field__error">{t(NAME_ERRORS[nameProblem])}</span>
+        )}
+      </label>
+      <div className="field">
+        <label className="field__label" htmlFor={`${formId}-location`}>
+          {t('exchange.gerber.location')}
+        </label>
+        <div className="field__row">
+          <input
+            id={`${formId}-location`}
+            className="field__control field__control--grow"
+            value={location}
+            data-testid="gerber-import-location"
+            onChange={(event) => {
+              setLocation(event.target.value);
+            }}
+          />
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              void window.ew.dialogs.chooseFolder(location, 'location').then((chosen) => {
+                if (chosen !== null) {
+                  setLocation(chosen);
+                }
+              });
+            }}
+          >
+            {t('exchange.gerber.change')}
+          </button>
+        </div>
+        <span className="field__hint" data-testid="gerber-import-target">
+          {t('exchange.gerber.target', { path: target })}
+        </span>
+      </div>
+    </Modal>
+  );
+}
+
+const GERBER_COUNTS: readonly (keyof Omit<GerberSummary, 'shift' | 'notes'>)[] = [
+  'layers',
+  'tracks',
+  'vias',
+  'pads',
+  'parts',
+  'loosePads',
+  'zones',
+  'nets',
+  'namedNets',
+  'drawings',
+  'holes',
+];
+
+function GerberReportDialog(): ReactNode {
+  const { t, snapshot } = useAppState();
+  const { prompts, closeGerberReport, showInFolder } = useProject();
+  const prompt = prompts.gerberReport;
+  if (prompt === null) {
+    return null;
+  }
+  const { summary } = prompt;
+  const format = new Intl.NumberFormat(snapshot.language);
+  return (
+    <Modal
+      title={t('exchange.gerber.reportTitle')}
+      testId="gerber-report"
+      className="dialog--wide"
+      onClose={closeGerberReport}
+      footer={
+        <>
+          <button
+            type="button"
+            className="button dialog__footer-start"
+            data-testid="gerber-report-show"
+            onClick={() => {
+              showInFolder(prompt.reportFile);
+            }}
+          >
+            {t('exchange.gerber.showReport')}
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            data-testid="gerber-report-close"
+            onClick={closeGerberReport}
+          >
+            {t('validation.close')}
+          </button>
+        </>
+      }
+    >
+      <p className="dialog__text">{t('exchange.gerber.reportIntro')}</p>
+      <dl className="import-counts" data-testid="gerber-counts">
+        {GERBER_COUNTS.map((key) => (
+          <div key={key} className="import-counts__row" data-testid={`gerber-count-${key}`}>
+            <dt>{t(`exchange.gerber.counts.${key}`)}</dt>
+            <dd className="import-counts__value">{format.format(summary[key])}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="dialog__section">{t('exchange.gerber.notes')}</h3>
+      {summary.notes.length === 0 ? (
+        <p className="dialog__text" data-testid="gerber-no-notes">
+          {t('exchange.gerber.noNotes')}
+        </p>
+      ) : (
+        <ul className="issues" data-testid="gerber-notes">
+          {summary.notes.map((note) => (
+            <li
+              key={`${note.code}-${note.args.join('|')}`}
+              className="issues__item issues__item--warning"
+            >
+              <Icon name="warning" />
+              <div className="issues__message">
+                {GERBER_NOTES.has(note.code)
+                  ? t(`exchange.gerber.note.${note.code}` as MessageKey, {
+                      0: note.args[0] ?? '',
+                      1: note.args[1] ?? '',
+                    })
+                  : note.code}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
 const DIFFERENCES_SHOWN = 30;
 
 function NetlistDialog(): ReactNode {
@@ -417,6 +702,8 @@ export function ImportDialogs(): ReactNode {
     <>
       {prompts.kicadImport !== null && <KicadImportDialog key={prompts.kicadImport.source} />}
       <ImportReportDialog />
+      {prompts.gerberImport !== null && <GerberImportDialog />}
+      <GerberReportDialog />
       <NetlistDialog />
     </>
   );

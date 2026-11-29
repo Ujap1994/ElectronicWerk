@@ -426,6 +426,106 @@ fn print_findings(report: &Value, out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
+/// `ewerk import gerber`: the files with their roles, then the new
+/// project with the board built from them.
+#[allow(clippy::too_many_arguments, reason = "the options of one command")]
+fn import_gerber(
+    engine: &mut Engine,
+    dir: &Path,
+    sources: &[PathBuf],
+    name: Option<String>,
+    roles: &[String],
+    dry_run: bool,
+    json: bool,
+    out: &mut impl Write,
+) -> Outcome {
+    let probe = call(engine, "import.gerberProbe", json!({"paths": sources}))?;
+    let mut files: Vec<Value> = probe["files"].as_array().cloned().unwrap_or_default();
+    for assignment in roles {
+        let Some((file, role)) = assignment.split_once('=') else {
+            return Err(Failure(format!("`{assignment}` is not FILE=ROLE")));
+        };
+        let matched = files
+            .iter_mut()
+            .filter(|f| {
+                f["name"].as_str() == Some(file)
+                    || f["id"].as_str().is_some_and(|id| id.ends_with(file))
+            })
+            .map(|f| f["role"] = Value::String(role.to_owned()))
+            .count();
+        if matched == 0 {
+            return Err(Failure(format!("no file `{file}` among the sources")));
+        }
+    }
+    if dry_run {
+        if json {
+            print_json(out, &json!({"files": files}))?;
+        } else {
+            for f in &files {
+                writeln!(
+                    out,
+                    "{:<12} {}",
+                    f["role"].as_str().unwrap_or(""),
+                    f["name"].as_str().unwrap_or("")
+                )?;
+            }
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+    let choices: Vec<Value> = files
+        .iter()
+        .map(|f| json!({"id": f["id"], "role": f["role"]}))
+        .collect();
+    let name = name.unwrap_or_else(|| probe["name"].as_str().unwrap_or("Gerber board").to_owned());
+    let result = call(
+        engine,
+        "import.gerber",
+        json!({"files": choices, "path": dir, "name": name}),
+    )?;
+    if json {
+        print_json(out, &result)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    let s = &result["summary"];
+    writeln!(
+        out,
+        "Built {} from {} files into {}",
+        name,
+        files.iter().filter(|f| f["role"] != "ignore").count(),
+        result["project"]["path"].as_str().unwrap_or("")
+    )?;
+    writeln!(
+        out,
+        "{} copper layers, {} tracks, {} vias, {} pads ({} parts), {} zones, {} nets ({} named in the files)",
+        s["layers"],
+        s["tracks"],
+        s["vias"],
+        s["pads"],
+        s["parts"],
+        s["zones"],
+        s["nets"],
+        s["namedNets"]
+    )?;
+    for note in s["notes"].as_array().into_iter().flatten() {
+        let args: Vec<String> = note["args"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|a| a.as_str().map(str::to_owned))
+            .collect();
+        let text = ew_core::gerber_import::note_text(note["code"].as_str().unwrap_or(""), &args);
+        writeln!(out, "note: {text}")?;
+    }
+    writeln!(
+        out,
+        "Report: {}",
+        Path::new(result["project"]["path"].as_str().unwrap_or("."))
+            .join(result["reportFile"].as_str().unwrap_or(""))
+            .display()
+    )?;
+    Ok(ExitCode::SUCCESS)
+}
+
 #[allow(clippy::too_many_lines, reason = "one arm per import command")]
 fn import(command: ImportCommand, out: &mut impl Write) -> Outcome {
     let mut engine = Engine::without_journal();
@@ -486,6 +586,23 @@ fn import(command: ImportCommand, out: &mut impl Write) -> Outcome {
                 ExitCode::FAILURE
             })
         }
+        ImportCommand::Gerber {
+            dir,
+            sources,
+            name,
+            roles,
+            dry_run,
+            json,
+        } => import_gerber(
+            &mut engine,
+            &dir,
+            &sources,
+            name,
+            &roles,
+            dry_run,
+            json,
+            out,
+        ),
         ImportCommand::Library {
             source,
             project,

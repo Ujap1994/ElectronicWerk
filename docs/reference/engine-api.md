@@ -2192,8 +2192,9 @@ agents correct drafts in between (see [AI agents](../guide/automation#parts-from
 
 ## Import
 
-These methods read KiCad files and netlists; they never change them. See
-[Importing KiCad projects](../guide/import-kicad) and
+These methods read KiCad and Eagle files, Gerber files and netlists; they
+never change them. See [Importing KiCad projects](../guide/import-kicad),
+[Gerber files to a board](../guide/gerber-import) and
 [Netlists](../guide/netlists).
 
 ### `import.kicadProbe`
@@ -2244,6 +2245,73 @@ The report:
 
 `severity` is `error`, `warning` or `info`, most serious first. The codes are
 listed in [Report codes](../guide/import-kicad#report-codes).
+
+### `import.gerberProbe`
+
+`{"paths": ["…"]}`. Reads the chosen files, folders and ZIP archives
+without importing them and returns every file with the role it probably
+has:
+
+```json
+{
+  "files": [
+    {
+      "id": "/home/lab/blinky.zip::gerber/F_Cu.gtl",
+      "name": "F_Cu.gtl",
+      "kind": "gerber",
+      "function": "Copper,L1,Top",
+      "role": "cu.top",
+      "size": 18734
+    }
+  ],
+  "roles": ["cu.top", "cu.in1", "…", "cu.bottom", "mask.top", "…", "ignore"],
+  "name": "blinky"
+}
+```
+
+`kind` is `gerber`, `drill`, `netlist` or `other`; `id` is the path, or
+`archive.zip::entry` for a file in an archive. The roles are `cu.top`,
+`cu.in1` …, `cu.bottom`, `mask.top|bottom`, `paste.top|bottom`,
+`silk.top|bottom`, `outline`, `drill`, `netlist` and `ignore`. No project is
+needed.
+
+### `import.gerber`
+
+| Parameter | Type   | Meaning                                                               |
+| --------- | ------ | --------------------------------------------------------------------- |
+| `files`   | array  | `[{"id", "role"}]`: the files of `import.gerberProbe` and their roles |
+| `path`    | string | Project folder to create (must not exist or be empty)                 |
+| `name`    | string | Project name                                                          |
+| `names`   | object | Optional names for the created documents, as for `project.create`     |
+
+Builds the board (see [Gerber files to a board](../guide/gerber-import)) in a
+new project, opens it and returns `{"project", "summary", "reportFile"}`:
+the [project snapshot](#project-snapshot), what the board holds and the
+Markdown report in the project (`gerber-import-report.md`). No project may
+be open; without a copper layer the call fails with `invalidParams`.
+
+```json
+{
+  "layers": 4,
+  "tracks": 14,
+  "vias": 2,
+  "pads": 22,
+  "parts": 8,
+  "loosePads": 0,
+  "zones": 1,
+  "nets": 7,
+  "namedNets": 7,
+  "drawings": 312,
+  "holes": 4,
+  "shift": [0, 0],
+  "notes": [{ "code": "shorts", "args": ["1", "/CV, /OUT"] }]
+}
+```
+
+`shift` is how far the board was moved so its lower left corner lies at
+0, 0. Note codes: `noDrill`, `noOutline`, `emptyOutline`, `oddDraws` (count),
+`shorts` (count, the nets of each short), `generatedNets` (count),
+`loosePads` (count), `viaOpenings` (count), `warnings` (file, count).
 
 ### `import.library`
 

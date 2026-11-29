@@ -166,9 +166,141 @@ pub fn netlist(pcb: &Pcb, tented_vias: bool, version: &str) -> String {
     out
 }
 
+/// One pad or via of an IPC-D-356 netlist.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Point356 {
+    /// Net name (`N/C` for pads without a net).
+    pub net: String,
+    /// Designator (`VIA` for vias).
+    pub designator: String,
+    /// Pin number (empty for vias).
+    pub pin: String,
+    /// Position (nm, y up).
+    pub at: V,
+    /// Drill diameter of through-hole records.
+    pub drill: Option<f64>,
+    /// Plated drill.
+    pub plated: bool,
+}
+
+/// The part of a fixed-width record between two 1-based columns.
+fn columns(line: &str, from: usize, to: usize) -> &str {
+    let bytes = line.as_bytes();
+    let end = to.min(bytes.len());
+    if from > end {
+        return "";
+    }
+    line.get(from - 1..end).unwrap_or("").trim()
+}
+
+/// A signed number after a letter in a record (`X+012345`).
+fn after(line: &str, from: usize, letter: char) -> Option<i64> {
+    let rest = line.get(from - 1..)?;
+    let rest = rest.strip_prefix(letter)?;
+    let digits: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '+' || *c == '-')
+        .collect();
+    digits.parse().ok()
+}
+
+/// Reads the pads and vias of an IPC-D-356(A) netlist: records 317
+/// (through holes), 327 (surface pads) and 367 (non-plated holes), long
+/// net names through their `NNAME` aliases, inch or metric units.
+#[must_use]
+pub fn read(text: &str) -> Vec<Point356> {
+    let mut unit = 2_540.0;
+    let mut aliases: BTreeMap<String, String> = BTreeMap::new();
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.trim_end();
+        if let Some(rest) = line.strip_prefix("P  ") {
+            let rest = rest.trim();
+            if let Some(units) = rest.strip_prefix("UNITS") {
+                let units = units.trim();
+                unit = if units.starts_with("CUST 1") || units.starts_with("SI") {
+                    1_000.0
+                } else {
+                    2_540.0
+                };
+            } else if rest.starts_with("NNAME") {
+                if let Some((alias, name)) = rest.split_once(char::is_whitespace) {
+                    aliases.insert(alias.to_owned(), name.trim().to_owned());
+                }
+            }
+            continue;
+        }
+        let code = columns(line, 1, 3);
+        if !matches!(code, "317" | "327" | "367") || !line.is_ascii() {
+            continue;
+        }
+        let net = columns(line, 4, 17).to_owned();
+        let net = aliases.get(&net).cloned().unwrap_or(net);
+        let designator = columns(line, 21, 26).to_owned();
+        let pin = columns(line, 28, 31).to_owned();
+        let drill = after(line, 33, 'D').map(|d| d as f64 * unit);
+        let plated = line.get(37..38) == Some("P");
+        let (Some(x), Some(y)) = (after(line, 42, 'X'), after(line, 50, 'Y')) else {
+            continue;
+        };
+        out.push(Point356 {
+            net,
+            designator,
+            pin,
+            at: V::new(x as f64 * unit, y as f64 * unit),
+            drill,
+            plated,
+        });
+    }
+    out
+}
+
+/// `true` if the text looks like an IPC-D-356 netlist.
+#[must_use]
+pub fn detect(text: &str) -> bool {
+    let head: String = text.chars().take(8192).collect();
+    head.lines()
+        .any(|l| l.starts_with("P  UNITS") || l.starts_with("P  JOB"))
+        || head
+            .lines()
+            .filter(|l| l.starts_with("317") || l.starts_with("327"))
+            .count()
+            >= 2
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_what_it_writes() {
+        let via = format!(
+            "{:03}{:<14}   {:<6}{}{:<4}{}D0157PA00X+003937Y+001969X0315Y0000R000S3",
+            317, "GND", "VIA", ' ', "", 'M'
+        );
+        let pad = format!(
+            "{:03}{:<14}   {:<6}{}{:<4}{}      A01X+011811Y-003937X0236Y0118R090S2",
+            327, "NNAME1", "U1", '-', "12", ' '
+        );
+        let text = format!(
+            "C  test\nP  CODE 00\nP  UNITS CUST 0\nP  NNAME1     A_VERY_LONG_NET_NAME\n{via}\n{pad}\n999\n"
+        );
+        let text = text.as_str();
+        let points = read(text);
+        assert_eq!(points.len(), 2);
+        assert_eq!(points[0].designator, "VIA");
+        assert!(points[0].plated);
+        assert!((points[0].drill.unwrap() - 157.0 * 2_540.0).abs() < 1e-6);
+        assert!((points[0].at.x - 3937.0 * 2_540.0).abs() < 1e-6);
+        assert_eq!(points[1].net, "A_VERY_LONG_NET_NAME");
+        assert_eq!(
+            (points[1].designator.as_str(), points[1].pin.as_str()),
+            ("U1", "12")
+        );
+        assert!((points[1].at.y + 3937.0 * 2_540.0).abs() < 1e-6);
+        assert!(detect(text));
+        assert!(!detect("G04 a Gerber file*\n"));
+    }
 
     #[test]
     fn units_are_tenths_of_mils() {

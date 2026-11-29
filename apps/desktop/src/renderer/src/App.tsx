@@ -41,6 +41,7 @@ export function App(): ReactNode {
     openProject,
     startKicadImport,
     startEagleImport,
+    startGerberImport,
     importNetlist,
     save,
     saveAs,
@@ -120,6 +121,9 @@ export function App(): ReactNode {
           case 'import-eagle':
             void startEagleImport();
             break;
+          case 'import-gerber':
+            void startGerberImport();
+            break;
           case 'save':
             void save();
             break;
@@ -155,6 +159,7 @@ export function App(): ReactNode {
     [
       startKicadImport,
       startEagleImport,
+      startGerberImport,
       archive,
       exportKicad,
       checkForUpdates,
@@ -370,6 +375,13 @@ export function App(): ReactNode {
         },
       },
       {
+        id: 'import-gerber',
+        label: 'commands.importGerber',
+        run: () => {
+          void startGerberImport();
+        },
+      },
+      {
         id: 'open-library',
         label: 'commands.openLibrary',
         run: openLibrary,
@@ -550,6 +562,7 @@ export function App(): ReactNode {
       githubOn,
       startKicadImport,
       startEagleImport,
+      startGerberImport,
       project,
       redo,
       save,

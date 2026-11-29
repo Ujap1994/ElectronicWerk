@@ -57,6 +57,13 @@ const ACTIONS: readonly Action[] = [
     icon: <path d="M12 4v11m0 0-4-4m4 4 4-4M4 20h16M4 4h4" />,
   },
   {
+    id: 'import-gerber',
+    title: 'start.importGerber',
+    hint: 'start.importGerberHint',
+    availableIn: null,
+    icon: <path d="M4 4h16v16H4zM8 8h3v3H8zM13 13h3v3h-3zM11 9.5h4v3.5" />,
+  },
+  {
     id: 'library',
     title: 'library.open',
     hint: 'library.openHint',
@@ -200,7 +207,8 @@ export function StartScreen({ onOpenLibrary }: { readonly onOpenLibrary: () => v
   const actions = appInfo.features.github
     ? ACTIONS
     : ACTIONS.filter((action) => action.id !== 'open-github');
-  const { newProject, openProject, startKicadImport, startEagleImport } = useProject();
+  const { newProject, openProject, startKicadImport, startEagleImport, startGerberImport } =
+    useProject();
   const run: Readonly<Record<string, () => void>> = {
     library: onOpenLibrary,
     'new-project': newProject,
@@ -215,6 +223,9 @@ export function StartScreen({ onOpenLibrary }: { readonly onOpenLibrary: () => v
     },
     'import-eagle': () => {
       void startEagleImport();
+    },
+    'import-gerber': () => {
+      void startGerberImport();
     },
   };
   return (

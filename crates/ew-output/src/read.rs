@@ -12,6 +12,7 @@
 
 use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
+use std::sync::Arc;
 
 use ew_pcb::geom::{Shape, V};
 
@@ -24,6 +25,74 @@ pub struct Object {
     pub shape: Shape,
 }
 
+/// What a primitive of a Gerber file is.
+#[derive(Debug, Clone)]
+pub enum PrimitiveKind {
+    /// A straight draw from `from` to `to`.
+    Line {
+        /// Start.
+        from: V,
+        /// End.
+        to: V,
+    },
+    /// A circular draw; `from == to` is a full circle.
+    Arc {
+        /// Start.
+        from: V,
+        /// End.
+        to: V,
+        /// Centre.
+        center: V,
+        /// Counter-clockwise from start to end.
+        ccw: bool,
+    },
+    /// A flash of the aperture at a point.
+    Flash {
+        /// Placement point.
+        at: V,
+    },
+    /// A region (arcs are split into segments).
+    Region {
+        /// The contours.
+        contours: Vec<Vec<V>>,
+    },
+}
+
+/// One draw, flash or region of a Gerber file with its aperture and its
+/// X2 attributes.
+#[derive(Debug, Clone)]
+pub struct Primitive {
+    /// Dark (adds) or clear (removes).
+    pub dark: bool,
+    /// The geometry.
+    pub kind: PrimitiveKind,
+    /// The aperture of draws and flashes.
+    pub aperture: Option<Arc<Aperture>>,
+    /// The `.AperFunction` of the aperture (or of the region).
+    pub function: Option<String>,
+    /// The `.N` net name.
+    pub net: Option<String>,
+    /// The `.P` designator and pin number.
+    pub pin: Option<(String, String)>,
+    /// The `.C` component designator.
+    pub component: Option<String>,
+}
+
+/// One hole of a drill file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hit {
+    /// Centre (round holes) or start (slots and routed paths).
+    pub at: V,
+    /// End of a slot or routed segment.
+    pub end: Option<V>,
+    /// Diameter.
+    pub diameter: f64,
+    /// Plated, if the file or the tool says so.
+    pub plated: Option<bool>,
+    /// The X2 `.AperFunction` of the tool (`Plated,PTH,ViaDrill`, …).
+    pub function: Option<String>,
+}
+
 /// A parsed file.
 #[derive(Debug, Clone, Default)]
 pub struct Image {
@@ -33,6 +102,10 @@ pub struct Image {
     pub objects: Vec<Object>,
     /// Problems that were skipped.
     pub warnings: Vec<String>,
+    /// The primitives of a Gerber file, only from [`gerber_primitives`].
+    pub primitives: Vec<Primitive>,
+    /// The holes of a drill file.
+    pub hits: Vec<Hit>,
 }
 
 impl Image {
@@ -414,18 +487,25 @@ fn macro_shapes(statements: &[MacroStatement], params: &[f64], scale: f64) -> Ve
 
 // --------------------------------------------------------------- Gerber
 
+/// An aperture: a standard shape (sizes in nm) or the shapes of a macro.
 #[derive(Debug, Clone)]
-enum Aperture {
+pub enum Aperture {
+    /// Circle of a diameter.
     Circle(f64),
+    /// Rectangle of a width and height.
     Rect(f64, f64),
+    /// Obround of a width and height.
     Obround(f64, f64),
+    /// Regular polygon: outer diameter, vertices, rotation in degrees.
     Polygon(f64, usize, f64),
+    /// The shapes of a macro around the origin (`false` = clear).
     Macro(Vec<(bool, Shape)>),
 }
 
 impl Aperture {
     /// The shapes of a flash at `at`.
-    fn flash(&self, at: V) -> Vec<(bool, Shape)> {
+    #[must_use]
+    pub fn flash(&self, at: V) -> Vec<(bool, Shape)> {
         match self {
             Self::Circle(d) => vec![(true, Shape::disc(at, d / 2.0))],
             Self::Rect(w, h) => vec![(
@@ -534,10 +614,48 @@ enum Interpolation {
     CounterClockwise,
 }
 
+/// The X2 object attributes in force.
+#[derive(Debug, Clone, Default)]
+struct ObjectAttributes {
+    net: Option<String>,
+    pin: Option<(String, String)>,
+    component: Option<String>,
+}
+
+/// Decodes the `\uXXXX` escapes of X2 attribute values.
+fn unescape(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("\\u") {
+        out.push_str(&rest[..i]);
+        let code = rest
+            .get(i + 2..i + 6)
+            .and_then(|h| u32::from_str_radix(h, 16).ok());
+        if let Some(c) = code.and_then(char::from_u32) {
+            out.push(c);
+            rest = &rest[i + 6..];
+        } else {
+            out.push('\\');
+            rest = &rest[i + 1..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 struct GerberState {
     format: Format,
     unit: f64,
-    apertures: HashMap<u32, Aperture>,
+    apertures: HashMap<u32, Arc<Aperture>>,
+    /// The `.AperFunction` of each aperture.
+    functions: HashMap<u32, String>,
+    /// The `.AperFunction` for the next apertures and regions.
+    aperture_function: Option<String>,
+    attributes: ObjectAttributes,
+    /// Record primitives.
+    record: bool,
+    /// Primitives already in the image when the step and repeat began.
+    repeat_primitives: usize,
     macros: HashMap<String, Vec<MacroStatement>>,
     current: Option<u32>,
     pos: V,
@@ -554,14 +672,37 @@ impl GerberState {
         self.image.objects.push(Object { dark, shape });
     }
 
-    fn aperture(&self) -> Option<&Aperture> {
+    fn aperture(&self) -> Option<&Arc<Aperture>> {
         self.current.and_then(|c| self.apertures.get(&c))
     }
 
-    /// Points of an arc from `from` to `to` (excluding `from`).
-    fn arc_points(&self, from: V, to: V, i: f64, j: f64) -> Vec<V> {
+    fn record(&mut self, dark: bool, kind: PrimitiveKind, with_aperture: bool) {
+        if !self.record {
+            return;
+        }
+        let (aperture, function) = if with_aperture {
+            (
+                self.aperture().cloned(),
+                self.current.and_then(|c| self.functions.get(&c)).cloned(),
+            )
+        } else {
+            (None, self.aperture_function.clone())
+        };
+        self.image.primitives.push(Primitive {
+            dark,
+            kind,
+            aperture,
+            function,
+            net: self.attributes.net.clone(),
+            pin: self.attributes.pin.clone(),
+            component: self.attributes.component.clone(),
+        });
+    }
+
+    /// The centre of an arc from `from` to `to` with the offset (i, j).
+    fn arc_center(&self, from: V, to: V, i: f64, j: f64) -> V {
         let ccw = self.interpolation == Interpolation::CounterClockwise;
-        let center = if self.multi_quadrant {
+        if self.multi_quadrant {
             from.add(V::new(i, j))
         } else {
             // Single quadrant: pick the signs that make a valid arc ≤ 90°.
@@ -575,7 +716,13 @@ impl GerberState {
                 }
             }
             best.map_or_else(|| from.add(V::new(i, j)), |(_, c)| c)
-        };
+        }
+    }
+
+    /// Points of an arc from `from` to `to` (excluding `from`).
+    fn arc_points(&self, from: V, to: V, i: f64, j: f64) -> Vec<V> {
+        let ccw = self.interpolation == Interpolation::CounterClockwise;
+        let center = self.arc_center(from, to, i, j);
         let full = self.multi_quadrant && from.dist(to) < 1.0;
         let sweep = sweep_of(center, from, to, ccw, full);
         let radius = center.dist(from);
@@ -621,9 +768,22 @@ impl GerberState {
             return;
         };
         let dark = self.dark;
+        if self.record {
+            let kind = if self.interpolation == Interpolation::Linear {
+                PrimitiveKind::Line { from, to }
+            } else {
+                PrimitiveKind::Arc {
+                    from,
+                    to,
+                    center: self.arc_center(from, to, i, j),
+                    ccw: self.interpolation == Interpolation::CounterClockwise,
+                }
+            };
+            self.record(dark, kind, true);
+        }
         let mut last = from;
         for p in points {
-            match &aperture {
+            match &*aperture {
                 Aperture::Circle(d) => self.push(dark, Shape::stadium(last, p, d / 2.0)),
                 other => {
                     // Draws with other apertures: the hull of the start and
@@ -656,6 +816,7 @@ impl GerberState {
             return;
         };
         let dark = self.dark;
+        self.record(dark, PrimitiveKind::Flash { at }, true);
         for (on, shape) in aperture.flash(at) {
             self.push(if on { dark } else { !dark }, shape);
         }
@@ -664,6 +825,10 @@ impl GerberState {
     fn close_region(&mut self) {
         if let Some(region) = self.region.take() {
             let dark = self.dark;
+            let contours: Vec<Vec<V>> = region.iter().filter(|c| c.len() >= 3).cloned().collect();
+            if !contours.is_empty() {
+                self.record(dark, PrimitiveKind::Region { contours }, false);
+            }
             for contour in region {
                 if contour.len() >= 3 {
                     self.push(dark, Shape::polygon(contour, Vec::new(), 0.0));
@@ -832,11 +997,39 @@ fn extended(state: &mut GerberState, block: &str) {
                     Aperture::Macro(macro_shapes(body, &values, u))
                 }
             };
-            state.apertures.insert(code, aperture);
+            state.apertures.insert(code, Arc::new(aperture));
+            if let Some(function) = &state.aperture_function {
+                state.functions.insert(code, function.clone());
+            } else {
+                state.functions.remove(&code);
+            }
         } else if let Some(rest) = s.strip_prefix("LP") {
             state.dark = !rest.starts_with('C');
         } else if let Some(rest) = s.strip_prefix("TF.FileFunction,") {
             state.image.function = Some(rest.to_owned());
+        } else if let Some(rest) = s.strip_prefix("TA.AperFunction,") {
+            state.aperture_function = Some(unescape(rest));
+        } else if let Some(rest) = s.strip_prefix("TO.N,") {
+            state.attributes.net = Some(unescape(rest.split(',').next().unwrap_or("")));
+        } else if let Some(rest) = s.strip_prefix("TO.P,") {
+            let mut parts = rest.split(',').map(unescape);
+            let designator = parts.next().unwrap_or_default();
+            let pin = parts.next().unwrap_or_default();
+            state.attributes.pin = Some((designator, pin));
+        } else if let Some(rest) = s.strip_prefix("TO.C,") {
+            state.attributes.component = Some(unescape(rest));
+        } else if let Some(rest) = s.strip_prefix("TD") {
+            match rest {
+                "" => {
+                    state.attributes = ObjectAttributes::default();
+                    state.aperture_function = None;
+                }
+                ".N" => state.attributes.net = None,
+                ".P" => state.attributes.pin = None,
+                ".C" => state.attributes.component = None,
+                ".AperFunction" => state.aperture_function = None,
+                _ => {}
+            }
         } else if let Some(rest) = s.strip_prefix("SR") {
             finish_step_repeat(state);
             let number = |letter: char| field(rest, letter).unwrap_or("");
@@ -845,6 +1038,7 @@ fn extended(state: &mut GerberState, block: &str) {
             let i: f64 = number('I').parse().unwrap_or(0.0);
             let j: f64 = number('J').parse().unwrap_or(0.0);
             if x > 1 || y > 1 {
+                state.repeat_primitives = state.image.primitives.len();
                 state.step_repeat = Some((
                     x,
                     y,
@@ -861,7 +1055,67 @@ fn extended(state: &mut GerberState, block: &str) {
 /// (`%SRX4294967295…%`) must not fill the memory.
 const MAX_OBJECTS: usize = 4_000_000;
 
+/// A primitive moved by `by`.
+fn translate_primitive(primitive: &Primitive, by: V) -> Primitive {
+    let kind = match &primitive.kind {
+        PrimitiveKind::Line { from, to } => PrimitiveKind::Line {
+            from: from.add(by),
+            to: to.add(by),
+        },
+        PrimitiveKind::Arc {
+            from,
+            to,
+            center,
+            ccw,
+        } => PrimitiveKind::Arc {
+            from: from.add(by),
+            to: to.add(by),
+            center: center.add(by),
+            ccw: *ccw,
+        },
+        PrimitiveKind::Flash { at } => PrimitiveKind::Flash { at: at.add(by) },
+        PrimitiveKind::Region { contours } => PrimitiveKind::Region {
+            contours: contours
+                .iter()
+                .map(|c| c.iter().map(|p| p.add(by)).collect())
+                .collect(),
+        },
+    };
+    Primitive {
+        kind,
+        ..primitive.clone()
+    }
+}
+
 fn finish_step_repeat(state: &mut GerberState) {
+    if let Some((nx, ny, dx, dy, start)) = state.step_repeat {
+        let block: Vec<Primitive> = state
+            .image
+            .primitives
+            .get(state.repeat_primitives..)
+            .unwrap_or_default()
+            .to_vec();
+        if !block.is_empty() {
+            let mut room = MAX_OBJECTS.saturating_sub(state.image.primitives.len()) / block.len();
+            'copies: for ix in 0..nx {
+                for iy in 0..ny {
+                    if ix == 0 && iy == 0 {
+                        continue;
+                    }
+                    if room == 0 {
+                        break 'copies;
+                    }
+                    room -= 1;
+                    let by = V::new(f64::from(ix) * dx, f64::from(iy) * dy);
+                    for primitive in &block {
+                        let moved = translate_primitive(primitive, by);
+                        state.image.primitives.push(moved);
+                    }
+                }
+            }
+        }
+        let _ = start;
+    }
     if let Some((nx, ny, dx, dy, start)) = state.step_repeat.take() {
         let block: Vec<Object> = state
             .image
@@ -897,10 +1151,26 @@ fn finish_step_repeat(state: &mut GerberState) {
 /// Reads a Gerber file.
 #[must_use]
 pub fn gerber(text: &str) -> Image {
+    read_gerber(text, false)
+}
+
+/// Reads a Gerber file with its primitives: draws, flashes and regions
+/// with their apertures and X2 attributes.
+#[must_use]
+pub fn gerber_primitives(text: &str) -> Image {
+    read_gerber(text, true)
+}
+
+fn read_gerber(text: &str, record: bool) -> Image {
     let mut state = GerberState {
         format: Format::default(),
         unit: 1_000_000.0,
         apertures: HashMap::new(),
+        functions: HashMap::new(),
+        aperture_function: None,
+        attributes: ObjectAttributes::default(),
+        record,
+        repeat_primitives: 0,
         macros: HashMap::new(),
         current: None,
         pos: V::new(0.0, 0.0),
@@ -1007,6 +1277,9 @@ pub fn excellon(text: &str) -> Image {
     let mut leading_kept = false;
     let mut route_down: Option<V> = None;
     let mut plated: Option<bool> = None;
+    // The X2 function of each tool, from the comment before its definition.
+    let mut pending_function: Option<String> = None;
+    let mut tool_functions: HashMap<u32, String> = HashMap::new();
     let value = |text: &str, unit: f64, decimals: i32, leading_kept: bool| -> f64 {
         if text.contains('.') {
             return text.parse::<f64>().unwrap_or(0.0) * unit;
@@ -1034,6 +1307,8 @@ pub fn excellon(text: &str) -> Image {
             if let Some(f) = comment.trim().strip_prefix("#@! TF.FileFunction,") {
                 image.function = Some(f.to_owned());
                 plated = Some(!f.starts_with("NonPlated"));
+            } else if let Some(f) = comment.trim().strip_prefix("#@! TA.AperFunction,") {
+                pending_function = Some(f.to_owned());
             }
             continue;
         }
@@ -1075,6 +1350,9 @@ pub fn excellon(text: &str) -> Image {
                     .take_while(|c| c.is_ascii_digit() || *c == '.')
                     .collect();
                 tools.insert(number, d.parse::<f64>().unwrap_or(0.0) * unit);
+                if let Some(function) = pending_function.take() {
+                    tool_functions.insert(number, function);
+                }
             }
             if !header || !rest.contains('C') {
                 tool = Some(number).filter(|n| *n != 0);
@@ -1082,6 +1360,18 @@ pub fn excellon(text: &str) -> Image {
             continue;
         }
         let diameter = tool.and_then(|t| tools.get(&t)).copied().unwrap_or(0.0);
+        let function = tool.and_then(|t| tool_functions.get(&t)).cloned();
+        let hit_plated = function
+            .as_deref()
+            .map(|f| !f.starts_with("NonPlated"))
+            .or(plated);
+        let hit = |at: V, end: Option<V>| Hit {
+            at,
+            end,
+            diameter,
+            plated: hit_plated,
+            function: function.clone(),
+        };
         let coordinates = line.starts_with('X')
             || line.starts_with('Y')
             || line.starts_with("G00")
@@ -1109,6 +1399,7 @@ pub fn excellon(text: &str) -> Image {
                         dark: true,
                         shape: Shape::stadium(start, p, diameter / 2.0),
                     });
+                    image.hits.push(hit(start, Some(p)));
                     route_down = Some(p);
                 }
                 pos = p;
@@ -1120,12 +1411,14 @@ pub fn excellon(text: &str) -> Image {
                     dark: true,
                     shape: Shape::stadium(p, q, diameter / 2.0),
                 });
+                image.hits.push(hit(p, Some(q)));
                 pos = q;
             } else {
                 image.objects.push(Object {
                     dark: true,
                     shape: Shape::disc(p, diameter / 2.0),
                 });
+                image.hits.push(hit(p, None));
                 pos = p;
             }
             continue;
@@ -1207,6 +1500,42 @@ mod tests {
     }
 
     #[test]
+    fn records_primitives_with_their_attributes() {
+        let text = "%FSLAX46Y46*%\n%MOMM*%\n%TF.FileFunction,Copper,L1,Top*%\n\
+            %TA.AperFunction,SMDPad,CuDef*%\n%ADD10R,2X1*%\n%TD*%\n\
+            %TA.AperFunction,Conductor*%\n%ADD11C,0.25*%\n%TD*%\n\
+            %TO.N,SIG\\u002C1*%\n%TO.P,U1,3*%\nD10*\nX5000000Y5000000D03*\n%TD.P*%\n\
+            D11*\nX0Y0D02*\nX1000000Y0D01*\nG75*\nG03*\nX1000000Y2000000I0J1000000D01*\n\
+            %TD*%\n%TA.AperFunction,Conductor*%\nG36*\nX0Y0D02*\nX1000000Y0D01*\nX1000000Y1000000D01*\nX0Y0D01*\nG37*\nM02*\n";
+        let image = gerber_primitives(text);
+        assert_eq!(image.primitives.len(), 4);
+        let flash = &image.primitives[0];
+        assert!(matches!(flash.kind, PrimitiveKind::Flash { .. }));
+        assert_eq!(flash.function.as_deref(), Some("SMDPad,CuDef"));
+        assert_eq!(flash.net.as_deref(), Some("SIG,1"));
+        assert_eq!(flash.pin, Some(("U1".into(), "3".into())));
+        assert!(matches!(
+            flash.aperture.as_deref(),
+            Some(Aperture::Rect(..))
+        ));
+        let line = &image.primitives[1];
+        assert!(matches!(line.kind, PrimitiveKind::Line { .. }));
+        assert_eq!(line.pin, None);
+        assert_eq!(line.net.as_deref(), Some("SIG,1"));
+        assert_eq!(line.function.as_deref(), Some("Conductor"));
+        let PrimitiveKind::Arc { center, ccw, .. } = image.primitives[2].kind else {
+            panic!("an arc");
+        };
+        assert!(ccw && center.dist(V::new(1e6, 1e6)) < 1.0);
+        let region = &image.primitives[3];
+        assert!(matches!(region.kind, PrimitiveKind::Region { .. }));
+        assert_eq!(region.net, None);
+        assert_eq!(region.function.as_deref(), Some("Conductor"));
+        // Without recording, no primitives.
+        assert!(gerber(text).primitives.is_empty());
+    }
+
+    #[test]
     fn reads_excellon() {
         let text = "M48\n; #@! TF.FileFunction,Plated,1,2,PTH\nFMAT,2\nMETRIC\nT1C0.400\nT2C1.000\n%\nG90\nG05\n\
             T1\nX125.0Y-115.0\nX137.0Y-108.0\nT2\nX1.0Y1.0G85X3.0Y1.0\nM30\n";
@@ -1220,5 +1549,17 @@ mod tests {
                 .contains(V::new(2_000_000.0, 1_000_000.0))
         );
         assert_eq!(detect(text), Some(FileKind::Excellon));
+        assert_eq!(image.hits.len(), 3);
+        assert_eq!(image.hits[2].end, Some(V::new(3_000_000.0, 1_000_000.0)));
+        assert_eq!(image.hits[0].plated, Some(true));
+        let tools = "M48\nMETRIC\n; #@! TA.AperFunction,Plated,PTH,ViaDrill\nT1C0.400\n\
+            ; #@! TA.AperFunction,NonPlated,NPTH,ComponentDrill\nT2C3.000\n%\nT1\nX1.0Y1.0\nT2\nX5.0Y5.0\nM30\n";
+        let image = excellon(tools);
+        assert_eq!(
+            image.hits[0].function.as_deref(),
+            Some("Plated,PTH,ViaDrill")
+        );
+        assert_eq!(image.hits[0].plated, Some(true));
+        assert_eq!(image.hits[1].plated, Some(false));
     }
 }

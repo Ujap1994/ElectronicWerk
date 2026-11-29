@@ -15,6 +15,7 @@ ew-pcb.workspace = true
 ew-scene.workspace = true
 ew-schematic.workspace = true
 flate2.workspace = true
+rstar.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

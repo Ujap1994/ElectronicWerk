@@ -31,6 +31,7 @@ import {
 } from '@shared/project';
 
 import { EngineError } from '../engine-client';
+import type { GerberImportOptions, GerberProbe, GerberSummary } from './gerber';
 import { describeGitError } from '../github/stores';
 import { useAppState } from '../state';
 import { errorMessage } from './labels';
@@ -68,6 +69,10 @@ export interface ProjectPrompts {
   readonly kicadImport: { readonly source: string; readonly probe: KicadProbe } | null;
   /** The report of the last KiCad import. */
   readonly importReport: { readonly report: ImportReport; readonly reportFile: string } | null;
+  /** The Gerber import dialog (the files found). */
+  readonly gerberImport: GerberProbe | null;
+  /** What the board built from Gerber files holds. */
+  readonly gerberReport: { readonly summary: GerberSummary; readonly reportFile: string } | null;
   /** A netlist compared with the board. */
   readonly netlist: {
     readonly source: string;
@@ -135,6 +140,10 @@ export interface ProjectApi {
   readonly runKicadImport: (options: KicadImportOptions) => Promise<boolean>;
   readonly closeKicadImport: () => void;
   readonly closeImportReport: () => void;
+  readonly startGerberImport: () => Promise<void>;
+  readonly runGerberImport: (options: GerberImportOptions) => Promise<boolean>;
+  readonly closeGerberImport: () => void;
+  readonly closeGerberReport: () => void;
   readonly importNetlist: (doc?: string) => Promise<void>;
   readonly applyNetlist: () => Promise<void>;
   readonly closeNetlist: () => void;
@@ -197,6 +206,8 @@ const EMPTY_PROMPTS: ProjectPrompts = {
   wizard: false,
   kicadImport: null,
   importReport: null,
+  gerberImport: null,
+  gerberReport: null,
   netlist: null,
 };
 
@@ -586,11 +597,58 @@ export function ProjectProvider({ children }: { readonly children: ReactNode }):
       }
       setPrompts((current) => ({ ...current, kicadImport: { source, probe } }));
     };
+    const startGerber = async (): Promise<void> => {
+      const paths = await window.ew.dialogs.chooseGerbers(true);
+      if (paths === null) {
+        return;
+      }
+      const probe = await run('exchange.gerber.reading', () =>
+        engine.call<GerberProbe>('import.gerberProbe', { paths }, LONG_CALL_MS),
+      );
+      if (probe === null || !(await closeInternal(false))) {
+        return;
+      }
+      setPrompts((current) => ({ ...current, gerberImport: probe }));
+    };
     return {
       startKicadImport: () => start('kicadProject'),
       startEagleImport: () => start('eagleProject'),
+      startGerberImport: startGerber,
     };
   }, [closeInternal, engine, run]);
+
+  const closeGerberImport = useCallback(() => {
+    setPrompts((current) => ({ ...current, gerberImport: null }));
+  }, []);
+
+  const closeGerberReport = useCallback(() => {
+    setPrompts((current) => ({ ...current, gerberReport: null }));
+  }, []);
+
+  const runGerberImport = useCallback(
+    async (options: GerberImportOptions): Promise<boolean> => {
+      const path = joinPath(options.location, sanitizeFolderName(options.name), appInfo.platform);
+      const result = await run('exchange.gerber.importing', () =>
+        engine.call<{ project: ProjectSnapshot; summary: GerberSummary; reportFile: string }>(
+          'import.gerber',
+          { files: options.files, path, name: options.name.trim(), names: localizedNames() },
+          LONG_CALL_MS,
+        ),
+      );
+      if (result === null) {
+        return false;
+      }
+      void window.ew.projects.setLastLocation(options.location);
+      setPrompts((current) => ({
+        ...current,
+        gerberImport: null,
+        gerberReport: { summary: result.summary, reportFile: result.reportFile },
+      }));
+      await adopt(result.project);
+      return true;
+    },
+    [adopt, appInfo.platform, engine, localizedNames, run],
+  );
 
   const closeKicadImport = useCallback(() => {
     setPrompts((current) => ({ ...current, kicadImport: null }));
@@ -1064,6 +1122,10 @@ export function ProjectProvider({ children }: { readonly children: ReactNode }):
       runKicadImport,
       closeKicadImport,
       closeImportReport,
+      startGerberImport: importActions.startGerberImport,
+      runGerberImport,
+      closeGerberImport,
+      closeGerberReport,
       importNetlist: netlistActions.importNetlist,
       applyNetlist: netlistActions.applyNetlist,
       closeNetlist: netlistActions.closeNetlist,
@@ -1109,6 +1171,9 @@ export function ProjectProvider({ children }: { readonly children: ReactNode }):
       runKicadImport,
       closeKicadImport,
       closeImportReport,
+      runGerberImport,
+      closeGerberImport,
+      closeGerberReport,
       netlistActions,
       libraryActions,
       notify,

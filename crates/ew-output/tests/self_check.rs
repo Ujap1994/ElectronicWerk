@@ -691,3 +691,228 @@ fn odb_draws_the_exact_copper_and_links_every_pad() {
     let tgz = ew_output::odb::tgz("test", &files);
     assert_eq!(&tgz[..2], &[0x1f, 0x8b]);
 }
+
+/// The manufacturing files of the test board, with or without X2
+/// attributes, and optionally its IPC-D-356 netlist, as import sources.
+fn manufacturing_files(
+    pcb: &Pcb,
+    attributes: bool,
+    netlist: bool,
+) -> Vec<ew_output::gerber_board::Source> {
+    use ew_output::gerber_board::{Role, Source, classify};
+    let resolve = |s: &str| s.to_owned();
+    let art = BoardArt::new(pcb, ArtOptions::default(), &resolve);
+    let options = GerberOptions {
+        attributes,
+        job_file: false,
+        ..GerberOptions::default()
+    };
+    let mut out: Vec<Source> = Vec::new();
+    let files = gerbers(&art, &options, &context())
+        .into_iter()
+        .chain(drill_files(
+            pcb,
+            DrillOptions::default(),
+            "test",
+            "test",
+            "",
+        ));
+    for file in files {
+        let text = String::from_utf8(file.data).unwrap();
+        let role = classify(&file.name, &text);
+        out.push(Source {
+            name: file.name,
+            role,
+            text,
+        });
+    }
+    if netlist {
+        out.push(Source {
+            name: "test.d356".into(),
+            role: Role::Netlist,
+            text: ew_output::ipc356::netlist(pcb, true, "test"),
+        });
+    }
+    out
+}
+
+/// The pads of a board: designator, number, position, net name, copper.
+fn pad_nets(pcb: &Pcb) -> Vec<(String, String, V, Option<String>, ew_pcb::geom::Shape)> {
+    let names: std::collections::HashMap<_, _> =
+        pcb.nets.iter().map(|n| (n.id, n.name.clone())).collect();
+    let mut out = Vec::new();
+    for fp in &pcb.footprints {
+        let xf = ew_pcb::items::footprint_xform(fp);
+        for pad in &fp.pads {
+            out.push((
+                fp.designator.clone(),
+                pad.number.clone(),
+                xf.apply(V::of(pad.at)),
+                pad.net.and_then(|n| names.get(&n).cloned()),
+                ew_pcb::items::pad_shape(pad, &xf, 0.0),
+            ));
+        }
+    }
+    out
+}
+
+/// The copper of a board on a layer, painted with an offset.
+fn copper_bitmap(pcb: &Pcb, layer: CopperLayer, bounds: [f64; 4], offset: V) -> Bitmap {
+    let board = Board::new(pcb);
+    let bit = board.layer_bit(layer).unwrap();
+    let mut map = Bitmap::new(bounds, PIXEL);
+    for item in board.copper.iter().filter(|c| c.layers & bit != 0) {
+        let bare_hole = match item.item {
+            ew_pcb::items::ItemRef::Pad { footprint, index } => pcb
+                .footprints
+                .get(footprint)
+                .and_then(|fp| fp.pads.get(index))
+                .is_some_and(|pad| pad.kind == ew_model::pcb::PadKind::NpThroughHole),
+            _ => false,
+        };
+        if !bare_hole {
+            map.paint(&item.shape, true, offset);
+        }
+    }
+    map
+}
+
+#[test]
+fn gerber_files_become_the_board_again() {
+    use ew_output::gerber_board::{Role, build};
+    let pcb = test_board();
+    let sources = manufacturing_files(&pcb, true, false);
+    let roles: Vec<String> = sources.iter().map(|s| s.role.to_string()).collect();
+    for role in [
+        "cu.top",
+        "cu.bottom",
+        "mask.top",
+        "mask.bottom",
+        "silk.top",
+        "outline",
+        "drill",
+    ] {
+        assert!(roles.iter().any(|r| r == role), "{role} in {roles:?}");
+    }
+    assert!(!sources.iter().any(|s| s.role == Role::Netlist));
+    let built = build(&sources, "rebuilt").unwrap();
+    let rebuilt = &built.pcb;
+    eprintln!("{:#?}", built.summary);
+    assert_eq!(built.summary.layers, 2);
+    assert_eq!(rebuilt.tracks.len(), pcb.tracks.len());
+    assert_eq!(rebuilt.vias.len(), pcb.vias.len());
+    // Every part with its pads, and every pad in the net it had.
+    let mut designators: Vec<&str> = rebuilt
+        .footprints
+        .iter()
+        .map(|f| f.designator.as_str())
+        .collect();
+    designators.sort_unstable();
+    assert_eq!(designators, ["H1", "J1", "U1"]);
+    let shift = V::new(built.summary.shift[0] as f64, built.summary.shift[1] as f64);
+    let ours = pad_nets(rebuilt);
+    for (designator, number, at, net, _) in pad_nets(&pcb) {
+        if designator == "H1" {
+            continue;
+        }
+        let found = ours
+            .iter()
+            .find(|(d, n, ..)| *d == designator && *n == number)
+            .unwrap_or_else(|| panic!("{designator}-{number}"));
+        assert!(
+            found.4.contains(at.add(shift)),
+            "{designator}-{number} at {:?}",
+            found.2
+        );
+        if net.is_some() {
+            assert_eq!(found.3, net, "{designator}-{number}");
+        }
+    }
+    // J1 is on the bottom again, its pads mirrored.
+    let j1 = rebuilt
+        .footprints
+        .iter()
+        .find(|f| f.designator == "J1")
+        .unwrap();
+    assert_eq!(j1.side, Side::Bottom);
+    // The copper is the same, pixel by pixel.
+    let bounds = [-1e6, -1e6, 41e6, 31e6];
+    for layer in [CopperLayer::Top, CopperLayer::Bottom] {
+        let before = copper_bitmap(&pcb, layer, bounds, V::new(0.0, 0.0));
+        let after = copper_bitmap(rebuilt, layer, bounds, V::new(-shift.x, -shift.y));
+        let differ = before.difference(&after);
+        let ratio = differ as f64 / before.count() as f64;
+        eprintln!(
+            "{layer:?}: {} px, differ {differ} ({:.4} %)",
+            before.count(),
+            ratio * 100.0
+        );
+        if let Ok(dir) = std::env::var("EW_RASTER_DIR") {
+            let dir = std::path::PathBuf::from(dir);
+            std::fs::write(dir.join(format!("{layer:?}-before.pgm")), before.pgm()).unwrap();
+            std::fs::write(dir.join(format!("{layer:?}-after.pgm")), after.pgm()).unwrap();
+        }
+        assert!(ratio < 0.002, "{layer:?}: {:.4} % differ", ratio * 100.0);
+    }
+}
+
+#[test]
+fn plain_gerbers_get_their_nets_from_the_netlist_or_the_copper() {
+    use ew_output::gerber_board::build;
+    let pcb = test_board();
+    let before = pad_nets(&pcb);
+    // Without attributes, with the IPC-D-356 netlist: names and parts.
+    let built = build(&manufacturing_files(&pcb, false, true), "rebuilt").unwrap();
+    eprintln!("{:#?}", built.summary);
+    let shift = V::new(built.summary.shift[0] as f64, built.summary.shift[1] as f64);
+    let ours = pad_nets(&built.pcb);
+    for (designator, number, at, net, _) in &before {
+        if designator == "H1" || net.is_none() {
+            continue;
+        }
+        let found = ours
+            .iter()
+            .find(|p| p.4.contains(at.add(shift)))
+            .unwrap_or_else(|| panic!("{designator}-{number}"));
+        assert_eq!((&found.0, &found.1), (designator, number));
+        assert_eq!(&found.3, net, "{designator}-{number}");
+    }
+    // Without both: single pads, nets from the copper.
+    let built = build(&manufacturing_files(&pcb, false, false), "rebuilt").unwrap();
+    eprintln!("{:#?}", built.summary);
+    let ours = pad_nets(&built.pcb);
+    let net_at = |at: V| {
+        ours.iter()
+            .find(|p| p.4.contains(at.add(shift)))
+            .map(|p| p.3.clone())
+            .unwrap()
+    };
+    // The copper does not join pads of different nets (the test board
+    // is not routed completely, so pads of one net may stay apart).
+    let mut joined = 0;
+    for (i, a) in before.iter().enumerate() {
+        for b in &before[i + 1..] {
+            if a.0 == "H1" || b.0 == "H1" || a.3.is_none() || b.3.is_none() {
+                continue;
+            }
+            let (na, nb) = (net_at(a.2), net_at(b.2));
+            if na.is_some() && na == nb {
+                joined += 1;
+                assert_eq!(a.3, b.3, "{}-{} and {}-{}", a.0, a.1, b.0, b.1);
+            }
+        }
+    }
+    assert!(joined > 0, "the copper joins some pads");
+}
+
+#[test]
+fn outlines_without_a_width_are_plotted() {
+    let mut pcb = test_board();
+    for shape in pcb.shapes.iter_mut().filter(|s| s.layer == Layer::Outline) {
+        shape.width = 0;
+    }
+    let resolve = |s: &str| s.to_owned();
+    let art = BoardArt::new(&pcb, ArtOptions::default(), &resolve);
+    let lines = art.features(Layer::Outline);
+    assert_eq!(lines.len(), 4, "the four sides of the rectangle");
+}

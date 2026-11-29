@@ -382,6 +382,14 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "Reads a part download of an online part library without changing anything. Works without an open project. The reply:",
     ),
     (
+        "import.gerber",
+        "`{\"files\": [{\"id\", \"role\"}], \"path\", \"name\", \"names\"?}`. Builds an editable board from Gerber, drill and IPC-D-356 files (ids and roles as from `import.gerberProbe`) in a new project, opens it and returns `{\"project\", \"summary\", \"reportFile\"}`: the snapshot, what the board holds (`layers`, `tracks`, `vias`, `pads`, `parts`, `loosePads`, `zones`, `nets`, `namedNets`, `drawings`, `holes`, `shift`, `notes` with `code` and `args`) and the Markdown report (`gerber-import-report.md`). No project may be open.",
+    ),
+    (
+        "import.gerberProbe",
+        "`{\"paths\": [\"…\"]}`. The files of the chosen files, folders and ZIP archives with the role each one probably has (from the X2 file function, the file name or the content): `{\"files\": [{\"id\", \"name\", \"kind\", \"function\"?, \"role\", \"size\"}], \"roles\", \"name\"}`. Roles: `cu.top`, `cu.in1`…, `cu.bottom`, `mask.top|bottom`, `paste.top|bottom`, `silk.top|bottom`, `outline`, `drill`, `netlist`, `ignore`. No project needed.",
+    ),
+    (
         "import.kicad",
         "Imports the KiCad project into a new project, opens it and returns `{\"project\", \"report\", \"reportFile\"}`: the project snapshot, the import report and the path of the Markdown report inside the project (`kicad-import-report.md`). No project may be open.",
     ),

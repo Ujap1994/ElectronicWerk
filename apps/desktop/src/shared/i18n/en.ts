@@ -4,6 +4,7 @@
  *
  * Placeholders use `{name}` syntax and must be identical in every language.
  */
+import { exchangeEn } from './exchange.en';
 import { statisticsEn } from './statistics.en';
 import { assemblyEn } from './assembly.en';
 import { boardEn } from './board.en';
@@ -32,6 +33,8 @@ export const en = {
     importKicadHint: 'Convert a KiCad project into an ElectronicWerk project.',
     importEagle: 'Import Eagle project',
     importEagleHint: 'Convert an Eagle schematic and board (XML, Eagle 6 to 9).',
+    importGerber: 'Import Gerber files',
+    importGerberHint: 'Build an editable board from Gerber, drill and netlist files.',
     openGithub: 'Open from GitHub',
     openGithubHint: 'Download a project from a GitHub repository.',
     comingIn: 'Coming in {version}',
@@ -116,6 +119,7 @@ export const en = {
     openProject: 'Open project',
     importKicad: 'Import KiCad project',
     importEagle: 'Import Eagle project',
+    importGerber: 'Import Gerber files as a board',
     openLibrary: 'Open the library',
     calculators: 'Calculators: divider, regulator, E series, track and via current, fusing',
     picture: 'Board: add a logo or picture',
@@ -681,6 +685,8 @@ export const en = {
     exportDsn: 'Specctra design files',
     gerberTitle: 'Open Gerber and drill files',
     gerberFilter: 'Gerber and drill files',
+    gerberImportTitle: 'Import Gerber, drill and netlist files',
+    gerberImportFilter: 'Gerber, drill, netlist and ZIP files',
     allFiles: 'All files',
   },
   languages: {
@@ -697,6 +703,7 @@ export const en = {
     openProject: 'Open Project…',
     importKicad: 'Import KiCad Project…',
     importEagle: 'Import Eagle Project…',
+    importGerber: 'Import Gerber Files…',
     library: 'Library…',
     calculators: 'Calculators…',
     settings: 'Settings…',
@@ -1503,6 +1510,7 @@ export const en = {
   github: githubEn,
   assembly: assemblyEn,
   statistics: statisticsEn,
+  exchange: exchangeEn,
   automation: {
     title: 'AI agents and scripts',
     intro:

@@ -471,6 +471,31 @@ is read too. Works like [`ewerk import kicad`](#ewerk-import-kicad); the
 report is written as `eagle-import-report.md`. See
 [Importing Eagle projects](../guide/import-eagle).
 
+### `ewerk import gerber`
+
+```text
+ewerk import gerber <dir> <files…> [--name <name>] [--role FILE=ROLE]… [--dry-run] [--json]
+```
+
+Builds an editable board from Gerber, Excellon drill and IPC-D-356 files in
+a new project folder `<dir>`. `<files…>` are files, folders with them or
+ZIP archives. Each file gets the role ElectronicWerk reads from it (X2 file
+function, file name or content); `--role` sets another one, for example
+`--role board.gko=outline` or `--role notes.txt=ignore`. Roles: `cu.top`,
+`cu.in1` …, `cu.bottom`, `mask.top`, `mask.bottom`, `paste.top`,
+`paste.bottom`, `silk.top`, `silk.bottom`, `outline`, `drill`, `netlist`,
+`ignore`. `--dry-run` only lists the files with their roles. The name is
+taken from the first file or folder unless `--name` is given.
+
+```text
+$ ewerk import gerber ~/Projects/Blinky blinky-gerbers.zip
+Built blinky-gerbers from 13 files into /home/lab/Projects/Blinky
+4 copper layers, 14 tracks, 2 vias, 22 pads (8 parts), 1 zones, 7 nets (7 named in the files)
+Report: /home/lab/Projects/Blinky/gerber-import-report.md
+```
+
+See [Gerber files to a board](../guide/gerber-import).
+
 ### `ewerk import library`
 
 ```text

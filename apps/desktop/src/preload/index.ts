@@ -53,7 +53,8 @@ const api: EwApi = {
       ipcRenderer.invoke(IPC.dialogChooseFolder, defaultPath, purpose),
     saveArchive: (defaultPath) => ipcRenderer.invoke(IPC.dialogSaveArchive, defaultPath),
     chooseImport: (kind) => ipcRenderer.invoke(IPC.dialogChooseImport, kind),
-    chooseGerbers: () => ipcRenderer.invoke(IPC.dialogChooseGerbers),
+    chooseGerbers: (forImport?: boolean) =>
+      ipcRenderer.invoke(IPC.dialogChooseGerbers, forImport === true),
     saveExport: (kind, defaultPath, content) =>
       ipcRenderer.invoke(IPC.exportSave, kind, defaultPath, content),
     chooseModelFile: (format, defaultPath) =>

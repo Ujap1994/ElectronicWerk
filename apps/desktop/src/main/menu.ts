@@ -102,6 +102,7 @@ export function buildMenu({
       { label: t('menu.openRecent'), submenu: recentItems },
       action(t('menu.importKicad'), 'import-kicad'),
       action(t('menu.importEagle'), 'import-eagle'),
+      action(t('menu.importGerber'), 'import-gerber'),
       { type: 'separator' },
       action(t('menu.save'), 'save', { accelerator: 'CmdOrCtrl+S', enabled: open }),
       action(t('menu.saveAs'), 'save-as', { accelerator: 'CmdOrCtrl+Shift+S', enabled: open }),

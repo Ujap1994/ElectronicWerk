@@ -3957,5 +3957,39 @@ test('interoperability', async () => {
   await page.keyboard.press('Enter');
   await expect(page.getByText(/KiCad project written/u)).toBeVisible();
   await shoot(page.locator('.toast').first(), 'export-kicad-notice');
+  await closeToasts(page);
+
+  // The board's Gerber, drill and IPC-D-356 files as a new, editable board.
+  await page.getByTestId('toolbar-close').click();
+  await page.getByTestId('close-dont-save').click();
+  await expect(page.getByTestId('import-gerber')).toBeVisible();
+  const netlists = join(folder, 'outputs', 'generated', 'netlists');
+  const made = [
+    ...readdirSync(gerbers).map((file) => join(gerbers, file)),
+    ...readdirSync(netlists)
+      .filter((file) => file.endsWith('.d356'))
+      .map((file) => join(netlists, file)),
+  ];
+  await queueDialogAnswer(app, made.join('\n'));
+  await page.getByTestId('import-gerber').click();
+  await expect(page.getByTestId('gerber-import-dialog')).toBeVisible();
+  await page.getByTestId('gerber-import-name').fill('Blinky from Gerber');
+  await page.mouse.move(5, 5);
+  await shoot(page.getByTestId('gerber-import-dialog'), 'gerber-import-dialog');
+  await page.getByTestId('gerber-import-start').click();
+  await expect(page.getByTestId('gerber-report')).toBeVisible({ timeout: 60_000 });
+  await page.mouse.move(5, 5);
+  await shoot(page.getByTestId('gerber-report'), 'gerber-import-report');
+  await page.getByTestId('gerber-report-close').click();
+  await page
+    .locator('[data-testid^="tree-doc:"]')
+    .filter({ hasText: /^Blinky from Gerber$/u })
+    .last()
+    .dblclick();
+  await settle(page);
+  await page.waitForTimeout(500);
+  await closeToasts(page);
+  await page.mouse.move(10, 10);
+  await shoot(page, 'gerber-import-board');
   await close();
 });

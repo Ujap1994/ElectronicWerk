@@ -27,6 +27,7 @@ pub mod design;
 pub mod docs;
 pub mod downloads;
 pub mod error;
+pub mod gerber_import;
 pub mod history;
 pub mod import;
 pub mod info;

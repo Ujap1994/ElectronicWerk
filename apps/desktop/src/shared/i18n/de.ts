@@ -1,3 +1,4 @@
+import { exchangeDe } from './exchange.de';
 import { statisticsDe } from './statistics.de';
 import { assemblyDe } from './assembly.de';
 import { boardDe } from './board.de';
@@ -28,6 +29,9 @@ export const de: Messages = {
     importKicadHint: 'Ein KiCad-Projekt in ein ElectronicWerk-Projekt umwandeln.',
     importEagle: 'Eagle-Projekt importieren',
     importEagleHint: 'Einen Eagle-Schaltplan mit Platine umwandeln (XML, Eagle 6 bis 9).',
+    importGerber: 'Gerber-Dateien importieren',
+    importGerberHint:
+      'Aus Gerber-, Bohr- und Netzlistendateien eine bearbeitbare Platine erstellen.',
     openGithub: 'Von GitHub öffnen',
     openGithubHint: 'Ein Projekt aus einem GitHub-Repository herunterladen.',
     comingIn: 'Kommt in {version}',
@@ -114,6 +118,7 @@ export const de: Messages = {
     openProject: 'Projekt öffnen',
     importKicad: 'KiCad-Projekt importieren',
     importEagle: 'Eagle-Projekt importieren',
+    importGerber: 'Gerber-Dateien als Platine importieren',
     openLibrary: 'Bibliothek öffnen',
     calculators:
       'Rechner: Spannungsteiler, Regler, E-Reihen, Strom von Bahnen und Vias, Schmelzstrom',
@@ -688,6 +693,8 @@ export const de: Messages = {
     exportDsn: 'Specctra-Designdateien',
     gerberTitle: 'Gerber- und Bohrdateien öffnen',
     gerberFilter: 'Gerber- und Bohrdateien',
+    gerberImportTitle: 'Gerber-, Bohr- und Netzlistendateien importieren',
+    gerberImportFilter: 'Gerber-, Bohr-, Netzlisten- und ZIP-Dateien',
     allFiles: 'Alle Dateien',
   },
   languages: {
@@ -704,6 +711,7 @@ export const de: Messages = {
     openProject: 'Projekt öffnen …',
     importKicad: 'KiCad-Projekt importieren …',
     importEagle: 'Eagle-Projekt importieren …',
+    importGerber: 'Gerber-Dateien importieren …',
     library: 'Bibliothek …',
     calculators: 'Rechner …',
     settings: 'Einstellungen …',
@@ -1512,6 +1520,7 @@ export const de: Messages = {
   github: githubDe,
   assembly: assemblyDe,
   statistics: statisticsDe,
+  exchange: exchangeDe,
   automation: {
     title: 'KI-Agenten und Skripte',
     intro:

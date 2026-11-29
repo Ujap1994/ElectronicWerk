@@ -222,6 +222,7 @@ mod tests {
                 },
             ],
             warnings: Vec::new(),
+            ..Image::default()
         };
         let bitmap = Bitmap::of(&image, [0.0, 0.0, 100.0, 100.0], 1.0, V::new(0.0, 0.0));
         let expected = 10_000.0 - std::f64::consts::PI * 400.0;

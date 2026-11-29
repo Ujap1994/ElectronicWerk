@@ -125,6 +125,8 @@ pub const METHODS: &[&str] = &[
     "gerber.scene",
     "import.archive",
     "import.archivePreview",
+    "import.gerber",
+    "import.gerberProbe",
     "import.kicad",
     "import.kicadProbe",
     "import.library",
@@ -465,6 +467,22 @@ struct ImportKicadParams {
     path: PathBuf,
     #[serde(default)]
     name: Option<String>,
+    #[serde(default)]
+    names: Option<DocumentNames>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GerberProbeParams {
+    paths: Vec<PathBuf>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ImportGerberParams {
+    files: Vec<crate::gerber_import::FileChoice>,
+    path: PathBuf,
+    name: String,
     #[serde(default)]
     names: Option<DocumentNames>,
 }
@@ -1611,6 +1629,39 @@ impl Engine {
                     "footprints": footprints,
                     "report": to_value(&report)?,
                     "history": to_value(&history)?,
+                }))
+            }
+            "import.gerberProbe" => {
+                let params: GerberProbeParams = parse(params)?;
+                to_value(&crate::gerber_import::probe(&params.paths)?)
+            }
+            "import.gerber" => {
+                self.ensure_closed()?;
+                let params: ImportGerberParams = parse(params)?;
+                crate::change::check_name(&params.name)?;
+                let built = crate::gerber_import::build(&params.files, &params.name)?;
+                let summary = built.summary.clone();
+                let project = crate::gerber_import::project(
+                    built,
+                    &params.name,
+                    params.names.unwrap_or_default(),
+                )?;
+                let session = Session::create(&params.path, &project, self.journaling)?;
+                // The report is a plain file in the project folder; failing to
+                // write it does not fail the import.
+                let _ = std::fs::write(
+                    session.root().join(crate::gerber_import::REPORT_FILE),
+                    crate::gerber_import::report(&summary, &params.files),
+                );
+                self.session = Some(session);
+                self.drc.clear();
+                self.mechanical.clear();
+                self.systems.clear();
+                self.project_event("opened");
+                Ok(json!({
+                    "project": self.snapshot()?,
+                    "summary": to_value(&summary)?,
+                    "reportFile": crate::gerber_import::REPORT_FILE,
                 }))
             }
             "import.archivePreview" => self.archive_preview(&parse(params)?),

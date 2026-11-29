@@ -302,6 +302,7 @@ mod tests {
                 },
             ],
             warnings: Vec::new(),
+            ..Image::default()
         };
         let polygons = resolve_polarity(&image);
         assert_eq!(polygons.len(), 1);

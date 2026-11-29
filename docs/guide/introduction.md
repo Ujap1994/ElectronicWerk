@@ -57,6 +57,8 @@ and the model the enclosure is designed around.
 | KiCad export                                     | Available | [Exporting to KiCad](./export-kicad)                   |
 | External autorouters (Specctra DSN/SES)          | Available | [External autorouters](./autorouter)                   |
 | Gerber files as a reference drawing              | Available | [Gerber files as a reference](./gerber-reference)      |
+| Gerber files to an editable board                | Available | [Gerber files to a board](./gerber-import)             |
+| ODB++ export                                     | Available | [ODB++](./gerber-drill#odb)                            |
 | DXF export of outline and mechanical layers      | Available | [DXF drawings](./dxf-export)                           |
 | Netlist comparison and import                    | Available | [Netlists](./netlists)                                 |
 | Base library with search and 3D previews         | Available | [The base library](./library)                          |

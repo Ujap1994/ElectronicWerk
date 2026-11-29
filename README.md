@@ -169,6 +169,9 @@ B.netclass != 'HV'`)
   become native projects with an import report; nets are kept exactly,
   mirrored parts land on the bottom, `.lbr` libraries go through the
   duplicate check
+- **Gerber files to a board:** Gerber, drill and IPC-D-356 files (also in a
+  ZIP archive) become an editable board — tracks, pads, vias, zones, parts
+  and nets from the X2 attributes, the netlist or the connected copper
 - **KiCad export:** every project as a KiCad project (KiCad 8 format, opened
   by KiCad 8 to 10) with all sheets, the board, the project libraries and
   the design rules; checked by a round trip and by KiCad itself

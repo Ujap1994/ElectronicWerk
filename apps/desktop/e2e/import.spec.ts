@@ -12,6 +12,7 @@ import { viewerCanvas } from './viewer-helpers';
 
 const FIXTURE = resolve(APP_DIR, '../../crates/ew-kicad/tests/fixtures/blinky');
 const EAGLE = resolve(APP_DIR, '../../crates/ew-eagle/tests/fixtures/blinky');
+const GERBERS = resolve(APP_DIR, '../../crates/ew-output/tests/fixtures/blinky-kicad');
 
 let launched: LaunchedApp | undefined;
 
@@ -155,6 +156,44 @@ test('imports an Eagle project', async () => {
     page.locator('[data-testid^="tree-file:"]', { hasText: 'eagle-import-report.md' }),
   ).toBeVisible();
   expect(existsSync(join(projectsDir, 'Eagle Blinky', 'eagle-import-report.md'))).toBe(true);
+});
+
+test('builds a board from Gerber files', async () => {
+  launched = await launchApp();
+  const { app, page, projectsDir } = launched;
+  const files = readdirSync(GERBERS).map((file) => join(GERBERS, file));
+  await queueDialogAnswer(app, files.join('\n'));
+  await page.getByTestId('import-gerber').click();
+  const dialog = page.getByTestId('gerber-import-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId('gerber-file')).toHaveCount(files.length);
+  // The roles the files suggest; the README is left out.
+  await expect(page.getByTestId('gerber-role-F_Cu.gtl')).toHaveValue('cu.top');
+  await expect(page.getByTestId('gerber-role-In2_Cu.g2')).toHaveValue('cu.in2');
+  await expect(page.getByTestId('gerber-role-B_Mask.gbs')).toHaveValue('mask.bottom');
+  await expect(page.getByTestId('gerber-role-blinky.drl')).toHaveValue('drill');
+  await expect(page.getByTestId('gerber-role-blinky.d356')).toHaveValue('netlist');
+  await expect(page.getByTestId('gerber-role-README.md')).toHaveValue('ignore');
+  await expect(page.getByTestId('gerber-role-F_Cu.gtl').locator('option:checked')).toHaveText(
+    'Top copper',
+  );
+  await page.getByTestId('gerber-import-name').fill('Gerber Blinky');
+  await expect(page.getByTestId('gerber-import-target')).toContainText('Gerber Blinky');
+  await page.getByTestId('gerber-import-start').click();
+
+  const report = page.getByTestId('gerber-report');
+  await expect(report).toBeVisible();
+  await expect(page.getByTestId('gerber-count-layers')).toContainText('4');
+  await expect(page.getByTestId('gerber-count-parts')).toContainText('8');
+  await expect(page.getByTestId('gerber-count-vias')).toContainText('2');
+  // The fixture's copper joins nets on purpose.
+  await expect(page.getByTestId('gerber-notes')).toContainText('shorts in the files');
+  await page.getByTestId('gerber-report-close').click();
+  await expect(page.getByTestId('project-title')).toHaveText('Gerber Blinky');
+  await expect(
+    page.locator('[data-testid^="tree-file:"]', { hasText: 'gerber-import-report.md' }),
+  ).toBeVisible();
+  expect(existsSync(join(projectsDir, 'Gerber Blinky', 'gerber-import-report.md'))).toBe(true);
 });
 
 test('reports a file that is not a KiCad project', async () => {

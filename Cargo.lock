@@ -577,6 +577,7 @@ dependencies = [
  "ew-schematic",
  "ew-synth",
  "flate2",
+ "rstar",
  "serde",
  "serde_json",
  "thiserror",

@@ -376,8 +376,8 @@ function main(): void {
         : null,
     );
 
-    ipcMain.handle(IPC.dialogChooseGerbers, (event) =>
-      isTrustedSender(event.senderFrame) ? chooseGerbers(mainWindow, t) : null,
+    ipcMain.handle(IPC.dialogChooseGerbers, (event, forImport: unknown) =>
+      isTrustedSender(event.senderFrame) ? chooseGerbers(mainWindow, t, forImport === true) : null,
     );
 
     ipcMain.handle(IPC.dialogChooseImport, (event, kind: unknown) =>

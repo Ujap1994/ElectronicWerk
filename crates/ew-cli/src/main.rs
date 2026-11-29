@@ -291,6 +291,29 @@ enum ImportCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Build an editable board from Gerber, drill and IPC-D-356 files in a new project folder.
+    Gerber {
+        /// Folder for the new project (must not exist or be empty).
+        dir: PathBuf,
+        /// The files: Gerber, Excellon and IPC-D-356 files, folders with
+        /// them or ZIP archives.
+        #[arg(required = true)]
+        sources: Vec<PathBuf>,
+        /// Project name (default: from the first file or folder).
+        #[arg(long)]
+        name: Option<String>,
+        /// Another role for a file, as `FILE=ROLE` (roles: cu.top, cu.in1 …,
+        /// cu.bottom, mask.top, paste.top, silk.top, … .bottom, outline,
+        /// drill, netlist, ignore); may be repeated.
+        #[arg(long = "role", value_name = "FILE=ROLE")]
+        roles: Vec<String>,
+        /// Only list the files and their roles.
+        #[arg(long)]
+        dry_run: bool,
+        /// Print the result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Add the symbols and footprints of a KiCad or Eagle library (`.lbr`) to a project's library.
     Library {
         /// `.kicad_sym`, `.kicad_symdir`, `.kicad_mod`, `.pretty` or an Eagle `.lbr`.

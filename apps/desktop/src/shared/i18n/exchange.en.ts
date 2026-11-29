@@ -1,0 +1,76 @@
+/** English strings of the exchange features: Gerber to board (part of `en`). */
+export const exchangeEn = {
+  gerber: {
+    title: 'Import Gerber files',
+    intro:
+      'Builds an editable board from manufacturing files: copper draws become tracks, flashes pads, plated holes vias or through-hole pads, copper areas zones. The nets follow from the copper that touches; their names come from the X2 attributes of the files or from an IPC-D-356 netlist.',
+    files: 'Files',
+    file: 'File',
+    kind: 'Kind',
+    role: 'Used as',
+    none: 'No usable file was found. Choose Gerber, Excellon drill and IPC-D-356 files, or a ZIP archive with them.',
+    noCopper: 'Choose at least one copper layer.',
+    name: 'Project name',
+    location: 'Location',
+    change: 'Change…',
+    target: 'The project is created in {path}',
+    start: 'Build board',
+    reading: 'Reading the files…',
+    importing: 'Building the board…',
+    kinds: {
+      gerber: 'Gerber',
+      drill: 'Excellon',
+      netlist: 'IPC-D-356',
+      other: 'Other',
+    },
+    roles: {
+      cuTop: 'Top copper',
+      cuBottom: 'Bottom copper',
+      inner: 'Inner layer {n}',
+      maskTop: 'Top solder mask',
+      maskBottom: 'Bottom solder mask',
+      pasteTop: 'Top paste',
+      pasteBottom: 'Bottom paste',
+      silkTop: 'Top silkscreen',
+      silkBottom: 'Bottom silkscreen',
+      outline: 'Board outline',
+      drill: 'Drill file',
+      netlist: 'Netlist (IPC-D-356)',
+      ignore: 'Not used',
+    },
+    reportTitle: 'Board built from Gerber files',
+    reportIntro: 'The board is in the new project. What it holds:',
+    showReport: 'Show the report',
+    counts: {
+      layers: 'Copper layers',
+      tracks: 'Tracks',
+      vias: 'Vias',
+      pads: 'Pads',
+      parts: 'Parts',
+      loosePads: 'Single pads',
+      zones: 'Zones',
+      nets: 'Nets',
+      namedNets: 'Named in the files',
+      drawings: 'Drawings',
+      holes: 'Holes',
+    },
+    notes: 'Notes',
+    noNotes: 'Everything was read without problems.',
+    note: {
+      noDrill:
+        'No drill file: vias and through-hole pads could not be told apart from surface pads.',
+      noOutline: 'No outline file: the outline is a rectangle 1 mm around the copper.',
+      emptyOutline:
+        'The outline file has no lines: the outline is a rectangle 1 mm around the copper.',
+      oddDraws: '{0} draws with non-round apertures became copper areas.',
+      shorts:
+        '{0} groups of copper join nets of different names (shorts in the files): {1}. Check them with the design rules check.',
+      generatedNets: 'The files name no nets: {0} nets are named after their first pad.',
+      loosePads:
+        '{0} pads belong to no part in the files and became parts of one pad (P1, P2, …). An IPC-D-356 netlist or Gerber X2 files name the parts.',
+      viaOpenings:
+        '{0} vias have openings in the solder mask; the outputs tent vias unless switched off.',
+      warnings: '{0}: {1} problems were skipped while reading.',
+    },
+  },
+} as const;

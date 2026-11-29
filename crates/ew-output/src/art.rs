@@ -20,6 +20,9 @@ use crate::font::{self, TextSpec};
 /// Tolerance for curves that are split into lines (Béziers), in nm.
 const CURVE_TOLERANCE: f64 = 1_000.0;
 
+/// The pen of board outlines drawn without a width (0.1 mm, as KiCad).
+const OUTLINE_PEN: f64 = 100_000.0;
+
 /// What a feature is, for the Gerber aperture function attribute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Function {
@@ -672,10 +675,17 @@ impl<'a> BoardArt<'a> {
             } else {
                 function_for(layer, Function::NonConductor)
             };
+            // Outlines drawn without a width (Eagle's dimension layer) are
+            // plotted with a thin pen: the board maker needs them.
+            let width = if layer == Layer::Outline && shape.width <= 0 {
+                OUTLINE_PEN
+            } else {
+                shape.width as f64
+            };
             geometry(
                 &shape.geometry,
                 &Xform::IDENTITY,
-                shape.width as f64,
+                width,
                 shape.filled,
                 function,
                 &attributes,

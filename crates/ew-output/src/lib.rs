@@ -18,7 +18,8 @@
 //! - [`fracture`]: polygons with holes as one contour.
 //! - [`read`]: reads Gerber and Excellon files; [`raster`] draws them into
 //!   bitmaps for comparisons; [`reference`] turns them into areas for a
-//!   reference drawing on a board.
+//!   reference drawing on a board; [`gerber_board`] builds an editable
+//!   board from them.
 
 #![allow(
     clippy::cast_precision_loss,
@@ -41,6 +42,7 @@ pub mod fabdrawing;
 pub mod font;
 pub mod fracture;
 pub mod gerber;
+pub mod gerber_board;
 pub mod ipc2581;
 pub mod ipc356;
 pub mod job;

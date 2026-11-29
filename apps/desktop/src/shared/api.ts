@@ -168,6 +168,7 @@ export type MenuAction =
   | 'open-project'
   | 'import-kicad'
   | 'import-eagle'
+  | 'import-gerber'
   | 'save'
   | 'save-as'
   | 'save-copy'
@@ -280,7 +281,8 @@ export interface EwApi {
     /** Lets the user pick a file (or folder) to import. */
     chooseImport: (kind: ImportKind) => Promise<string | null>;
     /** Lets the user pick Gerber and drill files for the Gerber viewer. */
-    chooseGerbers: () => Promise<readonly string[] | null>;
+    /** Gerber and drill files; for an import also netlists and ZIP files. */
+    chooseGerbers: (forImport?: boolean) => Promise<readonly string[] | null>;
     /**
      * Asks where to save an export and writes it: text as it is, a print
      * document (HTML) as PDF. Returns the path, or `null` if cancelled.
