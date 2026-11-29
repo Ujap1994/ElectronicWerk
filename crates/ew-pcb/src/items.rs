@@ -403,10 +403,19 @@ impl<'a> Board<'a> {
                 footprint: fp.id,
                 index,
             };
-            let layers = pad
-                .layers
-                .iter()
-                .fold(0, |bits, spec| bits | self.copper_bits(*spec, &flip));
+            // A non-plated hole without a copper ring has no copper: the
+            // hole clearance applies to it, not the copper clearance.
+            let bare_hole = pad.kind == ew_model::pcb::PadKind::NpThroughHole
+                && pad
+                    .drill
+                    .is_some_and(|d| pad.size.w <= d.diameter && pad.size.h <= d.diameter);
+            let layers = if bare_hole {
+                0
+            } else {
+                pad.layers
+                    .iter()
+                    .fold(0, |bits, spec| bits | self.copper_bits(*spec, &flip))
+            };
             let shape = pad_shape(pad, &xf, 0.0);
             let center = xf.apply(V::of(pad.at));
             if layers != 0 {
@@ -979,6 +988,46 @@ mod tests {
         });
         let hole = pad_hole(&th, &xf).unwrap();
         assert!((hole.bbox().max.x - hole.bbox().min.x - 2e6).abs() < 1.0);
+    }
+
+    #[test]
+    fn a_bare_non_plated_hole_is_a_hole_without_copper() {
+        let mut pcb = Pcb::new(Id::random(), "B", Stackup::standard(2, STANDARD_THICKNESS));
+        let hole = |size: i64| -> Pad {
+            let mut p = pad(PadShape::Circle, size, size);
+            p.kind = PadKind::NpThroughHole;
+            p.drill = Some(Drill {
+                diameter: mm(1),
+                slot_length: None,
+                offset: Point::ORIGIN,
+            });
+            p.layers = vec![LayerSpec::AllCopper, LayerSpec::AllMask];
+            p
+        };
+        pcb.footprints.insert(FootprintInstance {
+            id: Id::random(),
+            component: None,
+            footprint: "X".into(),
+            designator: "H1".into(),
+            value: String::new(),
+            at: Point::ORIGIN,
+            rotation: Angle::ZERO,
+            side: Side::Top,
+            locked: false,
+            // A bare hole, and a non-plated hole with a copper ring.
+            pads: vec![hole(mm(1)), hole(mm(2))],
+            graphics: Vec::new(),
+            texts: Vec::new(),
+            models: Vec::new(),
+            properties: std::collections::BTreeMap::default(),
+            attributes: ew_model::pcb::FootprintAttributes::default(),
+        });
+        let board = Board::new(&pcb);
+        assert_eq!(board.holes.len(), 2);
+        assert!(board.holes.iter().all(|h| !h.plated));
+        let copper: Vec<_> = board.copper.iter().map(|c| c.item).collect();
+        assert_eq!(copper.len(), 1, "{copper:?}");
+        assert!(matches!(copper[0], ItemRef::Pad { index: 1, .. }));
     }
 
     #[test]

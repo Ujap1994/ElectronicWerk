@@ -1806,7 +1806,10 @@ fn dangling(ctx: &mut Context<'_>, conn: &Connectivity, in_region: &Region<'_>) 
         match item.item {
             ItemRef::Track { .. } => {
                 for end in &item.anchors {
-                    let probe = Shape::disc(*end, 0.0);
+                    // The round end of the track: an end that overlaps other
+                    // copper is connected, even if it stops short of its
+                    // middle (as KiCad sees it).
+                    let probe = Shape::disc(*end, item.shape.radius);
                     let connected = conn.touching[i].iter().any(|&j| {
                         let other = &ctx.board.copper[j as usize];
                         other.item != item.item && other.shape.gap(&probe, 1.0).is_some()
@@ -1996,6 +1999,51 @@ mod tests {
         ));
         let report = check(&pcb, None, &Options::default());
         assert!(report.findings.is_empty(), "{:#?}", report.findings);
+    }
+
+    #[test]
+    fn track_ends_whose_copper_overlaps_are_connected() {
+        let mut pcb = board_with(Vec::new());
+        let (gnd, _) = nets(&mut pcb);
+        let fp = pcb.footprints.iter().next().unwrap().id;
+        let mut fp_obj = pcb.footprints.get(fp).unwrap().clone();
+        fp_obj.pads = vec![
+            pad("1", Point::mm(0, 0), Some(gnd)),
+            pad("2", Point::mm(10, 0), Some(gnd)),
+        ];
+        pcb.footprints.insert(fp_obj);
+        outline(&mut pcb, 20, 10);
+        // 0.25 mm and 0.15 mm wide: the ends are 0.18 mm apart, so the round
+        // ends overlap, but neither end lies on the other track.
+        pcb.tracks.insert(track(
+            gnd,
+            Point::mm(0, 0),
+            Point::mm(5, 0),
+            CopperLayer::Top,
+        ));
+        let mut thin = track(
+            gnd,
+            Point::new(5_100_000, 150_000),
+            Point::new(10_000_000, 150_000),
+            CopperLayer::Top,
+        );
+        thin.width = um(150);
+        pcb.tracks.insert(thin);
+        // A stub that really ends in the air.
+        pcb.tracks.insert(track(
+            gnd,
+            Point::mm(10, 0),
+            Point::mm(10, 5),
+            CopperLayer::Top,
+        ));
+        let report = check(&pcb, None, &Options::default());
+        let dangling: Vec<_> = report
+            .findings
+            .iter()
+            .filter(|f| f.code == "dangling-track")
+            .map(|f| f.at)
+            .collect();
+        assert_eq!(dangling, [Point::mm(10, 5)]);
     }
 
     #[test]
