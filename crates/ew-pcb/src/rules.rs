@@ -15,7 +15,9 @@
 //! `layer`, `designator`, `footprint`, `pad` (pad number), `side`, `width`,
 //! `diameter`, `drill` (numbers in mm). Strings compare with `*` and `?`
 //! wildcards; numbers take the units `mm`, `mil`, `um` and `in`. The
-//! function `insideZone('name')` is true for items inside a named zone.
+//! function `insideZone('name')` is true for items inside a named zone,
+//! `inRoom('name')` for items in a room, and `intersectsCourtyard('U1')`
+//! for items that touch the courtyard of a part.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -193,6 +195,7 @@ enum Expr {
     Num(f64),
     Prop(Who, Prop),
     InsideZone(Who, String),
+    Courtyard(Who, String),
     Not(Box<Self>),
     And(Box<Self>, Box<Self>),
     Or(Box<Self>, Box<Self>),
@@ -299,15 +302,25 @@ impl Parser {
                 if self.peek() == Some(&Token::Open) {
                     self.pos += 1;
                     let room = prop.eq_ignore_ascii_case("inRoom");
-                    if !room && !prop.eq_ignore_ascii_case("insideZone") {
+                    let courtyard = prop.eq_ignore_ascii_case("intersectsCourtyard");
+                    if !room && !courtyard && !prop.eq_ignore_ascii_case("insideZone") {
                         return Err((format!("unknown function `{prop}`"), at));
                     }
                     let arg_at = self.at();
                     let Some(Token::Str(name)) = self.next() else {
-                        let what = if room { "a room" } else { "a zone" };
+                        let what = if room {
+                            "a room"
+                        } else if courtyard {
+                            "a designator"
+                        } else {
+                            "a zone"
+                        };
                         return Err((format!("expected {what} name in quotes"), arg_at));
                     };
                     self.expect(&Token::Close, "`)`")?;
+                    if courtyard {
+                        return Ok(Expr::Courtyard(who, name));
+                    }
                     // Rooms and zones share one lookup; rooms by a prefix.
                     let name = if room {
                         format!("{ROOM_PREFIX}{name}")
@@ -365,7 +378,7 @@ impl Condition {
                 mentions_b |= *who == Who::B;
                 mentions_layer |= *prop == Prop::Layer;
             }
-            Expr::InsideZone(who, _) => mentions_b |= *who == Who::B,
+            Expr::InsideZone(who, _) | Expr::Courtyard(who, _) => mentions_b |= *who == Who::B,
             _ => {}
         });
         Ok(Self {
@@ -429,16 +442,25 @@ pub struct Props<'a> {
     pub via_type: &'a str,
     /// A point of the item (for `insideZone`).
     pub at: V,
+    /// The copper of the item (for `intersectsCourtyard`).
+    pub shape: Option<&'a crate::geom::Shape>,
 }
 
 /// Rooms in the area lookup of [`ZoneTest`]: `inRoom('Power')` asks for
 /// `room:Power`.
 pub const ROOM_PREFIX: &str = "room:";
 
-/// Answers `insideZone` and `inRoom` for the rules.
+/// Answers `insideZone`, `inRoom` and `intersectsCourtyard` for the rules.
 pub trait ZoneTest {
     /// `true` if `p` lies inside the zone named `name`.
     fn inside(&self, name: &str, p: V) -> bool;
+
+    /// `true` if the item touches the courtyard of the part `designator`
+    /// (without courtyards: never).
+    fn courtyard(&self, designator: &str, item: &Props<'_>) -> bool {
+        let _ = (designator, item);
+        false
+    }
 }
 
 /// No zones.
@@ -500,6 +522,9 @@ fn eval(expr: &Expr, a: &Props<'_>, b: Option<&Props<'_>>, zones: &dyn ZoneTest)
         Expr::Prop(who, p) => item(*who).map_or(Value::Missing, |props| prop(props, *p)),
         Expr::InsideZone(who, name) => {
             Value::Bool(item(*who).is_some_and(|props| zones.inside(name, props.at)))
+        }
+        Expr::Courtyard(who, designator) => {
+            Value::Bool(item(*who).is_some_and(|props| zones.courtyard(designator, props)))
         }
         Expr::Not(inner) => Value::Bool(!truthy(&eval(inner, a, b, zones))),
         Expr::And(l, r) => {

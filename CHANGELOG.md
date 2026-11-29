@@ -6,6 +6,17 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **KiCad custom rules**: the rules of a project's `.kicad_dru` file are
+  imported into the design rules — conditions on net, net class, type,
+  layer, designator and width, areas, the `(layer …)` clause, and the
+  constraints track width, clearance, hole size, via diameter, annular
+  width, hole to hole, edge clearance and creepage. Rules with functions or
+  constraints that have no counterpart are named in the import report.
+- **Rule language**: `A.intersectsCourtyard('U1')` is true for items that
+  touch the courtyard of a part, as in KiCad.
+
 ### Fixed
 
 - **KiCad import, one to one**: the units of a part that sit on different

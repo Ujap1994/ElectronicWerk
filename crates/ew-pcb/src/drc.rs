@@ -207,7 +207,7 @@ pub(crate) fn net_table(pcb: &Pcb, set: &RuleSet) -> HashMap<Id, NetInfo> {
 pub(crate) fn item_props<'a>(
     board: &'a Board<'a>,
     net: &'a NetInfo,
-    item: &CopperItem,
+    item: &'a CopperItem,
     layer: Option<CopperLayer>,
 ) -> Props<'a> {
     let mut props = Props {
@@ -216,6 +216,7 @@ pub(crate) fn item_props<'a>(
         netclass: &net.class,
         layer,
         at: item.shape.anchor(),
+        shape: Some(&item.shape),
         ..Props::default()
     };
     match item.item {
@@ -249,10 +250,21 @@ pub(crate) fn item_props<'a>(
 struct Zones<'a> {
     pcb: &'a Pcb,
     shapes: HashMap<String, Vec<Shape>>,
+    /// Courtyards by designator.
+    courtyards: HashMap<String, Vec<Shape>>,
 }
 
 impl<'a> Zones<'a> {
-    fn new(pcb: &'a Pcb) -> Self {
+    fn new(pcb: &'a Pcb, board: &Board<'_>) -> Self {
+        let mut courtyards: HashMap<String, Vec<Shape>> = HashMap::new();
+        for courtyard in &board.courtyards {
+            if let Some(fp) = pcb.footprints.get(courtyard.footprint) {
+                courtyards
+                    .entry(fp.designator.clone())
+                    .or_default()
+                    .extend(courtyard.shapes.iter().cloned());
+            }
+        }
         let mut shapes: HashMap<String, Vec<Shape>> = HashMap::new();
         for zone in pcb
             .zones
@@ -278,7 +290,11 @@ impl<'a> Zones<'a> {
                     0.0,
                 ));
         }
-        Self { pcb, shapes }
+        Self {
+            pcb,
+            shapes,
+            courtyards,
+        }
     }
 }
 
@@ -288,6 +304,15 @@ impl ZoneTest for Zones<'_> {
         self.shapes
             .get(name)
             .is_some_and(|shapes| shapes.iter().any(|s| s.contains(p)))
+    }
+
+    fn courtyard(&self, designator: &str, item: &Props<'_>) -> bool {
+        self.courtyards.get(designator).is_some_and(|shapes| {
+            shapes.iter().any(|s| match item.shape {
+                Some(shape) => s.touches(shape),
+                None => s.contains(item.at),
+            })
+        })
     }
 }
 
@@ -317,7 +342,7 @@ impl Context<'_> {
             .unwrap_or(&self.no_net)
     }
 
-    fn props(&self, item: &CopperItem, layer: Option<CopperLayer>) -> Props<'_> {
+    fn props<'s>(&'s self, item: &'s CopperItem, layer: Option<CopperLayer>) -> Props<'s> {
         item_props(&self.board, self.net(item.net), item, layer)
     }
 
@@ -455,11 +480,13 @@ pub fn check_with(
     let mut set = RuleSet::new(rules);
     set.cache_classes(pcb.nets.iter().map(|n| (n.name.clone(), n.class.clone())));
     let nets = net_table(pcb, &set);
+    let board = Board::new(pcb);
+    let zones = Zones::new(pcb, &board);
     let mut ctx = Context {
-        board: Board::new(pcb),
+        board,
         rules: set,
         nets,
-        zones: Zones::new(pcb),
+        zones,
         settings: rules.map_or(&defaults, |r| &r.drc),
         exclusions: pcb.drc_exclusions.iter().map(String::as_str).collect(),
         findings: HashMap::new(),
@@ -1999,6 +2026,51 @@ mod tests {
         ));
         let report = check(&pcb, None, &Options::default());
         assert!(report.findings.is_empty(), "{:#?}", report.findings);
+    }
+
+    #[test]
+    fn rules_can_spare_the_courtyard_of_a_part() {
+        let mut pcb = board_with(Vec::new());
+        let (gnd, _) = nets(&mut pcb);
+        outline(&mut pcb, 40, 20);
+        let fp = pcb.footprints.iter().next().unwrap().id;
+        let mut part = pcb.footprints.get(fp).unwrap().clone();
+        part.graphics.push(ew_model::pcb::Graphic {
+            layer: Layer::Courtyard(Side::Top),
+            geometry: Geometry::Rect {
+                start: Point::mm(-2, -2),
+                end: Point::mm(2, 2),
+            },
+            width: um(50),
+            filled: false,
+        });
+        pcb.footprints.insert(part);
+        // A thin track from inside the courtyard of U1 and one far away.
+        for (start, end) in [
+            (Point::mm(0, 0), Point::mm(5, 0)),
+            (Point::mm(20, 10), Point::mm(30, 10)),
+        ] {
+            pcb.tracks.insert(track(gnd, start, end, CopperLayer::Top));
+        }
+        let mut rules = Rules::new(Id::random(), "Rules");
+        rules.custom.push(ew_model::rules::CustomRule {
+            name: "supply".into(),
+            enabled: true,
+            condition: "A.net == 'GND' && !A.intersectsCourtyard('U1')".into(),
+            constraints: ew_model::rules::RuleConstraints {
+                track_width_min: Some(um(400)),
+                ..ew_model::rules::RuleConstraints::default()
+            },
+        });
+        let report = check(&pcb, Some(&rules), &Options::default());
+        let thin: Vec<Point> = report
+            .findings
+            .iter()
+            .filter(|f| f.code == "track-width")
+            .map(|f| f.at)
+            .collect();
+        assert_eq!(thin.len(), 1, "{:?}", report.findings);
+        assert!(thin[0].x >= Point::mm(20, 0).x, "{thin:?}");
     }
 
     #[test]

@@ -450,7 +450,7 @@ import report, and writes the report into the project as
 $ ewerk import kicad blinky/blinky.kicad_pro Blinky
 Imported blinky/blinky.kicad_pro into /home/lab/Blinky
 3 board graphics, 8 footprints, 10 labels, 1 library footprints, 2 library symbols, 7 nets, 22 pads, 3 sheet texts and graphics, 2 sheets, 17 symbols, 14 tracks, 2 vias, 19 wires, 1 zones
-warning blinky.kicad_dru: 1 custom design rules are not imported; write them again as custom rules in the design rules [custom-rules]
+info    blinky.kicad_dru: 1 custom design rules are imported into the design rules [custom-rules]
 info    sym-lib-table: the symbol library `Device` is outside the project; the symbols the design uses were imported from the design itself [external-library]
 info    blinky.kicad_pcb: `dimension` items are not imported [unsupported-item]
 Report: /home/lab/Blinky/kicad-import-report.md

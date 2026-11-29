@@ -223,12 +223,6 @@ pub fn library_table(node: &Sexp<'_>) -> Vec<LibraryEntry> {
         .collect()
 }
 
-/// Number of custom rules in a `.kicad_dru` file.
-#[must_use]
-pub fn custom_rule_count(text: &str) -> usize {
-    text.matches("(rule ").count()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,6 +326,5 @@ mod tests {
         let libs = library_table(&table);
         assert_eq!(libs.len(), 1);
         assert_eq!(libs[0].uri, "${KIPRJMOD}/Project.kicad_sym");
-        assert_eq!(custom_rule_count("(rule \"a\") (rule \"b\")"), 2);
     }
 }

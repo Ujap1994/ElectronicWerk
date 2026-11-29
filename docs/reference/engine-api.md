@@ -2293,9 +2293,9 @@ The report:
   "counts": { "footprints": 8, "nets": 7, "sheets": 2, "tracks": 12 },
   "findings": [
     {
-      "severity": "warning",
+      "severity": "info",
       "code": "custom-rules",
-      "message": "1 custom design rules are not imported; …",
+      "message": "1 custom design rules are imported into the design rules",
       "file": "blinky.kicad_dru",
       "count": 1
     }

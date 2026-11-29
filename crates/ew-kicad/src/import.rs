@@ -369,16 +369,22 @@ pub fn import_project(source: &Path, name: Option<&str>) -> Result<Imported, Kic
         );
     }
     if let Ok(text) = fs::read_to_string(folder.join(format!("{stem}.kicad_dru"))) {
-        let count = project::custom_rule_count(&text);
-        if count > 0 {
-            report.warn(
+        let file = format!("{stem}.kicad_dru");
+        let translated = crate::dru::read(&text);
+        if !translated.rules.is_empty() {
+            report.info(
                 "custom-rules",
-                Some(&format!("{stem}.kicad_dru")),
+                Some(&file),
                 format!(
-                    "{count} custom design rules are not imported; write them again as custom rules in the design rules"
+                    "{} custom design rules are imported into the design rules",
+                    translated.rules.len()
                 ),
             );
         }
+        for note in translated.notes {
+            report.warn("custom-rule", Some(&file), note);
+        }
+        rules.custom.extend(translated.rules);
     }
     let rules_path = unique(&mut used_paths, "rules", "design", "ewrules");
     add(&mut project, Document::Rules(rules), rules_path);

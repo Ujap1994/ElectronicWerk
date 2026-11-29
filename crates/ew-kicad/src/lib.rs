@@ -13,6 +13,7 @@
 )]
 
 pub mod common;
+pub mod dru;
 mod error;
 pub mod export;
 pub mod footprint;

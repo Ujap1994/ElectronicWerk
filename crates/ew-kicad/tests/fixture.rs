@@ -50,6 +50,19 @@ fn imports_the_demo_project() {
     assert_eq!(report.total(Severity::Error), 0, "{report:?}");
     let codes: BTreeSet<&str> = report.findings.iter().map(|f| f.code.as_str()).collect();
     assert!(codes.contains("custom-rules"));
+    // The custom rule of `.kicad_dru` is in the design rules.
+    let custom: Vec<&ew_model::rules::CustomRule> = project
+        .documents
+        .values()
+        .filter_map(|doc| match doc {
+            Document::Rules(rules) => Some(rules.custom.iter()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(custom.len(), 1);
+    assert_eq!(custom[0].condition, "A.net == '/LED_A'");
+    assert_eq!(custom[0].constraints.clearance, Some(300_000));
     assert!(codes.contains("external-library"));
     // The board's dimension is imported now, not reported.
     assert!(!codes.contains("unsupported-item"), "{codes:?}");

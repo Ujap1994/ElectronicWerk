@@ -166,6 +166,7 @@ other item. A pairwise rule matches in both directions, so
 | `0.2mm`, `8mil`, `200um`, `0.01in` | Numbers with units (mm without a unit)                       |
 | `A.insideZone('RF')`               | True for items inside the zone (or keep-out area) named `RF` |
 | `A.inRoom('Power')`                | True for items inside the [room](./rooms) named `Power`      |
+| `A.intersectsCourtyard('U1')`      | True for items that touch the courtyard of the part `U1`     |
 | `true`, `false`                    | Constants; an empty condition matches everything             |
 
 Examples:
