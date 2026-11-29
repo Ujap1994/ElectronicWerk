@@ -4034,6 +4034,12 @@ textarea.field__control {
   opacity: 0.85;
 }
 
+.board-overlay .board-bus-start {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
 .board-overlay .board-preview-via--ghost {
   fill: none;
   stroke-dasharray: 3 3;

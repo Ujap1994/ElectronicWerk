@@ -938,6 +938,7 @@ export const en = {
         footprint: 'Place a footprint',
         route: 'Route tracks',
         pair: 'Route a differential pair',
+        bus: 'Route a bus',
         via: 'Place a via (while routing: change layer)',
         zone: 'Draw a zone',
         keepout: 'Draw a keep-out area',

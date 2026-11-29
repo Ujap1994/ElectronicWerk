@@ -24,6 +24,7 @@
 
 pub mod arcs;
 pub mod bitmap;
+pub mod bus;
 pub mod channels;
 pub mod connectivity;
 pub mod creepage;

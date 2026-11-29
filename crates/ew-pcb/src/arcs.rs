@@ -283,10 +283,7 @@ impl Router<'_> {
         };
         let area = shape.bbox().grow(self.rules.max_clearance());
         extra.iter().all(|track| {
-            if track.layer != request.layer
-                || (track.net.is_some()
-                    && (track.net == request.net || track.net == request.partner))
-            {
+            if track.layer != request.layer || request.owns(track.net) {
                 return true;
             }
             let other_shape = Shape::stadium(
@@ -517,6 +514,7 @@ pub fn round_tracks<S: BuildHasher>(
             layer: template.layer,
             net: template.net,
             partner: None,
+            bus: Vec::new(),
             width: template.width as f64,
             start: chain.points[0],
             target: chain.points[chain.points.len() - 1],

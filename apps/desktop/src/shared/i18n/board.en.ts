@@ -6,6 +6,9 @@ export const boardEn = {
   noNet: 'no net',
   routeStatus: 'Routing {net} · {width} mm · {corners}° bends',
   routeStatusArcs: 'Routing {net} · {width} mm · {corners}° bends rounded with {radius} mm arcs',
+  busStatus:
+    'Routing a bus of {count} tracks · {width} mm, spacing {spacing} mm · {corners}° bends',
+  busCollect: 'Bus: {count} starts · click more pads, then click into free space to route',
   pairStatus: 'Routing the pair {net} / {partner} · {width} mm, gap {gap} mm · {corners}° bends',
   layers: {
     top: 'Top copper',
@@ -17,6 +20,7 @@ export const boardEn = {
     footprint: 'Place footprint',
     route: 'Route tracks',
     pair: 'Route differential pair',
+    bus: 'Route bus',
     via: 'Place via',
     zone: 'Copper zone',
     keepout: 'Keep-out area',
@@ -32,6 +36,7 @@ export const boardEn = {
     route:
       'Click on a pad or track to start; the route walks around obstacles. Click to fix, V for a via, double-click to finish.',
     pair: 'Click on a pad of a differential pair (USB_DP, TX+, …): both nets are routed together at the gap of their class. Click on a pad of the pair at the other end to finish.',
+    bus: 'Click the pads (or track ends) of several nets one after another, then click into free space: all tracks are routed together, side by side at the clearance of their nets. Click on a pad of one of the nets at the other end to finish.',
     via: 'Click to place a via; it takes the net of the copper below.',
     zone: 'Click the corners of a copper zone; double-click or Enter closes it.',
     keepout: 'Click the corners of an area where tracks, vias or copper are not allowed.',
@@ -58,6 +63,14 @@ export const boardEn = {
     leader: 'Click the tip of the arrow, then where the note goes, and type the note',
     room: 'Click two corners (rectangle) or the corners of a polygon (/ switches), then type the name of the room',
     pair: 'Click fixes the pair · on a pad of the pair it ends there · / corner first · Backspace back · Enter, double-click or Esc ends',
+    bus: 'Click the pads where the tracks of the bus begin, one after another (a second click takes one away)',
+    busCollect:
+      'Click more pads, or click into free space to route the bus · Backspace drops the last · Esc clears',
+    busTwo: 'A bus needs two starts or more: click the pads of other nets first',
+    busRoute:
+      'Click fixes the bus · on a pad of one of its nets it ends there · / corner first · Backspace back · Enter, double-click or Esc ends',
+    busEnded: 'Bus ended · click pads for the next one · Esc again: back to the select tool',
+    busLayer: 'A bus stays on its layer: finish it, then change the layer of each track with a via',
     noPartner:
       'No differential pair here: start on a pad of a net named like USB_DP / USB_DN, TX+ / TX- or CANH / CANL, with its partner within 10 mm',
     pairLayer: 'A pair stays on its layer: finish it, then change the layer of each net with a via',

@@ -316,6 +316,7 @@ impl Router<'_> {
             layer: track.layer,
             net: track.net,
             partner: None,
+            bus: Vec::new(),
             width,
             start: a,
             target: b,

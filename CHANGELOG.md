@@ -20,6 +20,11 @@ project uses [Semantic Versioning](https://semver.org/).
   IPC-4761 type VII) where nothing else fits, and thermal vias in an exposed
   pad. Every via and track keeps the design rules; the summary lists what
   each part gets and which pads are left out, and why.
+- **Bus routing** (<kbd>7</kbd>): click the pads of several nets one after
+  another, then route them together — side by side at the clearance of
+  their nets, in the order of their pads so they never cross, out of the row
+  of pads and onto their lanes at 45°. A click on a pad of one of the nets
+  at the far end lands every track on its own pad.
 
 ## [0.22.0] - 2026-11-23
 

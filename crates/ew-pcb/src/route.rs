@@ -56,6 +56,9 @@ pub struct Request {
     /// The other net of a differential pair routed together with `net`:
     /// its copper is no obstacle either.
     pub partner: Option<Id>,
+    /// The other nets of a bus routed together with `net`: their copper is
+    /// no obstacle either.
+    pub bus: Vec<Id>,
     /// Track width.
     pub width: f64,
     /// Start point.
@@ -69,6 +72,18 @@ pub struct Request {
     /// Direction of the segment that ends at the start (a route that
     /// continues): the first bend counts too.
     pub previous: Option<V>,
+}
+
+impl Request {
+    /// `true` if copper of `net` belongs to this route (its net, the
+    /// partner of a pair or another net of a bus): no obstacle.
+    #[must_use]
+    pub fn owns(&self, net: Option<Id>) -> bool {
+        net.is_some()
+            && (net == self.net
+                || net == self.partner
+                || net.is_some_and(|id| self.bus.contains(&id)))
+    }
 }
 
 /// A routed path.
@@ -187,7 +202,7 @@ const fn turn(a: u8, b: u8) -> u8 {
 
 /// `true` if every segment of the path is octilinear and no bend (also the
 /// one from `previous`) is sharper than the corners allow.
-fn bends_ok(points: &[V], previous: Option<u8>, corners: Corners) -> bool {
+pub(crate) fn bends_ok(points: &[V], previous: Option<u8>, corners: Corners) -> bool {
     let mut last = previous;
     for pair in points.windows(2) {
         let d = pair[1].sub(pair[0]);
@@ -454,7 +469,7 @@ impl<'a> Router<'a> {
             {
                 continue;
             }
-            if item.net.is_some() && (item.net == request.net || item.net == request.partner) {
+            if request.owns(item.net) {
                 continue;
             }
             let other = item_props(&self.board, self.net(item.net), item, Some(request.layer));
@@ -835,6 +850,7 @@ mod tests {
             layer: CopperLayer::Top,
             net: start.net,
             partner: None,
+            bus: Vec::new(),
             width: start.width,
             start: V::new(0.0, 0.0),
             target: V::new(20e6, 0.0),
@@ -888,6 +904,7 @@ mod tests {
             layer: CopperLayer::Top,
             net: Some(gnd),
             partner: None,
+            bus: Vec::new(),
             width: 250_000.0,
             start: V::new(0.0, 0.0),
             target: V::new(10e6, 0.0),
@@ -914,6 +931,7 @@ mod tests {
             layer: CopperLayer::Top,
             net: Some(gnd),
             partner: None,
+            bus: Vec::new(),
             width: 250_000.0,
             start: V::new(0.0, -8e6),
             target: V::new(6e6, -14e6),

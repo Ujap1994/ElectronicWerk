@@ -8,6 +8,10 @@ export const boardDe: Messages['board'] = {
   noNet: 'kein Netz',
   routeStatus: 'Verlege {net} · {width} mm · {corners}°-Knicke',
   routeStatusArcs: 'Verlege {net} · {width} mm · {corners}°-Knicke mit {radius}-mm-Bögen gerundet',
+  busStatus:
+    'Verlege einen Bus aus {count} Leiterbahnen · {width} mm, Abstand {spacing} mm · {corners}°-Knicke',
+  busCollect:
+    'Bus: {count} Anfänge · weitere Pads anklicken, dann in freien Bereich klicken zum Verlegen',
   pairStatus:
     'Verlege das Paar {net} / {partner} · {width} mm, Abstand {gap} mm · {corners}°-Knicke',
   layers: {
@@ -20,6 +24,7 @@ export const boardDe: Messages['board'] = {
     footprint: 'Footprint platzieren',
     route: 'Leiterbahnen verlegen',
     pair: 'Differenzielles Paar verlegen',
+    bus: 'Bus verlegen',
     via: 'Via setzen',
     zone: 'Kupferzone',
     keepout: 'Sperrfläche',
@@ -36,6 +41,7 @@ export const boardDe: Messages['board'] = {
     route:
       'Klicke auf ein Pad oder eine Leiterbahn, um zu beginnen; die Leiterbahn umfährt Hindernisse. Klicken legt fest, V setzt ein Via, Doppelklick beendet.',
     pair: 'Klicke auf ein Pad eines differenziellen Paars (USB_DP, TX+, …): Beide Netze werden zusammen im Abstand ihrer Klasse verlegt. Ein Klick auf ein Pad des Paars am anderen Ende schließt ab.',
+    bus: 'Klicke nacheinander auf die Pads (oder Leiterbahnenden) mehrerer Netze und dann in einen freien Bereich: Alle Leiterbahnen werden zusammen verlegt, nebeneinander im Abstand ihrer Netze. Ein Klick auf ein Pad eines der Netze am anderen Ende schließt ab.',
     via: 'Klicke, um ein Via zu setzen; es übernimmt das Netz des Kupfers darunter.',
     zone: 'Klicke die Ecken einer Kupferzone; Doppelklick oder Enter schließt sie.',
     keepout: 'Klicke die Ecken einer Fläche, in der Leiterbahnen, Vias oder Kupfer verboten sind.',
@@ -63,6 +69,16 @@ export const boardDe: Messages['board'] = {
     leader: 'Klicke die Pfeilspitze, dann wo die Notiz hin soll, und tippe die Notiz',
     room: 'Klicke zwei Ecken (Rechteck) oder die Ecken eines Polygons (/ wechselt), dann tippe den Namen des Raums',
     pair: 'Klick legt das Paar fest · auf einem Pad des Paars endet es dort · / Ecke zuerst · Rücktaste zurück · Enter, Doppelklick oder Esc beendet',
+    bus: 'Klicke nacheinander auf die Pads, an denen die Leiterbahnen des Busses beginnen (ein zweiter Klick nimmt eines wieder weg)',
+    busCollect:
+      'Weitere Pads anklicken oder in einen freien Bereich klicken, um den Bus zu verlegen · Rücktaste entfernt das letzte · Esc leert',
+    busTwo: 'Ein Bus braucht zwei Anfänge oder mehr: Klicke zuerst auf Pads anderer Netze',
+    busRoute:
+      'Klick legt den Bus fest · auf einem Pad eines seiner Netze endet er dort · / Ecke zuerst · Rücktaste zurück · Enter, Doppelklick oder Esc beendet',
+    busEnded:
+      'Bus beendet · Pads für den nächsten anklicken · Esc noch einmal: zurück zum Auswahlwerkzeug',
+    busLayer:
+      'Ein Bus bleibt auf seiner Lage: Beende ihn und wechsle dann die Lage jeder Leiterbahn mit einem Via',
     noPartner:
       'Hier beginnt kein differenzielles Paar: Starte auf einem Pad eines Netzes wie USB_DP / USB_DN, TX+ / TX- oder CANH / CANL, dessen Partner höchstens 10 mm entfernt ist',
     pairLayer:

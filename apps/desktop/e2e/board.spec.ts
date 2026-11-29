@@ -1139,6 +1139,61 @@ test('fans out the free pads of a part with vias', async () => {
   expect((readBoard(project).vias ?? []).length).toBe(viasBefore + bones + inPad);
 });
 
+test('routes the pins of a part as a bus', async () => {
+  launched = await launchApp();
+  const { page, projectsDir } = launched;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await importAs(launched, 'Bus');
+  const project = join(projectsDir, 'Bus');
+  await openBoard(page, 'Bus');
+  const board = readBoard(project);
+  const u1 = board.footprints.find((fp) => fp.designator === 'U1');
+  expect(u1).toBeDefined();
+  // The pads on the left of the SOIC, from top to bottom.
+  const pads = (u1?.pads ?? [])
+    .filter((p) => p.at[0] < 0 && p.net !== undefined)
+    .map((p): Point => [(u1?.at[0] ?? 0) + p.at[0], (u1?.at[1] ?? 0) + p.at[1]])
+    .sort((a, b) => a[1] - b[1]);
+  expect(pads).toHaveLength(4);
+  const tracksBefore = (board.tracks ?? []).length;
+  const canvas = viewerCanvas(page);
+  const click = async (point: Point): Promise<void> => {
+    const [x, y] = await toScreen(canvas, point);
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+  };
+
+  await canvas.focus();
+  await page.keyboard.press('7');
+  await expect(page.getByTestId('board-tool-bus')).toHaveAttribute('aria-pressed', 'true');
+  // A free click with no starts asks for pads first.
+  await click([113.75 * MM, 98.75 * MM]);
+  await expect(page.getByTestId('editor-hint')).toContainText('two starts');
+  for (const pad of pads) {
+    await click(pad);
+  }
+  await expect(page.getByTestId('bus-start')).toHaveCount(4);
+  await expect(page.getByTestId('bus-status')).toContainText('4 starts');
+  // A second click takes a start away, a third adds it again.
+  await click(pads[0] ?? [0, 0]);
+  await expect(page.getByTestId('bus-start')).toHaveCount(3);
+  await click(pads[0] ?? [0, 0]);
+  await expect(page.getByTestId('bus-start')).toHaveCount(4);
+
+  // Into free space: all four tracks follow the cursor.
+  await click([113.75 * MM, 98.75 * MM]);
+  await expect(page.getByTestId('bus-status')).toContainText('bus of 4 tracks');
+  const [tx, ty] = await toScreen(canvas, [111.25 * MM, 98.75 * MM]);
+  await page.mouse.move(tx, ty, { steps: 6 });
+  await expect(page.getByTestId('bus-preview')).toHaveCount(4);
+  await page.mouse.click(tx, ty);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Route/u);
+  await expect(page.getByTestId('editor-hint')).toContainText('Bus ended');
+  await save(page);
+  expect((readBoard(project).tracks ?? []).length).toBeGreaterThanOrEqual(tracksBefore + 8);
+});
+
 test('routes tracks, draws zones, updates from the schematic and imports DXF', async () => {
   launched = await launchApp();
   const { app, page, projectsDir } = launched;

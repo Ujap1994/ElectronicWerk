@@ -114,6 +114,7 @@ const PATHS = {
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
   ratsnest: 'M5 6l7 12 7-9M5 6h.01M12 18h.01M19 9h.01',
   corner90: 'M5 4v15h15M9 15h.01',
+  busRoute: 'M3 5l5 4h13M3 12h18M3 19l5-4h13',
   fanout: 'M4 4h7v7H4zM11 11l4 4M17 17a2 2 0 1 0 0-.01M15 4h5M15 8h5M4 15v5M8 15v5',
   arcCorner: 'M5 4v7a8 8 0 0 0 8 8h7',
   roundCorners: 'M3 18h5a6 6 0 0 0 6-6V6h7M14 6l-3-3M14 6l-3 3',

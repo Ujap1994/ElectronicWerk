@@ -286,6 +286,36 @@ struct RoutePairParams {
     corners: ew_pcb::route::Corners,
 }
 
+/// One track of a bus: its net and where it begins.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BusMember {
+    #[serde(default)]
+    net: Option<Id>,
+    start: [f64; 2],
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RouteBusParams {
+    doc: Id,
+    layer: ew_model::layer::CopperLayer,
+    members: Vec<BusMember>,
+    width: f64,
+    /// Gap between the tracks (default: the largest clearance between
+    /// their nets).
+    #[serde(default)]
+    spacing: Option<f64>,
+    /// The centre line fixed so far.
+    #[serde(default)]
+    centre: Vec<[f64; 2]>,
+    target: [f64; 2],
+    #[serde(default)]
+    diagonal_first: bool,
+    #[serde(default)]
+    corners: ew_pcb::route::Corners,
+}
+
 /// The tracks of the other net of a differential pair, added together with
 /// the route.
 #[derive(Deserialize)]
@@ -544,6 +574,9 @@ struct AddTracksParams {
     /// The other net of a differential pair with its own segments.
     #[serde(default)]
     pair: Option<PairTracks>,
+    /// The other tracks of a bus, each with its net.
+    #[serde(default)]
+    bus: Vec<PairTracks>,
     /// Round the corners of the segments with arcs of this radius (where
     /// the rules leave room).
     #[serde(default)]
@@ -1502,6 +1535,45 @@ pub fn call(
             };
             Ok(Outcome::Read(to_value(&router.route_pair(&request))?))
         }
+        "pcb.routeBus" => {
+            let params: RouteBusParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            if params.width <= 0.0 || params.spacing.is_some_and(|s| s <= 0.0) {
+                return Err(EngineError::invalid_params(
+                    "the width and the spacing must be positive",
+                ));
+            }
+            if params.members.len() < 2 {
+                return Err(EngineError::invalid_params(
+                    "a bus needs two tracks or more",
+                ));
+            }
+            let router = ew_pcb::route::Router::new(pcb, rules(project).map(|(_, r)| r));
+            let nets: Vec<Option<Id>> = params.members.iter().map(|m| m.net).collect();
+            let spacing = params
+                .spacing
+                .unwrap_or_else(|| router.bus_spacing(&nets, params.layer, params.width));
+            let request = ew_pcb::bus::BusRequest {
+                layer: params.layer,
+                nets,
+                starts: params
+                    .members
+                    .iter()
+                    .map(|m| V::new(m.start[0], m.start[1]))
+                    .collect(),
+                width: params.width,
+                spacing,
+                centre: params.centre.iter().map(|p| V::new(p[0], p[1])).collect(),
+                target: V::new(params.target[0], params.target[1]),
+                diagonal_first: params.diagonal_first,
+                corners: params.corners,
+            };
+            let mut reply = to_value(&router.route_bus(&request))?;
+            if let Some(map) = reply.as_object_mut() {
+                map.insert("spacing".into(), json!(spacing));
+            }
+            Ok(Outcome::Read(reply))
+        }
         "pcb.lengths" => {
             let params: DocParams = parse(params)?;
             let doc = params
@@ -2123,6 +2195,7 @@ pub fn call(
                 layer: params.layer,
                 net: params.net,
                 partner: None,
+                bus: Vec::new(),
                 width: params.width,
                 start: V::new(params.start[0], params.start[1]),
                 target: V::new(params.target[0], params.target[1]),
@@ -2231,10 +2304,10 @@ pub fn call(
             {
                 return Err(EngineError::not_found(format!("no net {net}")));
             }
-            if let Some(pair) = &params.pair
-                && pcb.nets.get(pair.net).is_none()
-            {
-                return Err(EngineError::not_found(format!("no net {}", pair.net)));
+            for other in params.pair.iter().chain(&params.bus) {
+                if pcb.nets.get(other.net).is_none() {
+                    return Err(EngineError::not_found(format!("no net {}", other.net)));
+                }
             }
             let mut requests = Vec::new();
             let mut select = Vec::new();
@@ -2242,6 +2315,7 @@ pub fn call(
             let partner = params
                 .pair
                 .iter()
+                .chain(&params.bus)
                 .flat_map(|pair| pair.segments.iter().map(|s| (Some(pair.net), s)));
             for (_, segment) in own.clone().chain(partner.clone()) {
                 if !pcb
@@ -2291,6 +2365,7 @@ pub fn call(
                         layer: chain.layer,
                         net: params.net,
                         partner: None,
+                        bus: Vec::new(),
                         width: chain.width as f64,
                         start: chain.points[0],
                         target: chain.points[chain.points.len() - 1],

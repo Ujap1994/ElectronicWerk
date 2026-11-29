@@ -154,6 +154,18 @@ function BoardStatus({ editor }: { readonly editor: BoardEditor }): ReactNode {
               })}
         </span>
       )}
+      {state.bus !== null && (
+        <span className="viewer__hint" data-testid="bus-status">
+          {state.bus.routing
+            ? t('board.busStatus', {
+                count: state.bus.members.length,
+                width: (state.bus.width / 1e6).toFixed(3),
+                spacing: ((state.bus.spacing ?? 0) / 1e6).toFixed(3),
+                corners: routingCorners.get(),
+              })
+            : t('board.busCollect', { count: state.bus.members.length })}
+        </span>
+      )}
       {state.net !== null && route === null && (
         <button
           type="button"

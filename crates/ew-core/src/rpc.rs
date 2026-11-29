@@ -216,6 +216,7 @@ pub const METHODS: &[&str] = &[
     "pcb.roomsFromSheets",
     "pcb.roundCorners",
     "pcb.route",
+    "pcb.routeBus",
     "pcb.routePair",
     "pcb.routeStart",
     "pcb.rules",

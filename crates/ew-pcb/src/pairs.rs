@@ -178,7 +178,7 @@ pub struct PairRoute {
 }
 
 /// Points of a polyline without repeats (closer than a nanometre).
-fn dedupe(points: Vec<V>) -> Vec<V> {
+pub(crate) fn dedupe(points: Vec<V>) -> Vec<V> {
     let mut out: Vec<V> = Vec::with_capacity(points.len());
     for p in points {
         if out.last().is_none_or(|last| last.dist(p) >= 1.0) {
@@ -189,7 +189,7 @@ fn dedupe(points: Vec<V>) -> Vec<V> {
 }
 
 /// A polyline without points in the middle of a straight run.
-fn straight_runs(points: Vec<V>) -> Vec<V> {
+pub(crate) fn straight_runs(points: Vec<V>) -> Vec<V> {
     let mut out: Vec<V> = Vec::with_capacity(points.len());
     for p in points {
         if let [.., a, b] = out[..] {
@@ -239,7 +239,7 @@ pub fn offset(points: &[V], d: f64) -> Vec<V> {
 }
 
 /// The nearest of the eight routing directions to `d`.
-fn snap45(d: V) -> V {
+pub(crate) fn snap45(d: V) -> V {
     let step = std::f64::consts::FRAC_PI_4;
     let angle = (d.y.atan2(d.x) / step).round() * step;
     V::new(angle.cos(), angle.sin())
@@ -248,7 +248,7 @@ fn snap45(d: V) -> V {
 /// Where a track from `start` joins the moved first segment `a`–`b` of the
 /// centre line: at 45° towards it, or straight on when it already lies on
 /// it.
-fn junction(start: V, a: V, b: V) -> V {
+pub(crate) fn junction(start: V, a: V, b: V) -> V {
     let dir = b.sub(a).unit();
     let normal = V::new(-dir.y, dir.x);
     let along = start.sub(a).dot(dir);
@@ -303,6 +303,7 @@ fn track_clear(router: &Router<'_>, request: &PairRequest, net: Id, points: &[V]
         layer: request.layer,
         net: Some(net),
         partner: None,
+        bus: Vec::new(),
         width: request.width,
         start: request.start,
         target: request.target,
@@ -414,6 +415,7 @@ impl Router<'_> {
             layer: request.layer,
             net: Some(request.net),
             partner: Some(request.partner),
+            bus: Vec::new(),
             width: 2.0 * request.width + request.gap,
             start: from,
             target: landing.map_or(request.target, |[_, before]| before),

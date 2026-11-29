@@ -139,6 +139,7 @@ const TOOLS: readonly ToolSpec[] = [
   { tool: 'footprint', icon: 'chip' },
   { tool: 'route', icon: 'track' },
   { tool: 'pair', icon: 'pair' },
+  { tool: 'bus', icon: 'busRoute' },
   { tool: 'via', icon: 'via' },
   { tool: 'zone', icon: 'zone' },
   { tool: 'keepout', icon: 'keepout' },

@@ -371,6 +371,7 @@ impl Context<'_, '_> {
             layer: self.side_layer,
             net,
             partner: None,
+            bus: Vec::new(),
             width,
             start: a,
             target: b,

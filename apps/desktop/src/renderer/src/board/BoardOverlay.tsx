@@ -228,6 +228,38 @@ export function BoardOverlay({
     }
   }
 
+  // A bus: its collected starts and every track of the live preview.
+  const bus = state.bus;
+  if (bus !== null) {
+    bus.previews.forEach((points, index) => {
+      if (points.length >= 2) {
+        elements.push(
+          <polyline
+            key={`bus-${index.toString()}`}
+            className={`board-preview board-preview--live ${layerClass(bus.layer)}`}
+            data-reached={bus.reached}
+            strokeWidth={Math.max(1, bus.width * scale)}
+            points={line(points)}
+            data-testid="bus-preview"
+          />,
+        );
+      }
+    });
+    bus.members.forEach((member, index) => {
+      const [x, y] = screen(member.start);
+      elements.push(
+        <circle
+          key={`bus-start-${index.toString()}`}
+          className="board-bus-start"
+          cx={x}
+          cy={y}
+          r={6}
+          data-testid="bus-start"
+        />,
+      );
+    });
+  }
+
   // A dimension being placed: its lines so far and the measured value.
   const cursor = state.cursor;
   const [first, second] = state.polygon;

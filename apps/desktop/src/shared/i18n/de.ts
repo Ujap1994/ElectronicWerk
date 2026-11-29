@@ -943,6 +943,7 @@ export const de: Messages = {
         select: 'Auswählen',
         footprint: 'Footprint platzieren',
         route: 'Leiterbahnen verlegen',
+        bus: 'Bus verlegen',
         pair: 'Differenzielles Paar verlegen',
         via: 'Via setzen (beim Verlegen: Lage wechseln)',
         zone: 'Fläche zeichnen',

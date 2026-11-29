@@ -35,6 +35,7 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   board('footprint', 'a'),
   board('route', 'x'),
   board('pair', '6'),
+  board('bus', '7'),
   board('via', 'v'),
   board('zone', 'z'),
   board('keepout', 'k'),

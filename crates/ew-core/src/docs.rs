@@ -536,7 +536,7 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "pcb.addTracks",
-        "`{\"doc\", \"net\", \"width\", \"segments\": [{\"layer\", \"points\", \"width\"?}], \"vias\": [{\"at\", \"diameter\", \"drill\", \"from\"?, \"to\"?, \"micro\"?}], \"pair\"?: {\"net\", \"segments\"}}` (`route`): puts routed tracks and vias into the board as one step. Vias go through the board unless `from`/`to` name their first and last layer; `mode: \"shove\"` pushes the tracks of other nets aside in the same step; `pair` adds the tracks of the other net of a differential pair in the same step; `arcRadius` rounds the corners of the route (segments that run into each other on one layer count as one path) with arcs of that radius where the rules leave room.",
+        "`{\"doc\", \"net\", \"width\", \"segments\": [{\"layer\", \"points\", \"width\"?}], \"vias\": [{\"at\", \"diameter\", \"drill\", \"from\"?, \"to\"?, \"micro\"?}], \"pair\"?: {\"net\", \"segments\"}}` (`route`): puts routed tracks and vias into the board as one step. Vias go through the board unless `from`/`to` name their first and last layer; `mode: \"shove\"` pushes the tracks of other nets aside in the same step; `pair` adds the tracks of the other net of a differential pair in the same step, `bus` (`[{\"net\", \"segments\"}]`) the other tracks of a bus; `arcRadius` rounds the corners of the route (segments that run into each other on one layer count as one path) with arcs of that radius where the rules leave room.",
     ),
     (
         "pcb.applyPreset",
@@ -681,6 +681,10 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     (
         "pcb.route",
         "`{\"doc\", \"layer\", \"net\", \"width\", \"start\", \"target\", \"corners\"?, \"previous\"?, \"via\"?, \"viaLayers\"?, \"mode\"?, \"fixed\"?, \"vias\"?, \"arcRadius\"?, \"lead\"?}` → `{\"points\", \"reached\", \"viaFits\"?, \"shove\"?, \"drawn\"?}`: the path from `start` towards `target` around other nets, or with `mode: \"shove\"` the direct path and the tracks it pushes aside; with `arcRadius` also the path with its corners rounded (`drawn`, points along the arcs; `lead`: the fixed points on this layer before `start`, whose last corner is rounded too); changes nothing.",
+    ),
+    (
+        "pcb.routeBus",
+        "`{\"doc\", \"layer\", \"members\": [{\"net\", \"start\"}], \"width\", \"spacing\"?, \"centre\"?, \"target\", \"diagonalFirst\"?, \"corners\"?}` → `{\"centre\", \"tracks\", \"reached\", \"landed\", \"spacing\"}`: two or more tracks routed together from their starts (and the centre line fixed so far) towards `target`, side by side at `spacing` (edge to edge; default: the largest clearance between their nets), running straight out of a row of pads until they can turn onto their lanes, in the order of their starts so they never cross; each joins its lane at 45°. A target on a pad of one of the nets ends every track on the nearest pad of its net there (`landed`); changes nothing. Put the result in with `pcb.addTracks` and `bus`.",
     ),
     (
         "pcb.routePair",

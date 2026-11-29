@@ -20,6 +20,7 @@ export type BoardTool =
   | 'select'
   | 'route'
   | 'pair'
+  | 'bus'
   | 'via'
   | 'zone'
   | 'keepout'
@@ -141,6 +142,48 @@ export interface FrozenPath {
   readonly points: readonly Point[];
 }
 
+/** One track of a bus: its net and where it begins. */
+export interface BusMember {
+  readonly net: string;
+  readonly netName: string;
+  readonly start: Point;
+}
+
+/** A bus being collected (its starts) or routed. */
+export interface BusState {
+  readonly members: readonly BusMember[];
+  /** `false` while the starts are collected. */
+  readonly routing: boolean;
+  readonly layer: string;
+  readonly width: number;
+  /** Gap between the tracks (from the engine's first answer). */
+  readonly spacing: number | null;
+  /** The centre line fixed so far. */
+  readonly centre: readonly Point[];
+  /** The centre line of the live preview. */
+  readonly live: readonly Point[];
+  /** Every track of the live preview (the fixed part included). */
+  readonly previews: readonly (readonly Point[])[];
+  /** Every track of the fixed centre line. */
+  readonly fixed: readonly (readonly Point[])[];
+  /** Earlier fixed states, for Backspace. */
+  readonly history: readonly {
+    readonly centre: readonly Point[];
+    readonly fixed: readonly (readonly Point[])[];
+  }[];
+  readonly reached: boolean;
+  /** The live preview ends on the pads at the target. */
+  readonly landed: boolean;
+}
+
+interface BusReply {
+  readonly centre: readonly Point[];
+  readonly tracks: readonly (readonly Point[])[];
+  readonly reached: boolean;
+  readonly landed: boolean;
+  readonly spacing: number;
+}
+
 export interface BoardSnapshot {
   readonly tool: BoardTool;
   /** The cursor on the grid (absolute nm), or `null` outside the canvas. */
@@ -150,6 +193,8 @@ export interface BoardSnapshot {
   /** Copper layers of the board, from the top. */
   readonly layers: readonly string[];
   readonly route: RouteState | null;
+  /** A bus being collected or routed. */
+  readonly bus: BusState | null;
   /** Corners of a zone, keep-out or outline being drawn. */
   readonly polygon: readonly Point[];
   /** Outlines are drawn as rectangles or polygons. */
@@ -268,6 +313,7 @@ const HINTS: Readonly<Record<BoardTool, MessageKey>> = {
   select: 'board.hints.select',
   route: 'board.hints.route',
   pair: 'board.hints.pair',
+  bus: 'board.hints.bus',
   via: 'board.hints.via',
   zone: 'board.hints.zone',
   keepout: 'board.hints.zone',
@@ -366,6 +412,7 @@ const TOOL_COMMANDS: ReadonlyMap<string, BoardTool> = new Map<string, BoardTool>
   ['board.select', 'select'],
   ['board.route', 'route'],
   ['board.pair', 'pair'],
+  ['board.bus', 'bus'],
   ['board.zone', 'zone'],
   ['board.keepout', 'keepout'],
   ['board.outline', 'outline'],
@@ -382,6 +429,7 @@ export class BoardEditor implements Interaction {
     layer: 'cu.top',
     layers: ['cu.top', 'cu.bottom'],
     route: null,
+    bus: null,
     polygon: [],
     outlineShape: 'rect',
     move: null,
@@ -465,6 +513,7 @@ export class BoardEditor implements Interaction {
 
   setTool(tool: BoardTool): void {
     this.finishRoute();
+    this.finishBus();
     this.cancel();
     this.update({ tool, hint: hintOf(tool, this.state.dimension), rotation: 0 });
     if (tool !== 'select') {
@@ -1231,6 +1280,232 @@ export class BoardEditor implements Interaction {
     });
   }
 
+  // --- Bus routing ----------------------------------------------------------
+
+  /**
+   * A click with the bus tool: on a pad (or track end) of a net it adds
+   * that start (or takes it away again); in free space it starts routing
+   * the collected starts; while routing it fixes the live path.
+   */
+  private busClick(point: Point): void {
+    const bus = this.state.bus;
+    if (bus?.routing === true) {
+      const fixed = this.fixBus();
+      if (fixed?.landed === true) {
+        this.finishBus();
+      }
+      return;
+    }
+    const layer = this.state.layer;
+    this.host
+      .call<StartReply>('pcb.routeStart', { doc: this.host.doc, at: rounded(point), layer })
+      .then((start) => {
+        const current = this.state.bus;
+        const members = current?.members ?? [];
+        if (start.net === null) {
+          // Free space: route the collected starts.
+          if (members.length < 2) {
+            this.update({ hint: 'board.hints.busTwo' });
+            return;
+          }
+          const routing: BusState = {
+            members,
+            routing: true,
+            layer: current?.layer ?? layer,
+            width: current?.width ?? start.width,
+            spacing: null,
+            centre: [],
+            live: [],
+            previews: members.map((m) => [m.start]),
+            fixed: members.map(() => []),
+            history: [],
+            reached: false,
+            landed: false,
+          };
+          this.update({ bus: routing, hint: 'board.hints.busRoute' });
+          this.requestBus(this.busTarget(point));
+          return;
+        }
+        const at = rounded(start.at);
+        const known = members.findIndex((m) => m.start[0] === at[0] && m.start[1] === at[1]);
+        const next =
+          known >= 0
+            ? members.filter((_, i) => i !== known)
+            : [...members, { net: start.net, netName: start.netName, start: at }];
+        this.update({
+          hint: 'board.hints.busCollect',
+          bus:
+            next.length === 0
+              ? null
+              : {
+                  members: next,
+                  routing: false,
+                  layer: current?.layer ?? layer,
+                  width: current?.width ?? start.width,
+                  spacing: null,
+                  centre: [],
+                  live: [],
+                  previews: next.map((m) => [m.start]),
+                  fixed: next.map(() => []),
+                  history: [],
+                  reached: false,
+                  landed: false,
+                },
+        });
+      })
+      .catch((error: unknown) => {
+        this.host.error(error);
+      });
+  }
+
+  /** The target of the bus for a pointer position: pads snap to their centre. */
+  private busTarget(point: Point): Point {
+    const bus = this.state.bus;
+    const scene = this.controller.currentScene;
+    const obj = this.controller.pickAtPoint(point);
+    if (bus !== null && scene !== null && obj !== null) {
+      const net = scene.netOf(obj);
+      const type = scene.typeOf(obj);
+      if ((type === 'pad' || type === 'via') && bus.members.some((m) => m.netName === net)) {
+        const [x0, y0, x1, y1] = scene.box(obj);
+        const [ox, oy] = scene.meta.origin;
+        return rounded([(x0 + x1) / 2 + ox, (y0 + y1) / 2 + oy]);
+      }
+    }
+    return this.snapPoint(point);
+  }
+
+  private busRequesting = false;
+  private pendingBusTarget: Point | null = null;
+
+  private requestBus(target: Point): void {
+    const bus = this.state.bus;
+    if (bus?.routing !== true) {
+      return;
+    }
+    if (this.busRequesting) {
+      this.pendingBusTarget = target;
+      return;
+    }
+    this.busRequesting = true;
+    const asked = bus.centre;
+    this.host
+      .call<BusReply>('pcb.routeBus', {
+        doc: this.host.doc,
+        layer: bus.layer,
+        members: bus.members.map((m) => ({ net: m.net, start: m.start })),
+        width: bus.width,
+        ...(bus.spacing === null ? {} : { spacing: bus.spacing }),
+        centre: bus.centre,
+        target,
+        diagonalFirst: this.state.diagonal,
+        corners: routingCorners.get(),
+      })
+      .then((reply) => {
+        const current = this.state.bus;
+        if (current?.routing !== true || current.centre !== asked) {
+          return;
+        }
+        this.update({
+          bus: {
+            ...current,
+            spacing: reply.spacing,
+            live: reply.centre.map(rounded),
+            previews: reply.tracks.map((t) => dedupe(t.map(rounded))),
+            reached: reply.reached,
+            landed: reply.landed,
+          },
+        });
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.busRequesting = false;
+        const next = this.pendingBusTarget;
+        this.pendingBusTarget = null;
+        if (next !== null) {
+          this.requestBus(next);
+        }
+      });
+  }
+
+  /** Fixes the live bus path; the bus goes on from its end. */
+  private fixBus(): BusState | null {
+    const bus = this.state.bus;
+    if (bus?.routing !== true) {
+      return bus;
+    }
+    if (bus.live.length <= bus.centre.length || bus.previews.some((t) => t.length < 2)) {
+      return bus;
+    }
+    const fixed: BusState = {
+      ...bus,
+      history: [...bus.history, { centre: bus.centre, fixed: bus.fixed }],
+      centre: bus.live,
+      fixed: bus.previews,
+    };
+    this.update({ bus: fixed });
+    return fixed;
+  }
+
+  /** Backspace: the last fixed piece of the bus, or the last start collected. */
+  private undoBus(): void {
+    const bus = this.state.bus;
+    if (bus === null) {
+      return;
+    }
+    if (!bus.routing) {
+      const members = bus.members.slice(0, -1);
+      this.update({ bus: members.length === 0 ? null : { ...bus, members } });
+      return;
+    }
+    const last = bus.history.at(-1);
+    if (last === undefined) {
+      // Back to collecting.
+      this.update({
+        bus: { ...bus, routing: false, live: [], previews: bus.members.map((m) => [m.start]) },
+        hint: 'board.hints.busCollect',
+      });
+      return;
+    }
+    this.update({
+      bus: {
+        ...bus,
+        history: bus.history.slice(0, -1),
+        centre: last.centre,
+        live: last.centre,
+        fixed: last.fixed,
+        previews: last.fixed,
+        landed: false,
+      },
+    });
+    if (this.pointer !== null) {
+      this.requestBus(this.busTarget(this.pointer));
+    }
+  }
+
+  /** Puts the fixed bus into the board (collected starts are dropped). */
+  finishBus(): void {
+    const bus = this.state.bus;
+    if (bus === null) {
+      return;
+    }
+    const inBus = this.state.tool === 'bus';
+    this.update({ bus: null, ...(inBus ? { hint: 'board.hints.busEnded' as const } : {}) });
+    const [first, ...others] = bus.members;
+    if (!bus.routing || first === undefined || bus.fixed.some((t) => t.length < 2)) {
+      return;
+    }
+    const segments = (points: readonly Point[]): Record<string, unknown>[] => [
+      { layer: bus.layer, points },
+    ];
+    void this.edit('pcb.addTracks', {
+      net: first.net,
+      width: Math.round(bus.width),
+      segments: segments(bus.fixed[0] ?? []),
+      bus: others.map((m, i) => ({ net: m.net, segments: segments(bus.fixed[i + 1] ?? []) })),
+    });
+  }
+
   // --- Polygons and texts ---------------------------------------------------
 
   private closePolygon(): void {
@@ -1390,6 +1665,9 @@ export class BoardEditor implements Interaction {
         }
         return true;
       }
+      case 'bus':
+        this.busClick(point);
+        return true;
       case 'via':
         this.host
           .call<StartReply>('pcb.routeStart', {
@@ -1498,6 +1776,9 @@ export class BoardEditor implements Interaction {
       if (this.state.route !== null) {
         this.requestRoute(this.routeTarget(point));
       }
+      if (this.state.bus?.routing === true) {
+        this.requestBus(this.busTarget(point));
+      }
     }
     const press = this.press;
     if (press !== null) {
@@ -1530,6 +1811,9 @@ export class BoardEditor implements Interaction {
       case 'route':
       case 'pair':
         this.finishRoute();
+        return;
+      case 'bus':
+        this.finishBus();
         return;
       case 'zone':
       case 'keepout':
@@ -1585,6 +1869,11 @@ export class BoardEditor implements Interaction {
           this.finishRoute();
           return true;
         }
+        if (this.state.bus !== null) {
+          this.fixBus();
+          this.finishBus();
+          return true;
+        }
         if (this.state.polygon.length > 0) {
           this.closePolygon();
           return true;
@@ -1593,6 +1882,10 @@ export class BoardEditor implements Interaction {
       case 'Backspace':
         if (this.state.route !== null) {
           this.undoSegment();
+          return true;
+        }
+        if (this.state.bus !== null) {
+          this.undoBus();
           return true;
         }
         if (this.state.polygon.length > 0) {
@@ -1627,9 +1920,16 @@ export class BoardEditor implements Interaction {
           if (target !== null) {
             this.requestRoute(target);
           }
+          if (this.state.bus?.routing === true && this.pointer !== null) {
+            this.requestBus(this.busTarget(this.pointer));
+          }
         }
         return true;
       case 'board.via':
+        if (this.state.bus?.routing === true) {
+          this.update({ hint: 'board.hints.busLayer' });
+          return true;
+        }
         if (this.state.route !== null) {
           this.switchRouteLayer(otherLayer(this.state.route.layer, this.state.layers));
         } else {
@@ -1687,6 +1987,11 @@ export class BoardEditor implements Interaction {
     if (this.state.route !== null) {
       // The live path is dropped; fixed segments go into the board.
       this.finishRoute();
+      return true;
+    }
+    if (this.state.bus !== null) {
+      // Collected starts are dropped; a fixed bus goes into the board.
+      this.finishBus();
       return true;
     }
     if (this.state.move !== null || this.keyMove !== null || this.state.polygon.length > 0) {
