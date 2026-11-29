@@ -35,6 +35,8 @@ pub enum OutputKind {
     Ipc356,
     /// IPC-2581 package.
     Ipc2581,
+    /// ODB++ product model.
+    Odb,
     /// Netlist.
     Netlist,
     /// ZIP package of other outputs (for the board maker).

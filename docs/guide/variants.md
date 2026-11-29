@@ -48,7 +48,7 @@ For a job with a variant:
   variant's values and fields.
 - **Pick-and-place** files leave out the parts that are not fitted (unless
   the output lists do-not-populate parts), the **solder paste** layer leaves
-  out their pads, and **IPC-2581** marks them as not populated.
+  out their pads, and **IPC-2581** and **ODB++** mark them as not populated.
 - The **3D model** (STEP) leaves them out.
 - The text variable `${VARIANT}` holds the variant's name, for example in a
   title block or a file name.

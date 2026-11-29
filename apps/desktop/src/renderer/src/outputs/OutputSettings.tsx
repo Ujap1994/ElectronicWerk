@@ -467,6 +467,7 @@ const KIND_LABELS: Readonly<Record<OutputKind, MessageKey>> = {
   step: 'outputKinds.step',
   ipc356: 'outputKinds.ipc356',
   ipc2581: 'outputKinds.ipc2581',
+  odb: 'outputKinds.odb',
   netlist: 'outputKinds.netlist',
   archive: 'outputKinds.archive',
   documentation: 'outputKinds.documentation',
@@ -787,6 +788,39 @@ export function OutputSettings({
           </div>
           <span className="field__hint">{t('outputs.documentation.hint')}</span>
         </fieldset>
+      )}
+      {spec.kind === 'odb' && (
+        <>
+          <Choice
+            label={t('outputs.odb.units')}
+            value={option<string>(spec, 'units')}
+            options={[
+              ['mm', t('outputs.placement.mm')],
+              ['inch', t('outputs.placement.inch')],
+            ]}
+            testId="output-odb-units"
+            onChange={(value) => {
+              set('units', value);
+            }}
+          />
+          <Choice
+            label={t('outputs.odb.compression')}
+            value={option<string>(spec, 'compression')}
+            options={[
+              ['tgz', t('outputs.odb.tgz')],
+              ['zip', t('outputs.odb.zip')],
+              ['none', t('outputs.odb.none')],
+            ]}
+            testId="output-odb-compression"
+            onChange={(value) => {
+              set('compression', value);
+            }}
+          />
+          <p className="callout callout--info">
+            <Icon name="info" />
+            <span>{t('outputs.odb.hint')}</span>
+          </p>
+        </>
       )}
       {spec.kind === 'dxf' && (
         <>

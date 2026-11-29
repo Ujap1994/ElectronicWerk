@@ -860,6 +860,7 @@ const OUTPUT_KINDS: Readonly<Record<string, MessageKey>> = {
   step: 'outputKinds.step',
   ipc356: 'outputKinds.ipc356',
   ipc2581: 'outputKinds.ipc2581',
+  odb: 'outputKinds.odb',
   netlist: 'outputKinds.netlist',
   archive: 'outputKinds.archive',
   documentation: 'outputKinds.documentation',

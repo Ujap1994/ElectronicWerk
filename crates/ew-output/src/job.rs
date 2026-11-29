@@ -414,6 +414,31 @@ pub enum DxfUnits {
     Inch,
 }
 
+/// How an ODB++ product model is packed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OdbCompression {
+    /// One `.tgz` file (gzip-compressed tar), the usual form.
+    #[default]
+    Tgz,
+    /// One `.zip` file.
+    Zip,
+    /// The folder tree itself.
+    None,
+}
+
+/// Options of the ODB++ output.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OdbJob {
+    /// Units of the product model.
+    pub units: DxfUnits,
+    /// Packing.
+    pub compression: OdbCompression,
+    /// Subfolder.
+    pub folder: String,
+}
+
 /// Options of the DXF output.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -859,6 +884,59 @@ fn run_one(
                     },
                 ),
             )])
+        }
+        OutputKind::Odb => {
+            let o: OdbJob = options(spec)?;
+            let pcb = panel_board(project, spec.source, panel)?;
+            let pcb: &Pcb = &pcb;
+            let resolve = |t: &str| (ctx.resolve)(t, Some(pcb.id));
+            let art = BoardArt::new(
+                pcb,
+                ArtOptions {
+                    units: project.manifest.settings.units,
+                    ..ArtOptions::default()
+                },
+                &resolve,
+            );
+            let files = crate::odb::files(
+                &art,
+                if o.units == DxfUnits::Inch {
+                    crate::odb::Units::Inch
+                } else {
+                    crate::odb::Units::Mm
+                },
+                &crate::odb::Context {
+                    version: ctx.version.clone(),
+                    created: ctx.created.clone(),
+                },
+            );
+            let root = crate::odb::entity_name(&pcb.name, "board");
+            let stem = sanitize(&pcb.name);
+            Ok(match o.compression {
+                OdbCompression::Tgz => vec![OutputFile::binary(
+                    folder(&o.folder, &format!("{stem}-odb.tgz")),
+                    crate::odb::tgz(&root, &files),
+                )],
+                OdbCompression::Zip => {
+                    let entries: Vec<OutputFile> = files
+                        .into_iter()
+                        .map(|f| OutputFile::binary(format!("{root}/{}", f.name), f.data))
+                        .collect();
+                    vec![OutputFile::binary(
+                        folder(&o.folder, &format!("{stem}-odb.zip")),
+                        crate::archive::zip(&entries),
+                    )]
+                }
+                OdbCompression::None => files
+                    .into_iter()
+                    .map(|f| {
+                        OutputFile::binary(
+                            folder(&o.folder, &format!("{stem}-odb/{root}/{}", f.name)),
+                            f.data,
+                        )
+                    })
+                    .collect(),
+            })
         }
         OutputKind::Netlist => {
             let o: NetlistJob = options(spec)?;

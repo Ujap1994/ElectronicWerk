@@ -427,3 +427,53 @@ fn a_job_runs_every_output_of_a_preset() {
     assert_eq!(result.results[1].status, Status::Skipped);
     assert_eq!(result.results[2].status, Status::Skipped);
 }
+
+#[test]
+fn odb_holds_the_parts_nets_and_netlist_of_kicad() {
+    let pcb = board();
+    let resolve = |s: &str| s.to_owned();
+    let art = BoardArt::new(&pcb, ArtOptions::default(), &resolve);
+    let files = ew_output::odb::files(
+        &art,
+        ew_output::odb::Units::Mm,
+        &ew_output::odb::Context {
+            version: "test".into(),
+            created: "2026-11-29T08:00:00".into(),
+        },
+    );
+    let text = |name: &str| -> String {
+        String::from_utf8(files.iter().find(|f| f.name == name).unwrap().data.clone()).unwrap()
+    };
+    if let Ok(dir) = std::env::var("EW_RASTER_DIR") {
+        for file in &files {
+            let path = PathBuf::from(&dir).join("blinky-odb").join(&file.name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, &file.data).unwrap();
+        }
+    }
+    // As KiCad 10 writes the same board: seven parts on the top and C2
+    // mirrored on the bottom, the nets of eda/data and 24 netlist points in
+    // 7 nets (two vias, two header pins, 20 SMD pads).
+    let top = text("steps/pcb/layers/comp_+_top/components");
+    let bottom = text("steps/pcb/layers/comp_+_bot/components");
+    assert_eq!(top.matches("\nCMP ").count(), 7);
+    assert!(
+        bottom.contains("\nCMP 1 128 91 0 M C2 10n;0=1\n"),
+        "{bottom}"
+    );
+    let eda = text("steps/pcb/eda/data");
+    for net in ["GND", "VCC", "/TRIG", "/OUT", "/DIS", "/CV", "/LED_A"] {
+        assert!(eda.contains(&format!("\nNET {net}\n")), "{net}");
+    }
+    let netlist = text("steps/pcb/netlists/cadnet/netlist");
+    let nets = netlist.lines().filter(|l| l.starts_with('$')).count();
+    let points = netlist
+        .lines()
+        .skip_while(|l| *l != "#Netlist points")
+        .skip(2)
+        .count();
+    assert_eq!((nets, points), (7, 24), "{netlist}");
+    let matrix = text("matrix/matrix");
+    assert!(matrix.contains("NAME=CU.IN1") && matrix.contains("TYPE=DIELECTRIC"));
+    assert!(matrix.contains("START_NAME=cu.top\n    END_NAME=cu.bottom"));
+}

@@ -55,6 +55,7 @@ tabs and fiducials.
 | **PDF**, **SVG**                 | Schematic sheets, board layers or assembly drawings                                                | [Prints and drawings](./prints)                                          |
 | **IPC-D-356 netlist**            | The netlist for the electrical test of the bare board                                              | [Test netlist](./gerber-drill#ipc-d-356-netlist-for-the-electrical-test) |
 | **IPC-2581**                     | The whole board in one XML file                                                                    | [IPC-2581](./gerber-drill#ipc-2581)                                      |
+| **ODB++**                        | The whole board as an ODB++ product model (TGZ, ZIP or folder)                                     | [ODB++](./gerber-drill#odb)                                              |
 | **Netlist**                      | The schematic netlist (KiCad format or CSV)                                                        | [Netlists](./schematic-exports#netlists)                                 |
 | **ZIP package**                  | A ZIP archive of the files of chosen outputs                                                       | [Below](#zip-packages)                                                   |
 | **3D model**                     | The board with its parts as STEP, GLB or VRML                                                      | [3D models](./export-3d)                                                 |
@@ -98,7 +99,7 @@ in its settings:
 | `assembly/`      | Bill of materials, pick and place                     |
 | `documentation/` | PDF and SVG prints, project documentation             |
 | `netlists/`      | IPC-D-356 and schematic netlists                      |
-| (output folder)  | ZIP packages, IPC-2581                                |
+| (output folder)  | ZIP packages, IPC-2581, ODB++                         |
 
 ## ZIP packages
 
@@ -119,7 +120,7 @@ the project tree.
 
 A job can be made for an [assembly variant](./variants): choose it under
 **Assembly variant** next to the output folder. The bill of materials,
-pick-and-place, solder paste, IPC-2581, documentation and 3D model then show
+pick-and-place, solder paste, IPC-2581, ODB++, documentation and 3D model then show
 the parts as the variant has them.
 
 ## Panels

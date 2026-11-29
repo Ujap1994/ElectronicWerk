@@ -121,8 +121,42 @@ covered, so the tester does not probe them.
 stack-up, the board outline, packages and components, the logical nets, the
 copper, mask, paste and silkscreen of every layer, the drill holes and the
 bill of materials. Some makers (Eurocircuits, many assembly houses) accept it
-instead of separate Gerber, drill and placement files. ODB++, a similar
-format, is not supported.
+instead of separate Gerber, drill and placement files.
+
+## ODB++ {#odb}
+
+**ODB++** is the other format that holds a whole board — the one most board
+makers and assembly houses read into their CAM systems directly. Add the
+output **ODB++** to a job; ElectronicWerk writes a product model after
+version 8.1 of the format:
+
+- the **layer matrix** in the order of the stack-up: component layers,
+  paste, silkscreen and solder mask of both sides, every copper layer with
+  the dielectric layers between them (core or prepreg, with their material),
+  and one drill layer for the through holes and one for each blind or buried
+  layer pair;
+- the **features** of every layer: pads as standard symbols (round,
+  rectangle, rounded rectangle, oval) at their exact angle, trapezoid and
+  custom pads as their own symbols, tracks and arcs, zone fills as surfaces,
+  texts as strokes;
+- the **board profile** (the outline with its cut-outs);
+- the **packages and parts** of both sides with their pins, values and
+  mounting type, parts that are not populated in the chosen
+  [assembly variant](./variants) marked as such;
+- the **nets** with every pad, track, via and plane that belongs to them,
+  and the **CAD netlist** for the electrical test of the bare board (pads,
+  plated holes and vias, with the sides from which they can be probed and
+  whether solder mask covers them);
+- the drawings: board outline, fabrication, courtyard and adhesive layers,
+  and every mechanical and user layer with drawings.
+
+In the settings of the output choose the **units** (millimetres or inches)
+and the **packing**: one **TGZ file** (a gzip-compressed tar file, the usual
+form — `<board>-odb.tgz`), one **ZIP file**, or the **folder** itself. The
+product model inside is named after the board in lower case
+(`my_board/matrix/matrix`, `my_board/steps/pcb/…`), as the format asks.
+
+![The settings of an ODB++ output](/screenshots/output-odb.png)
 
 ## How the output is checked
 
@@ -137,3 +171,8 @@ Every change to the Gerber and drill writers is tested automatically:
   arc tracks, zone fills with holes, slots and parts on the bottom is written
   and read back, and compared with the exact copper of the board.
 - The IPC-D-356 records of the example board match KiCad's record by record.
+- The ODB++ copper of the test board is read back and compared with the
+  exact copper, pixel by pixel; every net and part reference points at a
+  feature that exists. The ODB++ model of the example board has the same
+  parts, nets, netlist points and the same number of copper, mask, paste,
+  drill and outline features as the one KiCad 10 writes.

@@ -16,6 +16,7 @@ export type OutputKind =
   | 'step'
   | 'ipc356'
   | 'ipc2581'
+  | 'odb'
   | 'netlist'
   | 'archive'
   | 'documentation'
@@ -33,6 +34,7 @@ export const OUTPUT_KINDS: readonly OutputKind[] = [
   'svg',
   'ipc356',
   'ipc2581',
+  'odb',
   'netlist',
   'archive',
   'step',
@@ -156,6 +158,7 @@ const FOLDERS: Readonly<Record<OutputKind, string>> = {
   step: '3d',
   ipc356: 'netlists',
   ipc2581: '',
+  odb: '',
   netlist: 'netlists',
   archive: '',
   documentation: 'documentation',
@@ -232,6 +235,7 @@ export const DEFAULTS: Readonly<Record<OutputKind, Readonly<Record<string, unkno
   step: { format: 'step', origin: 'drill', includeDnp: false, units: 'mm', folder: FOLDERS.step },
   ipc356: { tentVias: true, folder: FOLDERS.ipc356 },
   ipc2581: { folder: FOLDERS.ipc2581 },
+  odb: { units: 'mm', compression: 'tgz', folder: FOLDERS.odb },
   netlist: { format: 'kicad', folder: FOLDERS.netlist },
   archive: { include: ['gerber', 'drill'], file: '{board}-fabrication.zip' },
   documentation: {

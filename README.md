@@ -130,7 +130,8 @@ B.netclass != 'HV'`)
   click writes **Gerber X2** with net, pad and component attributes and a job
   file, **Excellon** drill files (plated, non-plated, blind and buried, slots),
   a drill map, a configurable **bill of materials** (CSV, XLSX, HTML),
-  **pick-and-place** files, **IPC-D-356** and **IPC-2581** netlists, **PDF and
+  **pick-and-place** files, **IPC-D-356** and **IPC-2581** netlists,
+  **ODB++** product models, **PDF and
   SVG prints** of schematics, board layers and **assembly drawings**, and a
   ZIP package; **presets** for JLCPCB, PCBWay, AISLER, Eurocircuits and OSH
   Park; the Gerber output is verified pixel by pixel against KiCad 10

@@ -3909,6 +3909,11 @@ test('interoperability', async () => {
   await expect(page.getByTestId('output-dxf-default-layers')).toBeChecked();
   await page.mouse.move(5, 5);
   await shoot(page.getByTestId('output-job'), 'output-dxf');
+  // An ODB++ product model of the same board.
+  await page.getByTestId('outputs-add').selectOption('odb');
+  await expect(page.getByTestId('output-odb-compression')).toHaveValue('tgz');
+  await page.mouse.move(5, 5);
+  await shoot(page.getByTestId('output-job'), 'output-odb');
   await page.getByTestId('toolbar-save').click();
   await page.getByTestId('outputs-generate').click();
   await expect(page.getByTestId('outputs-generate')).toBeEnabled({ timeout: 90_000 });

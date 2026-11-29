@@ -547,7 +547,8 @@ With `--json`, the result of the engine method
 
 The output jobs of a project generate the manufacturing files: Gerber, drill,
 drill map, bill of materials, placement, PDF and SVG prints, IPC-D-356,
-IPC-2581, netlists and ZIP packages (see [Output jobs](../guide/outputs)).
+IPC-2581, ODB++, netlists and ZIP packages (see
+[Output jobs](../guide/outputs)).
 
 ### `ewerk outputs run`
 

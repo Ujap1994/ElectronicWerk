@@ -8,7 +8,7 @@
 //! - [`bom`]: bills of materials (CSV, XLSX via [`xlsx`], HTML).
 //! - [`placement`]: pick-and-place files.
 //! - [`ipc356`]: IPC-D-356A netlists for the electrical test; [`ipc2581`]:
-//!   IPC-2581 board data.
+//!   IPC-2581 board data; [`odb`]: ODB++ product models.
 //! - [`canvas`]: vector pages, written by [`pdf`] and [`svg`]; [`print`]:
 //!   schematic prints, board prints and assembly drawings.
 //! - [`archive`]: ZIP packages; [`dxf`]: DXF drawings of the outline and
@@ -44,6 +44,7 @@ pub mod gerber;
 pub mod ipc2581;
 pub mod ipc356;
 pub mod job;
+pub mod odb;
 pub mod pdf;
 pub mod placement;
 pub mod print;

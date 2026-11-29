@@ -8,6 +8,7 @@
     clippy::print_stderr,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
+    clippy::many_single_char_names,
     reason = "test helpers"
 )]
 
@@ -333,4 +334,360 @@ fn drill_map_and_prints() {
         ew_output::drillmap::tools(&ew_output::drill::holes(&pcb)).len(),
         4
     );
+}
+
+/// A small reader for the features files we write: symbols `r`, `rect`
+/// (rounded), `oval` and user symbols; pads, lines, arcs and surfaces.
+mod odb_read {
+    use std::collections::HashMap;
+
+    use ew_pcb::geom::{Shape, V};
+
+    fn num(text: &str) -> f64 {
+        text.parse().unwrap()
+    }
+
+    /// The contours of the surfaces in a features file: (island, holes).
+    pub fn surfaces(text: &str) -> Vec<(Vec<V>, Vec<Vec<V>>)> {
+        let mut out: Vec<(Vec<V>, Vec<Vec<V>>)> = Vec::new();
+        let mut ring: Vec<V> = Vec::new();
+        let mut island = true;
+        for line in text.lines() {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            match f.first().copied() {
+                Some("OB") => {
+                    ring = vec![V::new(num(f[1]) * 1e6, num(f[2]) * 1e6)];
+                    island = f[3] == "I";
+                }
+                Some("OS") => ring.push(V::new(num(f[1]) * 1e6, num(f[2]) * 1e6)),
+                Some("OE") => {
+                    ring.pop();
+                    let area = ew_pcb::geom::signed_area2(&ring);
+                    if island {
+                        assert!(area < 0.0, "islands turn clockwise");
+                        out.push((std::mem::take(&mut ring), Vec::new()));
+                    } else {
+                        assert!(area > 0.0, "holes turn counter-clockwise");
+                        out.last_mut().unwrap().1.push(std::mem::take(&mut ring));
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn symbol(name: &str, at: V, cw: f64, user: &HashMap<String, String>) -> Vec<Shape> {
+        let turn = -cw.to_radians();
+        let place = |p: V| at.add(p.rotate(turn));
+        if let Some(d) = name.strip_prefix('r').filter(|r| !r.starts_with('e')) {
+            return vec![Shape::disc(at, num(d) * 1e3 / 2.0)];
+        }
+        if let Some(rest) = name.strip_prefix("rect") {
+            let parts: Vec<&str> = rest.split('x').collect();
+            let (w, h) = (num(parts[0]) * 1e3, num(parts[1]) * 1e3);
+            let r = parts
+                .get(2)
+                .and_then(|p| p.strip_prefix('r'))
+                .map_or(0.0, |r| num(r) * 1e3);
+            let (hw, hh) = (w / 2.0 - r, h / 2.0 - r);
+            let ring = vec![
+                place(V::new(-hw, -hh)),
+                place(V::new(hw, -hh)),
+                place(V::new(hw, hh)),
+                place(V::new(-hw, hh)),
+            ];
+            return vec![Shape::polygon(ring, Vec::new(), r)];
+        }
+        if let Some(rest) = name.strip_prefix("oval") {
+            let (w, h) = rest.split_once('x').unwrap();
+            let (w, h) = (num(w) * 1e3, num(h) * 1e3);
+            let r = w.min(h) / 2.0;
+            let (dx, dy) = ((w / 2.0 - r).max(0.0), (h / 2.0 - r).max(0.0));
+            return vec![Shape::stadium(
+                place(V::new(-dx, -dy)),
+                place(V::new(dx, dy)),
+                r,
+            )];
+        }
+        let body = user.get(name).unwrap_or_else(|| panic!("symbol {name}"));
+        surfaces(body)
+            .into_iter()
+            .map(|(island, holes)| {
+                let shift = |ring: Vec<V>| ring.into_iter().map(|p| p.add(at)).collect();
+                Shape::polygon(shift(island), holes.into_iter().map(shift).collect(), 0.0)
+            })
+            .collect()
+    }
+
+    /// The shapes of a features file (dark only: we write positive
+    /// features).
+    pub fn shapes(text: &str, user: &HashMap<String, String>) -> Vec<Shape> {
+        assert!(text.starts_with("UNITS=MM"));
+        let mut symbols: Vec<String> = Vec::new();
+        let mut out = Vec::new();
+        let mut surface = String::new();
+        let mut in_surface = false;
+        let mut count = 0;
+        for line in text.lines() {
+            if in_surface {
+                surface.push_str(line);
+                surface.push('\n');
+                if line == "SE" {
+                    in_surface = false;
+                    for (island, holes) in surfaces(&surface) {
+                        out.push(Shape::polygon(island, holes, 0.0));
+                    }
+                    surface.clear();
+                }
+                continue;
+            }
+            let record = line.split(';').next().unwrap();
+            let f: Vec<&str> = record.split_whitespace().collect();
+            match f.first().copied() {
+                Some(s) if s.starts_with('$') => symbols.push(f[1].to_owned()),
+                Some("P") => {
+                    count += 1;
+                    let at = V::new(num(f[1]) * 1e6, num(f[2]) * 1e6);
+                    let name = &symbols[f[3].parse::<usize>().unwrap()];
+                    assert_eq!(f[6], "8");
+                    out.extend(symbol(name, at, num(f[7]), user));
+                }
+                Some("L") => {
+                    count += 1;
+                    let a = V::new(num(f[1]) * 1e6, num(f[2]) * 1e6);
+                    let b = V::new(num(f[3]) * 1e6, num(f[4]) * 1e6);
+                    let name = &symbols[f[5].parse::<usize>().unwrap()];
+                    let width = num(&name[1..]) * 1e3;
+                    out.push(Shape::stadium(a, b, width / 2.0));
+                }
+                Some("A") => {
+                    count += 1;
+                    let p = |i: usize| V::new(num(f[i]) * 1e6, num(f[i + 1]) * 1e6);
+                    let (s, e, c) = (p(1), p(3), p(5));
+                    let name = &symbols[f[7].parse::<usize>().unwrap()];
+                    let width = num(&name[1..]) * 1e3;
+                    let cw = f[10] == "Y";
+                    let a0 = (s.y - c.y).atan2(s.x - c.x);
+                    let a1 = (e.y - c.y).atan2(e.x - c.x);
+                    let mut sweep = if cw { a0 - a1 } else { a1 - a0 };
+                    if sweep <= 0.0 {
+                        sweep += std::f64::consts::TAU;
+                    }
+                    let r = s.dist(c);
+                    let steps = 64;
+                    let mut last = s;
+                    for k in 1..=steps {
+                        let t = f64::from(k) / f64::from(steps);
+                        let a = if cw { a0 - sweep * t } else { a0 + sweep * t };
+                        let q = c.add(V::new(r * a.cos(), r * a.sin()));
+                        out.push(Shape::stadium(last, q, width / 2.0));
+                        last = q;
+                    }
+                }
+                Some("S") => {
+                    count += 1;
+                    in_surface = true;
+                    surface.clear();
+                }
+                _ => {}
+            }
+        }
+        let declared: usize = text
+            .lines()
+            .find_map(|l| l.strip_prefix("F "))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert_eq!(declared, count, "F counts every feature");
+        out
+    }
+}
+
+#[test]
+fn odb_draws_the_exact_copper_and_links_every_pad() {
+    use std::collections::HashMap;
+
+    let pcb = test_board();
+    let resolve = |s: &str| s.to_owned();
+    let art = BoardArt::new(&pcb, ArtOptions::default(), &resolve);
+    let files = ew_output::odb::files(
+        &art,
+        ew_output::odb::Units::Mm,
+        &ew_output::odb::Context {
+            version: "test".into(),
+            created: "2026-11-29T12:00:00Z".into(),
+        },
+    );
+    let text = |name: &str| -> String {
+        let file = files
+            .iter()
+            .find(|f| f.name == name)
+            .unwrap_or_else(|| panic!("no {name}"));
+        String::from_utf8(file.data.clone()).unwrap()
+    };
+    // Every mandatory file.
+    for name in [
+        "matrix/matrix",
+        "misc/info",
+        "fonts/standard",
+        "steps/pcb/stephdr",
+        "steps/pcb/profile",
+        "steps/pcb/eda/data",
+        "steps/pcb/netlists/cadnet/netlist",
+        "steps/pcb/layers/comp_+_top/components",
+        "steps/pcb/layers/comp_+_bot/components",
+        "steps/pcb/layers/drill/tools",
+    ] {
+        text(name);
+    }
+    // Every matrix layer has its features.
+    let matrix = text("matrix/matrix");
+    for name in matrix
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("NAME="))
+        .filter(|n| *n != "PCB")
+    {
+        text(&format!(
+            "steps/pcb/layers/{}/features",
+            name.to_ascii_lowercase()
+        ));
+    }
+    let user: HashMap<String, String> = files
+        .iter()
+        .filter_map(|f| {
+            let name = f.name.strip_prefix("symbols/")?.strip_suffix("/features")?;
+            Some((name.to_owned(), String::from_utf8(f.data.clone()).unwrap()))
+        })
+        .collect();
+    assert!(
+        !user.is_empty(),
+        "trapezoid and custom pads are user symbols"
+    );
+
+    // The copper, read back, is the exact copper.
+    let board = Board::new(&pcb);
+    let bounds = [-1e6, -1e6, 41e6, 31e6];
+    for (name, layer) in [
+        ("cu.top", CopperLayer::Top),
+        ("cu.bottom", CopperLayer::Bottom),
+    ] {
+        let features = text(&format!("steps/pcb/layers/{name}/features"));
+        let mut ours = Bitmap::new(bounds, PIXEL);
+        for shape in odb_read::shapes(&features, &user) {
+            ours.paint(&shape, true, V::new(0.0, 0.0));
+        }
+        let bit = board.layer_bit(layer).unwrap();
+        let mut exact = Bitmap::new(bounds, PIXEL);
+        let bare_hole = |item: &&ew_pcb::items::CopperItem| match item.item {
+            ew_pcb::items::ItemRef::Pad { footprint, index } => pcb
+                .footprints
+                .get(footprint)
+                .and_then(|fp| fp.pads.get(index))
+                .is_some_and(|pad| pad.kind == ew_model::pcb::PadKind::NpThroughHole),
+            _ => false,
+        };
+        for item in board
+            .copper
+            .iter()
+            .filter(|c| c.layers & bit != 0)
+            .filter(|c| !bare_hole(c))
+        {
+            exact.paint(&item.shape, true, V::new(0.0, 0.0));
+        }
+        let differ = ours.difference(&exact);
+        let ratio = differ as f64 / exact.count() as f64;
+        eprintln!(
+            "{name}: {} px, differ {differ} ({:.4} %)",
+            exact.count(),
+            ratio * 100.0
+        );
+        if let Ok(dir) = std::env::var("EW_RASTER_DIR") {
+            let dir = std::path::PathBuf::from(dir);
+            std::fs::write(dir.join(format!("{name}-odb.pgm")), ours.pgm()).unwrap();
+        }
+        assert!(ratio < 0.0005, "{name}: {:.4} % differ", ratio * 100.0);
+    }
+
+    // eda/data: every FID points at a feature, every toeprint at its
+    // subnet.
+    let eda = text("steps/pcb/eda/data");
+    let lyr: Vec<&str> = eda
+        .lines()
+        .find_map(|l| l.strip_prefix("LYR "))
+        .unwrap()
+        .split(' ')
+        .collect();
+    let counts: Vec<usize> = lyr
+        .iter()
+        .map(|l| {
+            text(&format!("steps/pcb/layers/{l}/features"))
+                .lines()
+                .find_map(|x| x.strip_prefix("F "))
+                .unwrap()
+                .parse()
+                .unwrap()
+        })
+        .collect();
+    let mut nets: Vec<(String, Vec<String>)> = Vec::new();
+    for line in eda.lines() {
+        if let Some(name) = line.strip_prefix("NET ") {
+            nets.push((name.to_owned(), Vec::new()));
+        } else if line.starts_with("SNT ") {
+            nets.last_mut().unwrap().1.push(line.to_owned());
+        } else if let Some(fid) = line.strip_prefix("FID ") {
+            let f: Vec<&str> = fid.split(' ').collect();
+            let (layer, feature): (usize, usize) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+            assert!(feature < counts[layer], "FID {fid}");
+            assert_eq!(f[0] == "H", lyr[layer].starts_with("drill"), "FID {fid}");
+        }
+    }
+    assert_eq!(nets[0].0, "$NONE$");
+    let names: Vec<&str> = nets.iter().map(|n| n.0.as_str()).collect();
+    assert!(
+        names.contains(&"GND") && names.contains(&"SIG,1"),
+        "{names:?}"
+    );
+    // Through-hole pads own their hole, vias their pads and holes.
+    assert!(eda.contains("SNT VIA\nFID C 0"));
+    assert!(eda.contains("FID H "));
+    assert_eq!(
+        eda.matches("PKG ").count() - eda.matches("# PKG ").count(),
+        3
+    );
+    for (side, file) in [("T", "comp_+_top"), ("B", "comp_+_bot")] {
+        let components = text(&format!("steps/pcb/layers/{file}/components"));
+        for line in components.lines() {
+            if let Some(top) = line.strip_prefix("TOP ") {
+                let f: Vec<&str> = top.split(' ').collect();
+                let (net, subnet): (usize, usize) = (f[5].parse().unwrap(), f[6].parse().unwrap());
+                let head = &nets[net].1[subnet];
+                assert!(
+                    head.starts_with(&format!("SNT TOP {side} "))
+                        && head.ends_with(&format!(" {}", f[0])),
+                    "{top} → {head}"
+                );
+            }
+        }
+    }
+    // J1 on the bottom is mirrored; U1 is turned 30° counter-clockwise,
+    // which is 330° clockwise.
+    let bottom = text("steps/pcb/layers/comp_+_bot/components");
+    assert!(bottom.contains(" M J1 "), "{bottom}");
+    let top = text("steps/pcb/layers/comp_+_top/components");
+    assert!(top.contains(" 330 N U1 "), "{top}");
+    // The netlist: pads and the via of SIG,1 and GND.
+    let netlist = text("steps/pcb/netlists/cadnet/netlist");
+    assert!(netlist.starts_with("H optimize n staggered n\n"));
+    assert!(netlist.contains(" GND\n") && netlist.contains(" SIG,1\n"));
+    assert!(
+        netlist.lines().any(|l| l.ends_with(" B e c v")),
+        "{netlist}"
+    );
+    // The profile is the outline, clockwise.
+    let profile = text("steps/pcb/profile");
+    assert_eq!(odb_read::surfaces(&profile).len(), 1);
+    // A product model packed as .tgz.
+    let tgz = ew_output::odb::tgz("test", &files);
+    assert_eq!(&tgz[..2], &[0x1f, 0x8b]);
 }

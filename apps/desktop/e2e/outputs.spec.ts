@@ -165,9 +165,15 @@ test('makes a panel, the documentation and the design statistics', async () => {
   await expect(page.getByTestId('output-dxf-default-layers')).toBeChecked();
   await page.getByTestId('output-option-separate').check();
 
+  // An ODB++ product model of the panel, in inches and as a ZIP file.
+  await page.getByTestId('outputs-add').selectOption('odb');
+  await expect(page.getByTestId('output-odb-compression')).toHaveValue('tgz');
+  await page.getByTestId('output-odb-units').selectOption('inch');
+  await page.getByTestId('output-odb-compression').selectOption('zip');
+
   await page.getByTestId('outputs-generate').click();
   const list = page.getByTestId('outputs-list');
-  await expect(list.locator('[data-status="done"]')).toHaveCount(12, { timeout: 90_000 });
+  await expect(list.locator('[data-status="done"]')).toHaveCount(13, { timeout: 90_000 });
   const generated = join(projectsDir, 'Panel Demo', 'outputs', 'generated');
   const files = listFiles(generated);
   expect(files).toContain('gerber/Panel_Demo_panel-User_1.gbr');
@@ -179,6 +185,9 @@ test('makes a panel, the documentation and the design statistics', async () => {
     'utf8',
   );
   expect(outline).toContain('AC1009');
+  const odb = readFileSync(join(generated, 'Panel_Demo_panel-odb.zip'));
+  expect(odb.subarray(0, 2).toString('latin1')).toBe('PK');
+  expect(odb.includes('panel_demo_panel/matrix/matrix')).toBe(true);
   const placement = readFileSync(
     join(generated, 'assembly', 'Panel_Demo_panel-placement.csv'),
     'utf8',

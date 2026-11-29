@@ -462,6 +462,7 @@ export const de: Messages = {
     step: '3D-Modell (STEP, GLB, VRML)',
     ipc356: 'IPC-D-356-Netzliste',
     ipc2581: 'IPC-2581',
+    odb: 'ODB++',
     netlist: 'Netzliste',
     archive: 'ZIP-Paket',
     documentation: 'Projektdokumentation (HTML)',

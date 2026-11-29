@@ -463,6 +463,7 @@ export const en = {
     step: '3D model (STEP, GLB, VRML)',
     ipc356: 'IPC-D-356 netlist',
     ipc2581: 'IPC-2581',
+    odb: 'ODB++',
     netlist: 'Netlist',
     archive: 'ZIP package',
     documentation: 'Project documentation (HTML)',

@@ -189,6 +189,14 @@ export const outputsEn = {
       notRectangular: 'V-score needs a rectangular board. Use mouse bites for this outline.',
     },
   },
+  odb: {
+    units: 'Units',
+    compression: 'Packing',
+    tgz: 'TGZ file (the usual form)',
+    zip: 'ZIP file',
+    none: 'Folder',
+    hint: 'The whole board for board makers and assembly houses: layers and stack-up, copper with nets, solder mask, paste, silkscreen, drills, outline, parts and the netlist for the electrical test (ODB++ 8.1).',
+  },
   dxf: {
     layersDefault: 'Board outline and every mechanical and user layer with drawings',
     units: 'Units',

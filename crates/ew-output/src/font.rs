@@ -263,6 +263,13 @@ fn glyphs() -> &'static HashMap<char, Glyph> {
     })
 }
 
+/// The strokes of a character in grid units (cap height 10, origin at the
+/// lower left); empty for characters without a glyph.
+#[must_use]
+pub fn glyph(c: char) -> &'static [Vec<[f64; 2]>] {
+    glyphs().get(&c).map_or(&[], Vec::as_slice)
+}
+
 /// `true` if the font has a glyph for the character.
 #[must_use]
 pub fn has_glyph(c: char) -> bool {

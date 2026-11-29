@@ -194,6 +194,14 @@ export const outputsDe: Messages['outputs'] = {
       notRectangular: 'Ritzen braucht eine rechteckige Platine. Nimm für diese Kontur Mouse Bites.',
     },
   },
+  odb: {
+    units: 'Einheiten',
+    compression: 'Verpackung',
+    tgz: 'TGZ-Datei (die übliche Form)',
+    zip: 'ZIP-Datei',
+    none: 'Ordner',
+    hint: 'Die ganze Platine für Leiterplattenhersteller und Bestücker: Lagen und Lagenaufbau, Kupfer mit Netzen, Lötstopp, Paste, Bestückungsdruck, Bohrungen, Umriss, Bauteile und die Netzliste für den elektrischen Test (ODB++ 8.1).',
+  },
   dxf: {
     layersDefault: 'Platinenumriss und alle mechanischen und Benutzerlagen mit Zeichnungen',
     units: 'Einheiten',
