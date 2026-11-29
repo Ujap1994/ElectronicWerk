@@ -1,20 +1,128 @@
-# External autorouters (Specctra)
+# Autorouter
 
-ElectronicWerk routes interactively and has a simple walkaround router for
-scripts. For a full autorouter, hand the board to an external one such as
-**Freerouting**: ElectronicWerk writes the board as a **Specctra DSN** file,
-the router routes it and saves a **Specctra session (SES)**, and
-ElectronicWerk reads the routing back.
+The **Autorouter** in the board toolbar (or **Board: autorouter** in the
+[command palette](./command-palette)) routes the unrouted connections of a
+board automatically. It has two tabs:
 
-![The autorouter dialog](/screenshots/autorouter-dialog.png)
+- **Built-in** — ElectronicWerk's own autorouter, right in the app.
+- **External (Specctra)** — hand the board to an external autorouter such
+  as Freerouting and read its result back.
 
-## Routing a board
+![The routing demo board before routing](/screenshots/routing-demo-board.png)
+
+## The built-in autorouter
+
+![The built-in autorouter](/screenshots/autorouter-builtin.png)
+
+1. Place every part and draw the board outline. Route the critical nets by
+   hand first ([differential pairs](./routing#differential-pairs), fast
+   clocks, [buses](./bus-routing)) and [lock](./layout-editor) the tracks you
+   want to keep (**L**).
+2. Open **Autorouter** → **Built-in** and choose what to route:
+
+   | Option                       | Meaning                                                                                                                     |
+   | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+   | **Connections**              | _Every unrouted connection_, or _Only the nets of the selection_ (select a track, pad or via of each net first).            |
+   | **Layers**                   | The copper layers it may use. Leave out an inner layer that is a plane.                                                     |
+   | **Vias between the layers**  | Through vias where a connection changes layers. Off: every connection stays on one layer.                                   |
+   | **Route from scratch**       | Takes out the unlocked tracks and vias of these nets first (free vias, such as stitching vias, stay) and routes them again. |
+   | **Rip-up passes** (advanced) | How many times connections that found no way may take others out of their way (default 6).                                  |
+
+3. Click **Start routing**. A progress bar shows how many connections are
+   routed and which pass runs; the app stays usable. **Stop** ends the run
+   early — what is routed so far can still be applied.
+4. When it is done, the dialog says how many connections it routed, with
+   how many vias, and names the nets that found no way. **Apply** puts the
+   result into the board as one undo step (the zones are filled again around
+   the new copper); **Discard** forgets it.
+
+![The result: 52 of 53 connections routed](/screenshots/autorouter-done.png)
+
+![The routed demo board](/screenshots/autorouter-board.png)
+
+If the board changed while the autorouter ran (you moved a part, for
+example), the result is not applied: run it again.
+
+### What it does
+
+The built-in autorouter routes one connection after another, the short ones
+first:
+
+- **Search.** For each net class and copper layer it lays a grid over the
+  board (half a track width plus clearance per cell, at least 0.05 mm). A
+  cell is free for a net when a track of the class there keeps the
+  clearance to every other net's copper, to holes, keep-out areas and the
+  board edge; a second grid says the same for a via. An A\* search finds
+  the cheapest way through these grids in eight directions and through
+  vias — straight runs are cheap, bends and vias cost extra, and every layer
+  prefers one direction (alternately horizontal and vertical), so the
+  routing comes out tidy.
+- **Rules.** Near copper, every step of the search is checked against the
+  real shapes; the finished route — octilinear segments joined to the pads
+  at 45° — is checked once more against every rule of the
+  [design rules](./design-rules), also custom rules, and against the tracks
+  and vias of this run. Vias never land in an SMD pad, and keep the
+  hole-to-hole distance.
+- **Rip-up and reroute.** A connection that finds no way searches again,
+  this time allowed to cross the copper of other routed connections at a
+  cost; the connections it would cross are taken out and routed again after
+  it, in the next pass. The best pass is kept; the run stops when two
+  passes in a row bring nothing better.
+- **What stays.** Locked tracks and the routing already on the board stay
+  (unless _Route from scratch_). Zone fills are no obstacle — as with
+  interactive routing, the zones are filled again around the new copper.
+
+Bends are 45° (right angles only when you
+[allow them](./routing#corners)). Vias go through the board and
+take the sizes of their net's class.
+
+A small board with a few dozen connections routes in a few seconds; a dense
+four-layer board with 1,300 connections in under a minute. Connections that
+find no way are reported; route them by hand, move parts apart, allow more
+layers or rip up a congested area and run again.
+
+### Tips
+
+- Leave planes (an inner ground layer) out of the layers, and route power
+  with wide tracks by hand or give power nets their own
+  [net class](./design-rules) with wider tracks — the autorouter uses the
+  class widths.
+- [Fan out](./fanout) BGAs first: the dog-bones give the autorouter clean
+  starting points.
+- Run the [design rules check](./drc) afterwards; it finds nothing the
+  autorouter made, but it checks the whole board.
+
+### From the command line and scripts
+
+`ewerk board route <project>` uses the built-in autorouter:
+
+```sh
+ewerk board route MyProject --ripup            # route every net from scratch
+ewerk board route MyProject --net SDA --net SCL
+ewerk board route MyProject --layer cu.top --layer cu.bottom --no-vias
+```
+
+The [MCP tool](./automation) `route_board` does the same for AI agents.
+[`pcb.autoroute`](../reference/engine-api#pcb-autoroute) runs it from
+scripts — in the background with
+[`pcb.autorouteStatus`](../reference/engine-api#pcb-autoroute) and
+[`pcb.autorouteApply`](../reference/engine-api#pcb-autoroute), or with
+`wait` in one call.
+
+## External autorouters (Specctra)
+
+ElectronicWerk writes the board as a **Specctra DSN** file for an external
+router such as **Freerouting**; the router routes it and saves a **Specctra
+session (SES)**, and ElectronicWerk reads the routing back.
+
+![The external autorouter tab](/screenshots/autorouter-dialog.png)
+
+### Routing a board
 
 1. Open the board in the [layout editor](./layout-editor). Place every part
    and draw the board outline first; [lock](./layout-editor) tracks you want
    to keep (<kbd>L</kbd>).
-2. Choose **Autorouter** in the toolbar (or **Board: external autorouter**
-   in the [command palette](./command-palette)).
+2. Choose **Autorouter** in the toolbar and the **External (Specctra)** tab.
 3. **Export DSN file…** saves the board as `<board>.dsn` (next to the
    project by default).
 4. Open the DSN file in the router (in Freerouting: _File → Open_), let it
@@ -32,7 +140,7 @@ After the import, [fill the zones](./zones) and run the
 zones and your own [custom rules](./design-rules) are checked only by
 ElectronicWerk.
 
-## What the router gets
+### What the router gets
 
 | In the DSN file        | From                                                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -45,58 +153,3 @@ ElectronicWerk.
 | Existing routing       | Tracks and vias: the router may change them; **locked** ones are marked _protect_, so the router keeps them.  |
 
 Coordinates are micrometres with the y axis up, like the board.
-
-## What comes back
-
-The routing of **every net in the session replaces the unlocked tracks and
-vias of that net**; locked tracks stay as they are. Nets the session does
-not mention keep their routing. Wires the router marks as _protect_ are
-compared with the board's locked tracks: those are not added twice, every
-other protected wire (for example one you fixed in the router) comes in
-like the rest. Vias get the size of their padstack
-(`Via[0-1]_600:300_um` is a 0.6 mm via with a 0.3 mm drill through both
-layers, `Via[1-2]_600:300_um` a buried via between the inner layers of a
-4-layer board, `uVia[0-1]_300:100_um` a microvia).
-
-The import is **one step to undo**: <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the
-whole session back.
-
-The session uses a 0.1 µm grid. Track ends land within 0.05 µm of the pad
-centres, well within the pads.
-
-## Freerouting
-
-ElectronicWerk is tested with **Freerouting 2.5.0**: a recorded Freerouting
-run on a test board is replayed in every build, and after the import and a
-zone fill the board has no unrouted connection and no design rule error.
-
-- The **desktop app** of Freerouting brings its own Java. The plain
-  `freerouting-2.5.0.jar` needs Java 25 or newer.
-- Planes: Freerouting connects the pads of a net with a copper pour (for
-  example GND) to the pour with short tracks and vias. These connections are
-  complete only once the zones are filled again.
-- Freerouting routes without its window too; `-da` switches off its
-  anonymous usage statistics:
-
-```sh
-freerouting -de sensor.dsn -do sensor.ses -da --gui.enabled=false
-```
-
-On macOS the launcher is
-`/Applications/freerouting.app/Contents/MacOS/freerouting`. The
-command-line build `freerouting-cli` of version 2.5.0 stops on boards with
-keep-out areas (mounting holes, keep-out zones) with an
-`UnsupportedFeatureError`; use the desktop app or the jar instead.
-
-## From the command line
-
-```sh
-ewerk board export-dsn "Sensor Board" -o sensor.dsn
-# … route sensor.dsn, for example with Freerouting …
-ewerk board import-ses "Sensor Board" sensor.ses
-```
-
-See [`ewerk board export-dsn`](../reference/cli#ewerk-board-export-dsn-import-ses)
-and the engine methods
-[`pcb.exportSpecctra`](../reference/engine-api#pcb-exportspecctra) and
-[`pcb.importSession`](../reference/engine-api#pcb-importsession).

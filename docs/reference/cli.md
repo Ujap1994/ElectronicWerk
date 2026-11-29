@@ -371,15 +371,19 @@ the given ones, or all that are not on the board yet.
 ### `ewerk board route`
 
 ```text
-ewerk board route <project> [--net <name>]… [--layer top|bottom]… [--width <mm>]
+ewerk board route <project> [--net <name>]… [--layer <cu.layer>]… [--width <mm>]
+                  [--no-vias] [--ripup]
 ```
 
-Routes the unrouted connections one by one with the
-[walkaround router](../guide/routing): 45° bends, one copper layer per
-connection (in the order of `--layer`, default top then bottom), no vias,
-the track width of the design rules (or `--width`). `--net LED_A` also finds
-the local net `/LED_A`. Connections without a path are listed; the routing is
-one undo step.
+Routes the unrouted connections with the
+[built-in autorouter](../guide/autorouter): 45° bends, on the copper layers
+of `--layer` (`cu.top`, `cu.in1`, …, `cu.bottom`; default every layer) with
+through vias between them (`--no-vias`: every connection stays on one
+layer), rip-up and reroute, the sizes of the design rules (or `--width` for
+every net). `--ripup` takes the unlocked tracks and vias of the nets out
+first and routes them from scratch. `--net LED_A` also finds the local net
+`/LED_A`. Connections without a way are listed; the routing (with the zones
+filled again) is one undo step.
 
 ```console
 $ ewerk board route "Status LED"
@@ -1159,7 +1163,7 @@ any engine method; see [AI agents (MCP)](../guide/automation#ai-agents-mcp).
 ### `ewerk synth`
 
 ```text
-ewerk synth <S|M|L|XL|channels|system|datasheets> <dir> [--seed <n>] [--json]
+ewerk synth <S|M|L|XL|channels|system|routing|datasheets> <dir> [--seed <n>] [--json]
 ```
 
 Generates a synthetic, reproducible reference design (see
@@ -1168,7 +1172,10 @@ produce the same project. `channels` makes a small design with a sheet used
 three times, to try out [channels](../guide/channels). `system` makes the
 example [system](../guide/systems) _Station_: a carrier, a shield and a front
 panel board with a header and a cable, and three mistakes for the check.
-`datasheets` writes
+`routing` makes the _Routing demo_: a board with a BGA, a QFN with an
+exposed pad, a pin header and capacitors, placed and connected but not
+routed — to try the [fan-out](../guide/fanout), [bus routing](../guide/bus-routing)
+and the [autorouter](../guide/autorouter). `datasheets` writes
 the two synthetic PDF datasheets of the [part generator](../guide/part-generator)
 (`ew7021.pdf`, `ew4410.pdf`) into `dir`.
 

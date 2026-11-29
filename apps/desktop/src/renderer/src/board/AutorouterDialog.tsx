@@ -192,7 +192,7 @@ function BuiltIn({
   return (
     <div className="autoroute" data-testid="autoroute-builtin">
       <p className="dialog__text">{t('board.autoroute.intro')}</p>
-      <div className="board-form board-form--grid">
+      <div className="board-form">
         <label className="field">
           <span className="field__label">{t('board.autoroute.scope')}</span>
           <select
@@ -283,7 +283,6 @@ function BuiltIn({
           {result.failed.length > 0 && (
             <p className="field__error" data-testid="autoroute-failed">
               {t('board.autoroute.failed', {
-                count: result.failed.length,
                 list: [...new Set(result.failed.map((f) => f.net))].slice(0, 12).join(', '),
               })}
             </p>

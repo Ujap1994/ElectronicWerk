@@ -98,10 +98,12 @@ And on the board:
 - `board place` puts a footprint at a position, rotation and side;
   `board arrange` puts all footprints that are not on the board in rows
   inside the outline.
-- `board route` routes the unrouted connections one by one with the
-  [walkaround router](./routing): 45° bends, one copper layer per connection
-  (top first, then bottom), no vias, the track width of the design rules.
-  Connections it cannot route are listed; route them in the app.
+- `board route` routes the unrouted connections with the
+  [built-in autorouter](./autorouter): 45° bends, every copper layer with
+  vias between them, rip-up and reroute, the sizes of the design rules
+  (`--ripup` routes the nets from scratch, `--no-vias` keeps every
+  connection on one layer). Connections it cannot route are listed; route
+  them in the app.
 
 Every command prints a short report; with `--json` it prints the full result
 for other programs.

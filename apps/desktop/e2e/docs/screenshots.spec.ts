@@ -2057,6 +2057,156 @@ test('push and shove', async () => {
   await close();
 });
 
+test('layout routing', async () => {
+  test.setTimeout(300_000);
+  freshProjects();
+  const { app, page, close } = await start({ settings: { theme: 'light' } });
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await importBlinky(app, page);
+  await page
+    .locator('[data-testid^="tree-doc:"]')
+    .filter({ hasText: /^Blinky$/u })
+    .dblclick();
+  await settle(page);
+  await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
+
+  // Arc corners: a route with a 2 mm radius in the free part of the board.
+  await page.getByTestId('board-arcs').click();
+  const radius = page.getByTestId('board-arc-radius');
+  await radius.fill('2');
+  await radius.press('Enter');
+  await zoomAt(page, [116 * MM, 85 * MM], 3);
+  await viewerCanvas(page).focus();
+  await page.keyboard.press('x');
+  await clickPoint(page, [112.5 * MM, 82.5 * MM]);
+  await expect(page.getByTestId('route-status')).toContainText('arcs');
+  const [tx, ty] = await pointAt(page, [120 * MM, 87.5 * MM]);
+  await previewReaches(page, tx, ty);
+  await expect(page.getByTestId('route-preview')).toHaveAttribute('data-arcs', 'true');
+  await settle(page);
+  await shoot(page, 'arcs-routing');
+  await page.mouse.click(tx, ty);
+  await page.keyboard.press('Enter');
+  await edited(page, /Route/u);
+  await viewerCanvas(page).focus();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  // Round the corners of every track on the board.
+  await page.getByTestId('board-round-corners').click();
+  const roundDialog = page.getByTestId('round-corners-dialog');
+  await page.getByTestId('round-corners-scope').selectOption('board');
+  await page.getByTestId('round-corners-radius').fill('1');
+  await page.getByTestId('round-corners-radius').press('Enter');
+  await expect(page.getByTestId('round-corners-summary')).toContainText('corners get the radius');
+  await shoot(roundDialog, 'round-corners-dialog');
+  await page.getByTestId('round-corners-apply').click();
+  await edited(page, /Round corners/u);
+  await closeToasts(page);
+  await viewerCanvas(page).focus();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('viewer-fit').click();
+  await settle(page);
+  await zoomAt(page, [116 * MM, 100 * MM], 2);
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'arcs-result');
+  await close();
+
+  // The routing demo: a BGA, a QFN, a header, placed but not routed.
+  const folder = join(PROJECTS, 'Routing demo');
+  execFileSync(ewerkBinary(), ['synth', 'routing', folder]);
+  const demo = await start({ settings: { theme: 'light' } });
+  const p = demo.page;
+  await p.setViewportSize({ width: 1500, height: 900 });
+  await queueDialogAnswer(demo.app, join(folder, 'Routing demo.ewproj'));
+  await p.getByTestId('open-project').click();
+  await expect(p.getByTestId('project-title')).toHaveText('Routing demo');
+  await p
+    .locator('[data-testid^="tree-doc:"]')
+    .filter({ hasText: /^Board$/u })
+    .dblclick();
+  await settle(p);
+  await expect(p.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
+  await p.mouse.move(10, 10);
+  await settle(p);
+  await shoot(p.locator('.viewer__area'), 'routing-demo-board');
+
+  // Fan-out of the BGA and the QFN.
+  await clickPoint(p, [16 * MM, 22 * MM]);
+  await p.keyboard.down('Shift');
+  await clickPoint(p, [38 * MM, 22 * MM]);
+  await p.keyboard.up('Shift');
+  await p.getByTestId('board-fanout').click();
+  const fanout = p.getByTestId('fanout-dialog');
+  await expect(p.getByTestId('fanout-part-U1')).toContainText('Grid');
+  await expect(p.getByTestId('fanout-part-U2')).toContainText('Rows');
+  await shoot(fanout, 'fanout-dialog');
+  await p.getByTestId('fanout-apply').click();
+  await edited(p, /Fan out/u);
+  await closeToasts(p);
+  await zoomAt(p, [16 * MM, 22 * MM], 4);
+  await p.mouse.move(10, 10);
+  await settle(p);
+  await shoot(p.locator('.viewer__area'), 'fanout-bga');
+  await p.getByTestId('viewer-fit').click();
+  await settle(p);
+  await zoomAt(p, [38 * MM, 22 * MM], 4);
+  await p.mouse.move(10, 10);
+  await settle(p);
+  await shoot(p.locator('.viewer__area'), 'fanout-qfn');
+  await p.getByTestId('toolbar-undo').click();
+  await settle(p);
+
+  // A bus: the right column of the BGA to the left side of the QFN.
+  await p.getByTestId('viewer-fit').click();
+  await settle(p);
+  await zoomAt(p, [27 * MM, 22 * MM], 3);
+  await viewerCanvas(p).focus();
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('7');
+  for (let row = 0; row < 6; row += 1) {
+    await clickPoint(p, [18.5 * MM, (19.5 + row) * MM]);
+  }
+  await expect(p.getByTestId('bus-start')).toHaveCount(6);
+  await clickPoint(p, [22.5 * MM, 22.5 * MM]);
+  await expect(p.getByTestId('bus-status')).toContainText('bus of 6 tracks');
+  await pointAt(p, [36.05 * MM, 20.75 * MM]);
+  await expect(p.getByTestId('bus-preview')).toHaveCount(6);
+  await expect(p.getByTestId('bus-preview').first()).toHaveAttribute('data-landed', 'true');
+  await settle(p);
+  await shoot(p, 'bus-routing');
+  await clickPoint(p, [36.05 * MM, 20.75 * MM]);
+  await edited(p, /Route/u);
+  await viewerCanvas(p).focus();
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('Escape');
+  await p.mouse.move(10, 10);
+  await settle(p);
+  await shoot(p.locator('.viewer__area'), 'bus-result');
+
+  // The built-in autorouter routes the rest.
+  await p.getByTestId('board-autorouter').click();
+  const router = p.getByTestId('autorouter-dialog');
+  await expect(p.getByTestId('autoroute-builtin')).toBeVisible();
+  await shoot(router, 'autorouter-builtin');
+  await p.getByTestId('autoroute-start').click();
+  await expect(p.getByTestId('autoroute-result')).toContainText('connections routed', {
+    timeout: 120_000,
+  });
+  await shoot(router, 'autorouter-done');
+  await p.getByTestId('autoroute-apply').click();
+  await edited(p, /Route automatically/u);
+  await closeToasts(p);
+  await viewerCanvas(p).focus();
+  await p.keyboard.press('Escape');
+  await p.getByTestId('viewer-fit').click();
+  await p.mouse.move(10, 10);
+  await settle(p);
+  await shoot(p.locator('.viewer__area'), 'autorouter-board');
+  await demo.close();
+});
+
 test('impedance', async () => {
   test.setTimeout(180_000);
   freshProjects();

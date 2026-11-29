@@ -238,6 +238,7 @@ export function BoardOverlay({
             key={`bus-${index.toString()}`}
             className={`board-preview board-preview--live ${layerClass(bus.layer)}`}
             data-reached={bus.reached}
+            data-landed={bus.landed}
             strokeWidth={Math.max(1, bus.width * scale)}
             points={line(points)}
             data-testid="bus-preview"

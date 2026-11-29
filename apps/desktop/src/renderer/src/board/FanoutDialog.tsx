@@ -151,7 +151,7 @@ export function FanoutDialog({
         </p>
       ) : (
         <>
-          <div className="board-form board-form--grid">
+          <div className="board-form">
             <label className="field">
               <span className="field__label">{t('board.fanout.style')}</span>
               <select

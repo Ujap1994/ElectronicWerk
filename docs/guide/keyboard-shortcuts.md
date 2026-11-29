@@ -143,6 +143,7 @@ In the [layout editor](./layout-editor) (click the board first):
 | <kbd>A</kbd>                                               | Place a footprint (opens the chooser)                    |
 | <kbd>X</kbd>                                               | Route tracks                                             |
 | <kbd>6</kbd>                                               | Route a differential pair                                |
+| <kbd>7</kbd>                                               | Route a bus                                              |
 | <kbd>V</kbd>                                               | Place vias; while routing: via and layer change          |
 | <kbd>Z</kbd>                                               | Copper zone                                              |
 | <kbd>K</kbd>                                               | Keep-out area                                            |

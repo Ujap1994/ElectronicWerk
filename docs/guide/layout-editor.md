@@ -47,6 +47,7 @@ away or leave the tool.
 | **Place footprint**         | A       | Opens the footprint chooser; each click places the chosen footprint. **R** turns the next one.                              |
 | **Route tracks**            | X       | [Interactive routing](./routing) from a pad, track or via. The route walks around copper of other nets.                     |
 | **Route differential pair** | 6       | Routes both nets of a [differential pair](./routing#differential-pairs) together at the gap of their class.                 |
+| **Route bus**               | 7       | Routes the tracks of several nets together, side by side ([bus routing](./bus-routing)).                                    |
 | **Place via**               | V       | Each click places a via. It takes the net of the copper below the click and the sizes of that net's class.                  |
 | **Copper zone**             | Z       | Click the corners of a [copper zone](./zones); **Enter** or a double-click closes it and opens its settings.                |
 | **Keep-out area**           | K       | Click the corners of an area where tracks, vias, pads, zones or footprints are not allowed.                                 |
@@ -157,23 +158,25 @@ in the toolbar switches it off.
 
 ## Board commands
 
-| Command                                 | Toolbar button            | Command palette                                            |
-| --------------------------------------- | ------------------------- | ---------------------------------------------------------- |
-| Update from the schematic               | Update from the schematic | Board: update from the schematic                           |
-| Fill all zones (Shift+B)                | Fill all zones            | Board: fill all zones                                      |
-| Design rules check                      | Design rules check        | Board: run the design rules check                          |
-| Board setup                             | Board setup               | Board: set up the board                                    |
-| Design rules                            | Design rules              | Board: design rules and net classes                        |
-| Import a DXF drawing                    | Import a DXF drawing      | Board: import a DXF drawing                                |
-| [Gerber reference](./gerber-reference)  | Gerber reference          | Board: import Gerber files as a reference drawing          |
-| [External autorouter](./autorouter)     | Autorouter                | Board: external autorouter (Specctra DSN/SES, Freerouting) |
-| [Lengths](./lengths)                    | Lengths                   | Board: lengths and length matching                         |
-| [Teardrops](./teardrops)                | Teardrops                 | Board: add or remove teardrops                             |
-| [Stitching vias](./stitching)           | Stitching vias            | Board: stitching vias and via fences                       |
-| [Channels](./channels)                  | Channels                  | Board: copy the layout of a channel                        |
-| Place a footprint                       | Place footprint (tool)    | Board: place a footprint                                   |
-| [Net inspector](./nets)                 | Nets                      |                                                            |
-| [Logo or QR code](./logos-and-qr-codes) | Logo or QR code           | Board: add a logo or picture / Board: add a QR code        |
+| Command                                 | Toolbar button            | Command palette                                                    |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------ |
+| Update from the schematic               | Update from the schematic | Board: update from the schematic                                   |
+| Fill all zones (Shift+B)                | Fill all zones            | Board: fill all zones                                              |
+| Design rules check                      | Design rules check        | Board: run the design rules check                                  |
+| Board setup                             | Board setup               | Board: set up the board                                            |
+| Design rules                            | Design rules              | Board: design rules and net classes                                |
+| Import a DXF drawing                    | Import a DXF drawing      | Board: import a DXF drawing                                        |
+| [Gerber reference](./gerber-reference)  | Gerber reference          | Board: import Gerber files as a reference drawing                  |
+| [Autorouter](./autorouter)              | Autorouter                | Board: autorouter (built-in, or external through Specctra DSN/SES) |
+| [Fan-out](./fanout)                     | Fan-out                   | Board: fan out the pads of BGA and QFN parts                       |
+| [Round corners](./arc-tracks)           | Round corners             | Board: round the corners of tracks with arcs                       |
+| [Lengths](./lengths)                    | Lengths                   | Board: lengths and length matching                                 |
+| [Teardrops](./teardrops)                | Teardrops                 | Board: add or remove teardrops                                     |
+| [Stitching vias](./stitching)           | Stitching vias            | Board: stitching vias and via fences                               |
+| [Channels](./channels)                  | Channels                  | Board: copy the layout of a channel                                |
+| Place a footprint                       | Place footprint (tool)    | Board: place a footprint                                           |
+| [Net inspector](./nets)                 | Nets                      |                                                                    |
+| [Logo or QR code](./logos-and-qr-codes) | Logo or QR code           | Board: add a logo or picture / Board: add a QR code                |
 
 The [keyboard shortcuts](./keyboard-shortcuts#layout-editor) page lists all
 keys of the layout editor.

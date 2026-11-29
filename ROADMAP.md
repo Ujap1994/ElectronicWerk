@@ -1,8 +1,8 @@
 # ElectronicWerk Roadmap
 
-> **Status:** v0.35 (2026-11-23). M0 to M21 are complete (releases v0.1.0 to
-> v0.22.0; M0, M1 and M3 accepted by the maintainer). Next: M22–M23 further
-> features chosen by the maintainer, then M24 (v1.0).
+> **Status:** v0.36 (2026-11-29). M0 to M22 are complete (releases v0.1.0 to
+> v0.23.0; M0, M1 and M3 accepted by the maintainer). Next: M23 (exchange),
+> then M24 (v1.0).
 > The GitHub integration (M11) is switched off since v0.14.1 until the
 > maintainer decides to offer it (ADR-0014).
 > This roadmap is a living document. It **must** be updated with every feature
@@ -260,7 +260,7 @@ own work only. Maintainer test cycles and feedback come on top. Status values:
 | M19 | Part catalog                                          | v0.20.0 | F16               | 5–8 S           | ✅     |
 | M20 | Everyday editing                                      | v0.21.0 | F17               | 8–12 S          | ✅     |
 | M21 | Layout construction                                   | v0.22.0 | F18               | 10–15 S         | ✅     |
-| M22 | Layout routing                                        | v0.23.0 | F19               | 12–20 S         | ⬜     |
+| M22 | Layout routing                                        | v0.23.0 | F19               | 12–20 S         | ✅     |
 | M23 | Exchange: ODB++, Gerber to board, version comparison  | v0.24.0 | F20               | 8–12 S          | ⬜     |
 | M24 | Hardening, UX audit, final docs and videos            | v1.0.0  | T3–T5, D1         | 6–10 S          | ⬜     |
 |     | **Total to v1.0**                                     |         |                   | **≈ 185–280 S** |        |
@@ -1111,13 +1111,31 @@ check; KiCad 9 padstacks and via protection checked against KiCad 10; design
 blocks with their layout as files beside the base library (`block.*`). See
 ADR-0022.
 
-### M22 — Layout routing (v0.23.0, 12–20 S)
+### M22 — Layout routing (v0.23.0, 12–20 S) ✅
 
 - **Fan-out** of BGA and QFN parts (dog-bone or via in pad).
 - **Bus routing:** several tracks at once, with their spacing.
 - **Arc tracks** while routing and rounding corners of routed tracks.
 - **A built-in autorouter** (shape-based, 45°, respecting the rules and
   locked tracks) besides the external one through Specctra.
+
+Done in v0.23.0: arc corners for new routes, computed by the engine also for
+the preview (tangent arcs, radius limited by the segments and halved where
+other copper is close) and **Round corners** for routed tracks (selection,
+nets or board; arcs back to corners) — `pcb.roundCorners`; fan-out that
+recognises grids and rows from the pad arrangement, dog-bones out of every
+quarter, staggered vias for rows, vias in pads marked IPC-4761 type VII,
+thermal vias in exposed pads (`pcb.fanout`); the bus tool (**7**) as a
+generalised pair router with lanes in the order of the starts and a straight
+run out of pad rows (`pcb.routeBus`, `pcb.addTracks` with `bus`); the
+built-in autorouter: occupancy grids per net class and layer with exact
+checks of every step near copper, multi-layer A\* with vias, geometry joined
+to the pads at 45° and checked against every rule, precise rip-up and
+reroute, background runs with progress, stop and one-step apply with zone
+refill (`pcb.autoroute*`), also behind `design.route`, `ewerk board route`
+and MCP `route_board`; `ewerk synth routing` makes a demo board. Measured: a
+dense four-layer board with 1,268 connections from scratch, 97 % routed in
+about 40 s without a DRC violation. See ADR-0023.
 
 ### M23 — Exchange (v0.24.0, 8–12 S)
 
@@ -1279,4 +1297,5 @@ ADR-0022.
 | 2026-11-22 | v0.33      | M19 complete: v0.20.0 with the part catalog — categories, complete parts, packages of basic parts, add and place with the package (ADR-0020).                                                                                                                                                                                                                                                                                                              |
 | 2026-11-23 | v0.34      | M20 complete: v0.21.0 with the everyday editing tools — selection filter, select similar and multi-edit, net inspector, net colours, groups, custom shortcuts, calculators, logos and QR codes (ADR-0021).                                                                                                                                                                                                                                                 |
 | 2026-11-23 | v0.35      | M21 complete: v0.22.0 with layout construction — dimensions, fabrication drawing, rooms, creepage check, padstacks, via filling after IPC-4761, design blocks (ADR-0022).                                                                                                                                                                                                                                                                                  |
+| 2026-11-29 | v0.36      | M22 complete: v0.23.0 with layout routing — arc corners and rounded corners, fan-out of BGA and QFN parts, bus routing, the built-in autorouter (ADR-0023).                                                                                                                                                                                                                                                                                                |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |

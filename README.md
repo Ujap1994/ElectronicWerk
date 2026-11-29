@@ -98,6 +98,11 @@ full CLI.
   slots and holes, **padstacks** per layer, **via filling** after IPC-4761
   with a via-in-pad check, and **design blocks** that carry a circuit with
   its routed layout into other projects
+- **Layout routing:** **arc corners** while routing and **rounded corners**
+  of routed tracks, the **fan-out** of BGA and QFN parts (dog-bones, vias in
+  pads, thermal vias), **bus routing** of several tracks at once and a
+  **built-in autorouter** (45°, vias, rip-up and reroute, in the background)
+  next to external autorouters through Specctra
 - **Systems of several boards:** a shield on a carrier, a main board with a
   front panel, boards of other projects or reference designs from KiCad and
   Eagle, joined by mating connectors or **cables**; a **connection check
@@ -203,9 +208,6 @@ B.netclass != 'HV'`)
 
 ## Planned highlights
 
-- **Layout construction and routing:** dimensions and a fabrication drawing,
-  design blocks, rooms, a creepage check, padstacks, fan-out, bus routing,
-  arc tracks and a built-in autorouter
 - **Exchange:** ODB++, Gerber back to a board, comparing two versions
 - Hardening for version 1.0 on real designs: performance, stability,
   a walkthrough of every workflow and acceptance on real boards

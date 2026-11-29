@@ -526,7 +526,7 @@ export const boardEn = {
     progress: '{routed} of {total} connections routed · pass {pass} of {passes}',
     done: 'Done: {routed} of {total} connections routed with {vias} vias in {seconds} s.',
     stopped: 'Stopped: {routed} of {total} connections routed with {vias} vias in {seconds} s.',
-    failed: '{count} connections found no way: {list}',
+    failed: 'No way found for: {list}',
     apply: 'Apply',
     discard: 'Discard',
     applied: 'Autorouter: {routed} of {total} connections routed',

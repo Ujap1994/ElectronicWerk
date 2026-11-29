@@ -16,6 +16,7 @@ pub mod channels;
 pub mod datasheet;
 mod parts;
 mod rng;
+pub mod routing;
 pub mod system;
 
 use std::collections::BTreeMap;

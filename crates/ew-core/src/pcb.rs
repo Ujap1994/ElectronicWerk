@@ -1928,13 +1928,15 @@ pub fn call(
         "pcb.fanout" => {
             let params: FanoutParams = parse(params)?;
             let pcb = board(project, params.doc)?;
-            if params.footprints.is_empty() {
+            // Other selected objects (tracks, vias) are left out.
+            let footprints: Vec<Id> = params
+                .footprints
+                .iter()
+                .copied()
+                .filter(|id| pcb.footprints.get(*id).is_some())
+                .collect();
+            if footprints.is_empty() {
                 return Err(EngineError::invalid_params("choose the parts to fan out"));
-            }
-            for id in &params.footprints {
-                if pcb.footprints.get(*id).is_none() {
-                    return Err(EngineError::not_found(format!("no footprint {id}")));
-                }
             }
             let positive = |value: Option<ew_model::units::Nm>, what: &str| match value {
                 Some(v) if v <= 0 => Err(EngineError::invalid_params(format!(
@@ -1951,13 +1953,9 @@ pub fn call(
                 width: positive(params.width, "track width")?,
                 thermal: params.thermal,
             };
-            let result = ew_pcb::fanout::fanout(
-                pcb,
-                rules(project).map(|(_, r)| r),
-                &params.footprints,
-                &options,
-            )
-            .map_err(|error| EngineError::invalid_params(error.to_string()))?;
+            let result =
+                ew_pcb::fanout::fanout(pcb, rules(project).map(|(_, r)| r), &footprints, &options)
+                    .map_err(|error| EngineError::invalid_params(error.to_string()))?;
             let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
             for skip in &result.skipped {
                 let key = to_value(&skip.reason)?

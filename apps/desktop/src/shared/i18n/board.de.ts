@@ -543,7 +543,7 @@ export const boardDe: Messages['board'] = {
     done: 'Fertig: {routed} von {total} Verbindungen mit {vias} Vias in {seconds} s verlegt.',
     stopped:
       'Angehalten: {routed} von {total} Verbindungen mit {vias} Vias in {seconds} s verlegt.',
-    failed: '{count} Verbindungen fanden keinen Weg: {list}',
+    failed: 'Kein Weg gefunden für: {list}',
     apply: 'Übernehmen',
     discard: 'Verwerfen',
     applied: 'Autorouter: {routed} von {total} Verbindungen verlegt',

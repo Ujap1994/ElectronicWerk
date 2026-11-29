@@ -967,6 +967,11 @@ copper already placed on this route; it pushes too. The reply then has
 (the pushed tracks and the tracks they replace), or `null` when the tracks
 cannot make room.
 
+With `"arcRadius"` (nm) the reply also has `drawn`: the path with its
+corners rounded by [arcs](../guide/arc-tracks), as points along the arcs.
+`lead` (`[[x, y], …]`) are the fixed points on this layer that run into
+`start`, so the corner between them and the new path is rounded too.
+
 `pcb.addTracks {"doc", "net", "width", "segments": [{"layer", "points",
 "width"?}], "vias": [{"at", "diameter", "drill", "from"?, "to"?, "micro"?}]}`
 (`route`) adds the tracks between consecutive points and the vias. A
@@ -978,6 +983,85 @@ marks a microvia. See [Blind, buried and microvias](../guide/vias). With
 `"mode": "shove"` (and `corners`, `"45"` by default) the tracks of other nets
 in the way are pushed aside in the same step, as the preview of `pcb.route`
 showed; if they cannot make room, the call fails and nothing changes.
+`"arcRadius"` rounds the corners of the route with arcs of that radius
+where the rules leave room (segments that run into each other on one layer
+count as one path). `"bus": [{"net", "segments"}]` adds the other tracks of
+a [bus](../guide/bus-routing) in the same step.
+
+### `pcb.roundCorners`
+
+`pcb.roundCorners {"doc", "ids", "scope"?, "radius"?, "sharpen"?, "apply"?}`
+(`round-corners` / `sharpen-corners`) → `{"rounded", "reduced", "kept",
+"sharpened", "removed", "added"}`: rounds the corners of straight, unlocked
+tracks with tangent arcs of `radius` ([arc tracks](../guide/arc-tracks)).
+`scope` is `selection` (the tracks `ids`, the default), `nets` (every track
+of their nets) or `board`. Tracks of the same net, layer and width that meet
+with no other track, via or pad at the joint are rounded as one path;
+`reduced` counts corners that got a smaller radius, `kept` corners without
+room for an arc. `sharpen` turns arcs back into corners. Without `apply`
+only the preview: `tracks` (`[{"layer", "width", "start", "end", "mid"}]`)
+and `hidden` (the tracks they replace); with `apply`, `select` lists the new
+tracks.
+
+### `pcb.fanout`
+
+`pcb.fanout {"doc", "footprints", "style"?, "via"?, "diameter"?, "drill"?,
+"width"?, "thermal"?, "apply"?}` (`fanout`) → `{"parts", "skipped",
+"reasons", "tracks", "vias"}`: a short track and a via at every pad of the
+footprints ([fan-out](../guide/fanout)). `style` is `auto` (dog-bones, vias
+in the pad where nothing else fits), `dogBone` or `viaInPad`; `via` is
+`through` or `micro`. Sizes come from the design rules of each pad's net
+unless `diameter`, `drill` and `width` (nm) are given. `thermal` (default
+`true`) puts a grid of vias into an exposed pad. `parts` lists per footprint
+its `package` (`grid` or `perimeter`) and how many `dogBones`, `inPad` and
+`thermal` vias it gets; `skipped` (`[{"designator", "pad", "reason"}]`) and
+`reasons` (counts) name the pads left out (`connected`, `noRoom`, `noNet`,
+`unused`, `throughHole`). Ids that are no footprint are left out. Without
+`apply` only the preview (`preview`: `{"tracks", "vias"}`); with `apply`,
+`select` lists the new tracks and vias.
+
+### `pcb.routeBus`
+
+`pcb.routeBus {"doc", "layer", "members": [{"net", "start"}], "width",
+"spacing"?, "centre"?, "target", "diagonalFirst"?, "corners"?}` →
+`{"centre", "tracks", "reached", "landed", "spacing"}`: a
+[bus](../guide/bus-routing) of two or more tracks routed together from their
+starts (and the centre line fixed so far) towards `target`. The tracks run
+side by side at `spacing` (edge to edge; default: the largest clearance
+between their nets), in the order of their starts, straight out of a row of
+pads and onto their lanes at 45°. `tracks` holds every track in the order of
+`members`. A `target` on a pad of one of the nets ends every track on the
+nearest pad of its net there (`landed`). Changes nothing; put the result in
+with `pcb.addTracks` and `bus`.
+
+### `pcb.autoroute` / `pcb.autorouteStatus` / `pcb.autorouteCancel` / `pcb.autorouteDiscard` / `pcb.autorouteApply` {#pcb-autoroute}
+
+The [built-in autorouter](../guide/autorouter).
+
+`pcb.autoroute {"doc", "nets"?, "layers"?, "vias"?, "corners"?, "passes"?,
+"ripup"?, "width"?, "wait"?}` → `{"job"}` starts a run on a copy of the
+board in the background: every unrouted connection (of `nets`, names or
+ids; default all) on `layers` (default all), with through vias unless
+`"vias": false`, 45° bends (`"corners": "90"` allows right angles), the
+sizes of the design rules (`width`, nm, for every net), and up to `passes`
+rip-up passes (default 6). `ripup` takes the unlocked tracks and vias of
+the nets out first. One run at a time.
+
+`pcb.autorouteStatus {"job"}` → `{"state": "running" | "done", "progress":
+{"pass", "passes", "routed", "total"}, "seconds", "result"?}`. When it is
+done, `result` holds `routed`, `total`, `failed` (`[{"net", "from",
+"to"}]`), `nets` (connections routed per net), `tracks`, `vias`, `removed`,
+`passes`, `cancelled` and `grid` (the pitch in nm).
+
+`pcb.autorouteCancel {"job"}` stops a run; what it routed so far can still
+be applied. `pcb.autorouteDiscard {"job"}` stops it and forgets the result.
+`pcb.autorouteApply {"job"}` (`auto-route`) puts the result into the board
+as one step, with the zones filled again around the new copper, and selects
+the new copper; it fails with `conflict` when the board changed during the
+run.
+
+With `"wait": true`, `pcb.autoroute` runs in the call itself and applies
+the result at once, replying the summary.
 
 ### `pcb.impedance` / `pcb.impedanceCalc`
 

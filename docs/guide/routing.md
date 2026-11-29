@@ -39,7 +39,7 @@ target pad routes to its centre exactly, whatever the grid.
 
 The whole route is **one undo step** (`route`), with all its tracks and vias.
 
-## 45° and 90° corners
+## 45° and 90° corners {#corners}
 
 By default, routes **only bend by 45°**: segments run at 0°, 45° or 90°,
 but two segments never meet at a right angle (or a sharper one). Right-angled
@@ -55,6 +55,12 @@ match an existing layout), click **Allow 90° corners** in the board toolbar
 down; **/** swaps it), and the router may bend by up to 90°. Sharper bends
 are never made. The setting is remembered on this computer; the status line
 shows the current mode while routing (`45° bends` or `90° bends`).
+
+**Arc corners** (the rounded-corner icon next to it) rounds the corners of
+new routes with arcs of a radius you choose; see
+[Arc tracks and rounded corners](./arc-tracks). Several tracks at once are
+routed with the [bus tool](./bus-routing) (**7**), whole boards with the
+[autorouter](./autorouter).
 
 ## How the route finds its way
 

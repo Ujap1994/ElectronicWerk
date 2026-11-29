@@ -256,7 +256,16 @@ export function useBoardEditor({
         setDialog({ kind: 'teardrops' });
       },
       fanout: () => {
-        setDialog({ kind: 'fanout', footprints: selectedOfType(controller, 'footprint') });
+        // A click on a pad selects the pad: its footprint counts. The
+        // engine leaves out what is no footprint.
+        const scene = controller.currentScene;
+        const parts = controller
+          .snapshot()
+          .selection.some((s) => s.type === 'footprint' || s.type === 'pad');
+        setDialog({
+          kind: 'fanout',
+          footprints: scene === null || !parts ? [] : controller.selectedIds(),
+        });
       },
       roundCorners: () => {
         setDialog({ kind: 'roundCorners', tracks: selectedOfType(controller, 'track') });

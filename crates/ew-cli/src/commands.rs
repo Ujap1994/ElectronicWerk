@@ -1236,11 +1236,14 @@ fn synth(size: &str, dir: &Path, seed: u64, json: bool, out: &mut impl Write) ->
     }
     let started = Instant::now();
     // `channels`: a small design with a repeated sheet (channel layouts);
-    // `system`: three boards joined by a header and a cable.
+    // `system`: three boards joined by a header and a cable; `routing`: a
+    // placed but unrouted board with a BGA and a QFN.
     let (project, size_name) = if size.eq_ignore_ascii_case("channels") {
         (ew_synth::channels::generate(3, seed), "channels".to_owned())
     } else if size.eq_ignore_ascii_case("system") {
         (ew_synth::system::generate(seed), "system".to_owned())
+    } else if size.eq_ignore_ascii_case("routing") {
+        (ew_synth::routing::generate(seed), "routing".to_owned())
     } else {
         let size = parse_size(size)?;
         (ew_synth::generate(size, seed), size.name().to_owned())
