@@ -6,6 +6,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-29
+
+Exchange: the whole board as an ODB++ product model for board makers,
+manufacturing files back into an editable board, and a comparison of any
+two versions of a sheet or board — the last save, another file or a Git
+revision.
+
 ### Added
 
 - **ODB++ export**: the output **ODB++** writes the whole board as an ODB++
@@ -1738,7 +1745,8 @@ quality gates and the delivery pipeline that every later feature builds on.
   process ([ujap1994.github.io/ElectronicWerk](https://ujap1994.github.io/ElectronicWerk/)).
   **Help → Documentation** opens it.
 
-[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.20.0...v0.21.0
