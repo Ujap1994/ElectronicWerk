@@ -7,6 +7,7 @@ export const boardDe: Messages['board'] = {
   cancel: 'Abbrechen',
   noNet: 'kein Netz',
   routeStatus: 'Verlege {net} · {width} mm · {corners}°-Knicke',
+  routeStatusArcs: 'Verlege {net} · {width} mm · {corners}°-Knicke mit {radius}-mm-Bögen gerundet',
   pairStatus:
     'Verlege das Paar {net} / {partner} · {width} mm, Abstand {gap} mm · {corners}°-Knicke',
   layers: {
@@ -76,6 +77,14 @@ export const boardDe: Messages['board'] = {
     corners: '90°-Ecken erlauben',
     cornersTip:
       'Erlaubt rechtwinklige Knicke beim Verlegen. Aus (Standard): Leiterbahnen knicken nur um 45°, das ist besser für Signalqualität und EMV.',
+    arcs: 'Bogenecken',
+    arcsTip:
+      'Rundet die Ecken neuer Verbindungen mit Bögen, die beide Abschnitte berühren. Der Radius wird kleiner, wo die Abschnitte kurz sind oder anderes Kupfer nah ist.',
+    arcRadius: 'Radius',
+    arcRadiusTip: 'Radius der Bögen an den Ecken neuer Verbindungen',
+    roundCorners: 'Ecken runden',
+    roundCornersTip:
+      'Ecken verlegter Leiterbahnen mit Bögen runden oder Bögen wieder in Ecken umwandeln',
     routeMode: 'Router',
     routeModeTip:
       'Umgehen: Neue Leiterbahnen führen um das Kupfer anderer Netze herum. Wegschieben: Neue Leiterbahnen schieben die Leiterbahnen anderer Netze beiseite (Pads, Vias und gesperrte Leiterbahnen bleiben).',
@@ -693,6 +702,23 @@ export const boardDe: Messages['board'] = {
     added: '{count} Vias hinzugefügt',
     removed: '{count} Vias entfernt',
     none: 'Dort passt kein Via',
+  },
+  roundCorners: {
+    title: 'Ecken runden',
+    hint: 'Ersetzt die Ecken verlegter Leiterbahnen durch Bögen, die beide Abschnitte berühren. Leiterbahnen gleichen Netzes, gleicher Lage und Breite, die aufeinandertreffen, werden als ein Zug gerundet; ein Pad, Via oder eine dritte Leiterbahn an einer Ecke lässt sie stehen. Ein Bogen, der anderem Kupfer zu nahe käme, bekommt einen kleineren Radius, oder die Ecke bleibt. Gesperrte Leiterbahnen bleiben, wie sie sind.',
+    scope: 'Leiterbahnen',
+    scopes: {
+      selection: 'Die {count} ausgewählten Leiterbahnen',
+      nets: 'Alle Leiterbahnen der ausgewählten Netze',
+      board: 'Alle Leiterbahnen der Platine',
+    },
+    radius: 'Radius',
+    summary:
+      '{rounded} Ecken bekommen den Radius, {reduced} einen kleineren, {kept} haben keinen Platz für einen Bogen',
+    apply: 'Ecken runden',
+    sharpen: 'Bögen in Ecken umwandeln',
+    done: '{count} Ecken gerundet',
+    sharpened: '{count} Bögen in Ecken umgewandelt',
   },
   teardrops: {
     title: 'Teardrops',

@@ -213,6 +213,7 @@ pub const METHODS: &[&str] = &[
     "pcb.qrCode",
     "pcb.ratsnest",
     "pcb.roomsFromSheets",
+    "pcb.roundCorners",
     "pcb.route",
     "pcb.routePair",
     "pcb.routeStart",

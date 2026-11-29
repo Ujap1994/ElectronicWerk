@@ -114,6 +114,8 @@ const PATHS = {
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
   ratsnest: 'M5 6l7 12 7-9M5 6h.01M12 18h.01M19 9h.01',
   corner90: 'M5 4v15h15M9 15h.01',
+  arcCorner: 'M5 4v7a8 8 0 0 0 8 8h7',
+  roundCorners: 'M3 18h5a6 6 0 0 0 6-6V6h7M14 6l-3-3M14 6l-3 3',
   section: 'M4 7l8-4 8 4v10l-8 4-8-4zM12 3v18',
   measure: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',

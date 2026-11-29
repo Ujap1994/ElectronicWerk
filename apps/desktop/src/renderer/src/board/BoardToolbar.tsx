@@ -9,15 +9,19 @@ import {
   crossProbing,
   drcState,
   netInspector,
+  routingArcs,
   routingCorners,
   routingMode,
   routingVia,
+  setRoutingArcs,
   setRoutingCorners,
   setRoutingMode,
   setRoutingVia,
   type BoardCommands,
 } from './stores';
 import { shortcutLabel } from '../shortcuts';
+import { LengthInput } from '../libedit/fields';
+import type { Units } from '@shared/project';
 import { DIMENSION_KINDS } from './dimension';
 
 const VIA_CHOICES: readonly ViaChoice[] = ['through', 'blind', 'micro'];
@@ -49,6 +53,50 @@ function RouteModeSelect({ editor }: { readonly editor: BoardEditor }): ReactNod
         ))}
       </select>
     </label>
+  );
+}
+
+/** Arc corners for new routes: on or off, and their radius. */
+function ArcControls({
+  editor,
+  units,
+}: {
+  readonly editor: BoardEditor;
+  readonly units: Units;
+}): ReactNode {
+  const { t } = useAppState();
+  const arcs = useSyncExternalStore(routingArcs.subscribe, routingArcs.get);
+  return (
+    <>
+      <Button
+        icon="arcCorner"
+        label={t('board.actions.arcs')}
+        tip={t('board.actions.arcsTip')}
+        pressed={arcs.on}
+        testId="board-arcs"
+        onClick={() => {
+          setRoutingArcs({ ...arcs, on: !arcs.on });
+          editor.refreshRoute();
+        }}
+      />
+      {arcs.on && (
+        <span className="board-layer" title={t('board.actions.arcRadiusTip')}>
+          <span className="board-layer__label">{t('board.actions.arcRadius')}</span>
+          <LengthInput
+            bare
+            label={t('board.actions.arcRadius')}
+            value={arcs.radius}
+            units={units}
+            min={10_000}
+            testId="board-arc-radius"
+            onSave={(radius) => {
+              setRoutingArcs({ on: true, radius });
+              editor.refreshRoute();
+            }}
+          />
+        </span>
+      )}
+    </>
   );
 }
 
@@ -332,10 +380,12 @@ export function BoardActions({
   editor,
   commands,
   hasSelection,
+  units,
 }: {
   readonly editor: BoardEditor;
   readonly commands: BoardCommands;
   readonly hasSelection: boolean;
+  readonly units: Units;
 }): ReactNode {
   const { t } = useAppState();
   const drc = useSyncExternalStore(drcState.subscribe, drcState.get);
@@ -359,6 +409,7 @@ export function BoardActions({
           editor.refreshRoute();
         }}
       />
+      <ArcControls editor={editor} units={units} />
       <RouteModeSelect editor={editor} />
       <ViaSelect />
       <Button
@@ -530,6 +581,13 @@ export function BoardActions({
         tip={t('board.actions.teardropsTip')}
         testId="board-teardrops"
         onClick={commands.teardrops}
+      />
+      <Button
+        icon="roundCorners"
+        label={t('board.actions.roundCorners')}
+        tip={t('board.actions.roundCornersTip')}
+        testId="board-round-corners"
+        onClick={commands.roundCorners}
       />
       <Button
         icon="length"

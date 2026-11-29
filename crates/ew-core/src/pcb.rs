@@ -71,6 +71,10 @@ pub mod labels {
     pub const REMOVE_STITCH: &str = "remove-stitching";
     /// `pcb.copyChannel`.
     pub const COPY_CHANNEL: &str = "copy-channel";
+    /// `pcb.roundCorners`.
+    pub const ROUND_CORNERS: &str = "round-corners";
+    /// `pcb.roundCorners` with `sharpen`.
+    pub const SHARPEN_CORNERS: &str = "sharpen-corners";
 
     /// The label of a `pcb.edit` operation.
     #[must_use]
@@ -323,6 +327,14 @@ struct RouteParams {
     /// Vias already placed on this route.
     #[serde(default)]
     vias: Vec<NewVia>,
+    /// Round the corners with arcs of this radius: the reply's `drawn`
+    /// holds the rounded path.
+    #[serde(default)]
+    arc_radius: Option<f64>,
+    /// With `arcRadius`: the fixed points on this layer that run into the
+    /// start, so the corner between them and the new path is rounded too.
+    #[serde(default)]
+    lead: Vec<[f64; 2]>,
 }
 
 /// How a route deals with the tracks of other nets.
@@ -530,6 +542,42 @@ struct AddTracksParams {
     /// The other net of a differential pair with its own segments.
     #[serde(default)]
     pair: Option<PairTracks>,
+    /// Round the corners of the segments with arcs of this radius (where
+    /// the rules leave room).
+    #[serde(default)]
+    arc_radius: Option<ew_model::units::Nm>,
+}
+
+/// Which tracks `pcb.roundCorners` works on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum CornerScope {
+    /// The tracks named.
+    #[default]
+    Selection,
+    /// Every track of the nets of the tracks named.
+    Nets,
+    /// Every track of the board.
+    Board,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RoundCornersParams {
+    doc: Id,
+    #[serde(default)]
+    ids: Vec<Id>,
+    #[serde(default)]
+    scope: CornerScope,
+    /// Radius of the arcs (not needed with `sharpen`).
+    #[serde(default)]
+    radius: Option<ew_model::units::Nm>,
+    /// Turn arcs back into corners.
+    #[serde(default)]
+    sharpen: bool,
+    /// Change the board (otherwise only the preview).
+    #[serde(default)]
+    apply: bool,
 }
 
 #[derive(Deserialize)]
@@ -1781,6 +1829,86 @@ pub fn call(
                 reply,
             })
         }
+        "pcb.roundCorners" => {
+            let params: RoundCornersParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            let named: std::collections::HashSet<Id> = params.ids.iter().copied().collect();
+            let ids: std::collections::HashSet<Id> = match params.scope {
+                CornerScope::Selection => named,
+                CornerScope::Nets => {
+                    let nets: std::collections::HashSet<Option<Id>> = pcb
+                        .tracks
+                        .iter()
+                        .filter(|t| named.contains(&t.id) && t.net.is_some())
+                        .map(|t| t.net)
+                        .collect();
+                    pcb.tracks
+                        .iter()
+                        .filter(|t| nets.contains(&t.net))
+                        .map(|t| t.id)
+                        .collect()
+                }
+                CornerScope::Board => pcb.tracks.iter().map(|t| t.id).collect(),
+            };
+            let change = if params.sharpen {
+                ew_pcb::arcs::sharpen_tracks(pcb, &ids)
+            } else {
+                let radius = params
+                    .radius
+                    .filter(|r| *r > 0)
+                    .ok_or_else(|| EngineError::invalid_params("the radius must be positive"))?;
+                #[allow(clippy::cast_precision_loss, reason = "board lengths fit f64")]
+                let radius = radius as f64;
+                ew_pcb::arcs::round_tracks(pcb, rules(project).map(|(_, r)| r), &ids, radius)
+            };
+            let mut reply = to_value(&change)?;
+            if let Some(map) = reply.as_object_mut() {
+                map.insert("removed".into(), json!(change.removed.len()));
+                map.insert("added".into(), json!(change.added.len()));
+            }
+            if !params.apply {
+                let tracks: Vec<Value> = change
+                    .added
+                    .iter()
+                    .map(|t| {
+                        json!({"layer": t.layer, "width": t.width, "start": t.start, "end": t.end, "mid": t.mid})
+                    })
+                    .collect();
+                if let Some(map) = reply.as_object_mut() {
+                    map.insert("tracks".into(), json!(tracks));
+                    map.insert("hidden".into(), json!(change.removed));
+                }
+                return Ok(Outcome::Read(reply));
+            }
+            if change.removed.is_empty() {
+                return Ok(Outcome::Read(reply));
+            }
+            let select: Vec<Id> = change.added.iter().map(|t| t.id).collect();
+            let mut requests: Vec<Request> = change
+                .removed
+                .iter()
+                .map(|&id| Request::Delete {
+                    doc: params.doc,
+                    id,
+                })
+                .collect();
+            requests.extend(change.added.into_iter().map(|track| Request::Insert {
+                doc: params.doc,
+                object: Object::Track(track),
+            }));
+            if let Some(map) = reply.as_object_mut() {
+                map.insert("select".into(), json!(select));
+            }
+            Ok(Outcome::Commit {
+                label: if params.sharpen {
+                    labels::SHARPEN_CORNERS
+                } else {
+                    labels::ROUND_CORNERS
+                },
+                requests,
+                reply,
+            })
+        }
         "pcb.teardrops" => {
             let params: TeardropParams = parse(params)?;
             let pcb = board(project, params.doc)?;
@@ -1907,6 +2035,20 @@ pub fn call(
                 (router.route(&request), None)
             };
             let mut value = to_value(&route)?;
+            if let Some(radius) = params.arc_radius.filter(|r| *r > 0.0) {
+                let mut points: Vec<V> = params.lead.iter().map(|&[x, y]| V::new(x, y)).collect();
+                points.extend(route.points.iter().map(|&[x, y]| V::new(x, y)));
+                let pushed = shoved.as_ref().and_then(Option::as_ref);
+                let (removed, added) = pushed.map_or((&[][..], &[][..]), |s| {
+                    (s.removed.as_slice(), s.added.as_slice())
+                });
+                let skip = |item: ew_pcb::items::ItemRef| matches!(item, ew_pcb::items::ItemRef::Track { id } if removed.contains(&id));
+                let rounded = router.round_route(&request, &points, radius, &skip, added);
+                let drawn: Vec<[f64; 2]> = rounded.points().into_iter().map(V::pair).collect();
+                if let Some(map) = value.as_object_mut() {
+                    map.insert("drawn".into(), json!(drawn));
+                }
+            }
             if let (Some(shoved), Some(map)) = (shoved, value.as_object_mut()) {
                 map.insert(
                     "shove".into(),
@@ -1992,7 +2134,7 @@ pub fn call(
                 .pair
                 .iter()
                 .flat_map(|pair| pair.segments.iter().map(|s| (Some(pair.net), s)));
-            for (net, segment) in own.chain(partner) {
+            for (_, segment) in own.clone().chain(partner.clone()) {
                 if !pcb
                     .stackup
                     .has_layer(ew_model::layer::Layer::Copper(segment.layer))
@@ -2002,41 +2144,82 @@ pub fn call(
                         segment.layer
                     )));
                 }
-                for pair in segment.points.windows(2) {
-                    if pair[0] == pair[1] {
-                        continue;
-                    }
-                    let track = ew_model::pcb::Track {
+            }
+            let radius = params.arc_radius.filter(|r| *r > 0);
+            let router = (params.mode == RouteMode::Shove || radius.is_some())
+                .then(|| ew_pcb::route::Router::new(pcb, rules(project).map(|(_, r)| r)));
+            let shoved = match (&router, params.mode) {
+                (Some(router), RouteMode::Shove) => {
+                    #[allow(clippy::cast_precision_loss, reason = "track widths fit f64")]
+                    let width = params.width as f64;
+                    Some(
+                        router
+                            .shove(
+                                &heads(pcb, params.net, width, &params.segments, &params.vias),
+                                params.corners,
+                            )
+                            .ok_or_else(|| {
+                                EngineError::invalid_params(
+                                    "the tracks of other nets cannot make room for this route",
+                                )
+                            })?,
+                    )
+                }
+                _ => None,
+            };
+            let mut tracks: Vec<ew_model::pcb::Track> = Vec::new();
+            if let (Some(radius), Some(router)) = (radius, &router) {
+                // Own segments that run into each other on one layer are
+                // rounded as one path, so the corners between them get arcs
+                // too; the partner of a pair keeps its corners.
+                let (removed, added) = shoved.as_ref().map_or((&[][..], &[][..]), |s| {
+                    (s.removed.as_slice(), s.added.as_slice())
+                });
+                let skip = |item: ew_pcb::items::ItemRef| matches!(item, ew_pcb::items::ItemRef::Track { id } if removed.contains(&id));
+                for chain in route_chains(&params.segments, &params.vias, params.width) {
+                    #[allow(clippy::cast_precision_loss, reason = "board lengths fit f64")]
+                    let request = ew_pcb::route::Request {
+                        layer: chain.layer,
+                        net: params.net,
+                        partner: None,
+                        width: chain.width as f64,
+                        start: chain.points[0],
+                        target: chain.points[chain.points.len() - 1],
+                        diagonal_first: false,
+                        corners: params.corners,
+                        previous: None,
+                    };
+                    #[allow(clippy::cast_precision_loss, reason = "board lengths fit f64")]
+                    let rounded =
+                        router.round_route(&request, &chain.points, radius as f64, &skip, added);
+                    let template = ew_model::pcb::Track {
                         id: Id::random(),
-                        layer: segment.layer,
-                        net,
-                        width: segment.width.unwrap_or(params.width),
-                        start: pair[0],
-                        end: pair[1],
+                        layer: chain.layer,
+                        net: params.net,
+                        width: chain.width,
+                        start: ew_model::units::Point::ORIGIN,
+                        end: ew_model::units::Point::ORIGIN,
                         mid: None,
                         locked: false,
                     };
-                    select.push(track.id);
-                    requests.push(Request::Insert {
-                        doc: params.doc,
-                        object: Object::Track(track),
-                    });
+                    tracks.extend(ew_pcb::arcs::tracks_of(&rounded.pieces, &template));
+                }
+                for (net, segment) in partner {
+                    tracks.extend(straight_tracks(net, segment, params.width));
+                }
+            } else {
+                for (net, segment) in own.chain(partner) {
+                    tracks.extend(straight_tracks(net, segment, params.width));
                 }
             }
-            if params.mode == RouteMode::Shove {
-                #[allow(clippy::cast_precision_loss, reason = "track widths fit f64")]
-                let width = params.width as f64;
-                let router = ew_pcb::route::Router::new(pcb, rules(project).map(|(_, r)| r));
-                let shoved = router
-                    .shove(
-                        &heads(pcb, params.net, width, &params.segments, &params.vias),
-                        params.corners,
-                    )
-                    .ok_or_else(|| {
-                        EngineError::invalid_params(
-                            "the tracks of other nets cannot make room for this route",
-                        )
-                    })?;
+            for track in tracks {
+                select.push(track.id);
+                requests.push(Request::Insert {
+                    doc: params.doc,
+                    object: Object::Track(track),
+                });
+            }
+            if let Some(shoved) = shoved {
                 for id in shoved.removed {
                     requests.push(Request::Delete {
                         doc: params.doc,
@@ -2825,6 +3008,65 @@ fn pair_table(pcb: &Pcb) -> Value {
         })
         .collect();
     json!({ "pairs": pairs })
+}
+
+/// The straight tracks of a segment of a new route.
+fn straight_tracks(
+    net: Option<Id>,
+    segment: &Segment,
+    width: ew_model::units::Nm,
+) -> impl Iterator<Item = ew_model::pcb::Track> + '_ {
+    segment
+        .points
+        .windows(2)
+        .filter(|pair| pair[0] != pair[1])
+        .map(move |pair| ew_model::pcb::Track {
+            id: Id::random(),
+            layer: segment.layer,
+            net,
+            width: segment.width.unwrap_or(width),
+            start: pair[0],
+            end: pair[1],
+            mid: None,
+            locked: false,
+        })
+}
+
+/// Segments of a new route joined where they run into each other: on the
+/// same layer, with the same width and without a via at the joint.
+struct RouteChain {
+    layer: ew_model::layer::CopperLayer,
+    width: ew_model::units::Nm,
+    points: Vec<V>,
+}
+
+fn route_chains(
+    segments: &[Segment],
+    vias: &[NewVia],
+    width: ew_model::units::Nm,
+) -> Vec<RouteChain> {
+    let mut out: Vec<RouteChain> = Vec::new();
+    let mut last_end: Option<ew_model::units::Point> = None;
+    for segment in segments.iter().filter(|s| s.points.len() >= 2) {
+        let own_width = segment.width.unwrap_or(width);
+        let first = segment.points[0];
+        let joins = last_end == Some(first)
+            && !vias.iter().any(|v| v.at == first)
+            && out
+                .last()
+                .is_some_and(|c| c.layer == segment.layer && c.width == own_width);
+        let points = segment.points.iter().map(|p| V::of(*p));
+        match out.last_mut() {
+            Some(chain) if joins => chain.points.extend(points.skip(1)),
+            _ => out.push(RouteChain {
+                layer: segment.layer,
+                width: own_width,
+                points: points.collect(),
+            }),
+        }
+        last_end = segment.points.last().copied();
+    }
+    out
 }
 
 /// The copper of a route that pushes in push-and-shove mode: its segments

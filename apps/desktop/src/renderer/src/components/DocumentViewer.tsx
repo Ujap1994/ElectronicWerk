@@ -15,7 +15,7 @@ import { BoardActions, BoardToolPalette } from '../board/BoardToolbar';
 import { DrcPanel } from '../board/DrcPanel';
 import { NetInspector } from '../board/NetInspector';
 import type { BoardEditor } from '../board/editor';
-import { netInspector, routingCorners } from '../board/stores';
+import { netInspector, routingArcs, routingCorners } from '../board/stores';
 import { netColorsShown } from '../viewer/net-colors';
 import { useBoardEditor, useSchematicCrossProbe } from '../board/useBoardEditor';
 import { useProject } from '../project/ProjectProvider';
@@ -139,10 +139,11 @@ function BoardStatus({ editor }: { readonly editor: BoardEditor }): ReactNode {
       {route !== null && (
         <span className="viewer__hint" data-testid="route-status">
           {route.pair === null
-            ? t('board.routeStatus', {
+            ? t(routingArcs.get().on ? 'board.routeStatusArcs' : 'board.routeStatus', {
                 net: route.netName === '' ? t('board.noNet') : route.netName,
                 width: (route.width / 1e6).toFixed(3),
                 corners: routingCorners.get(),
+                radius: (routingArcs.get().radius / 1e6).toFixed(2),
               })
             : t('board.pairStatus', {
                 net: route.netName,
@@ -631,6 +632,7 @@ export function DocumentViewer({
               editor={boardEditor}
               commands={boardUi.commands}
               hasSelection={snapshot.selection.length > 0}
+              units={units}
             />
           )}
           {board && (

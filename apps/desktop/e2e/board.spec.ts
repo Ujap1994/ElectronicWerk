@@ -1025,6 +1025,85 @@ test('pushes a track of another net aside in push-and-shove mode', async () => {
   expect(bent.length).toBeGreaterThan(0);
 });
 
+test('routes with arc corners and rounds the corners of routed tracks', async () => {
+  launched = await launchApp();
+  const { page, projectsDir } = launched;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await importAs(launched, 'Arcs');
+  const project = join(projectsDir, 'Arcs');
+  await openBoard(page, 'Arcs');
+  const canvas = viewerCanvas(page);
+  interface Track {
+    id: string;
+    start: Point;
+    end: Point;
+    mid?: Point;
+  }
+  const arcs = (): Track[] =>
+    ((readBoard(project).tracks ?? []) as Track[]).filter((t) => t.mid !== undefined);
+  // The fixture has one arc track of its own.
+  const before = arcs().length;
+
+  // Arc corners with a 2 mm radius.
+  await page.getByTestId('board-arcs').click();
+  await expect(page.getByTestId('board-arcs')).toHaveAttribute('aria-pressed', 'true');
+  const radius = page.getByTestId('board-arc-radius');
+  await radius.fill('2');
+  await radius.press('Enter');
+
+  // A route with one 45° corner in the free part of the board (points on
+  // the 1.25 mm grid): the preview follows the arc.
+  await canvas.focus();
+  await page.keyboard.press('x');
+  const from: Point = [112.5 * MM, 82.5 * MM];
+  const to: Point = [120 * MM, 87.5 * MM];
+  const [fx, fy] = await toScreen(canvas, from);
+  await page.mouse.move(fx, fy);
+  await page.mouse.click(fx, fy);
+  await expect(page.getByTestId('route-status')).toContainText('arcs');
+  const [tx, ty] = await toScreen(canvas, to);
+  await page.mouse.move(tx, ty, { steps: 6 });
+  await previewReaches(page, tx, ty);
+  const preview = page.getByTestId('route-preview');
+  await expect(preview).toHaveAttribute('data-arcs', 'true');
+  const shown = ((await preview.getAttribute('points')) ?? '').trim().split(/\s+/u);
+  expect(shown.length).toBeGreaterThan(3);
+  await page.mouse.click(tx, ty);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Route/u);
+  await save(page);
+  expect(arcs()).toHaveLength(before + 1);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  // Round the corners of every track of the board, then turn them back.
+  await page.getByTestId('board-round-corners').click();
+  const dialog = page.getByTestId('round-corners-dialog');
+  await expect(dialog).toBeVisible();
+  // The new route is still selected: the dialog starts with it.
+  const scope = page.getByTestId('round-corners-scope');
+  await expect(scope).toHaveValue('selection');
+  await scope.selectOption('board');
+  await page.getByTestId('round-corners-radius').fill('1');
+  await page.getByTestId('round-corners-radius').press('Enter');
+  await expect(page.getByTestId('round-corners-summary')).toContainText('corners get the radius');
+  await page.getByTestId('round-corners-apply').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Round corners/u);
+  await save(page);
+  const rounded = arcs().length;
+  expect(rounded).toBeGreaterThan(before + 2);
+
+  // The rounded tracks are selected now; the whole board has the other
+  // arcs too.
+  await page.getByTestId('board-round-corners').click();
+  await scope.selectOption('board');
+  await page.getByTestId('round-corners-sharpen').click();
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Arcs to corners/u);
+  await save(page);
+  expect(arcs()).toHaveLength(0);
+});
+
 test('routes tracks, draws zones, updates from the schematic and imports DXF', async () => {
   launched = await launchApp();
   const { app, page, projectsDir } = launched;

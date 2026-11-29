@@ -139,6 +139,43 @@ export function setRoutingVia(via: ViaChoice): void {
   }
 }
 
+/** Arc corners of new routes: on or off and their radius (nm). */
+export interface RoutingArcs {
+  readonly on: boolean;
+  readonly radius: number;
+}
+
+const ARCS_KEY = 'ew.routing.arcs';
+const DEFAULT_ARCS: RoutingArcs = { on: false, radius: 1_000_000 };
+
+function storedArcs(): RoutingArcs {
+  try {
+    const raw = window.localStorage.getItem(ARCS_KEY);
+    if (raw === null) {
+      return DEFAULT_ARCS;
+    }
+    const value = JSON.parse(raw) as Partial<RoutingArcs>;
+    const radius = typeof value.radius === 'number' && value.radius > 0 ? value.radius : 1_000_000;
+    return { on: value.on === true, radius };
+  } catch {
+    return DEFAULT_ARCS;
+  }
+}
+
+/** Whether new routes round their corners with arcs, and the radius. */
+export const routingArcs = new Store<RoutingArcs>(
+  typeof window === 'undefined' ? DEFAULT_ARCS : storedArcs(),
+);
+
+export function setRoutingArcs(arcs: RoutingArcs): void {
+  routingArcs.set(arcs);
+  try {
+    window.localStorage.setItem(ARCS_KEY, JSON.stringify(arcs));
+  } catch {
+    // Storage may be unavailable; the setting then lasts for the session.
+  }
+}
+
 export function setRoutingCorners(corners: Corners): void {
   routingCorners.set(corners);
   try {
@@ -181,6 +218,7 @@ export interface BoardCommands {
   readonly picture: () => void;
   readonly qrCode: () => void;
   readonly roomsFromSheets: () => void;
+  readonly roundCorners: () => void;
 }
 
 export const activeBoard = new Store<BoardCommands | null>(null);

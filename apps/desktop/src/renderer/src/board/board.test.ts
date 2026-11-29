@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { dedupe, otherLayer, silkOf, viaBetween, viaTypeOf } from './editor';
+import {
+  dedupe,
+  leadChain,
+  otherLayer,
+  silkOf,
+  viaBetween,
+  viaTypeOf,
+  type RouteState,
+} from './editor';
 import { standardStackup } from './stackup';
 
 describe('layout editor helpers', () => {
@@ -43,6 +51,72 @@ describe('layout editor helpers', () => {
     expect(viaTypeOf('cu.in2', 'cu.bottom', false)).toBe('blind');
     expect(viaTypeOf('cu.in1', 'cu.in2', false)).toBe('buried');
     expect(viaTypeOf('cu.top', 'cu.in1', true)).toBe('micro');
+  });
+
+  it('finds the fixed segments an arc route rounds together with the live path', () => {
+    const base: RouteState = {
+      net: 'n',
+      netName: 'N',
+      width: 250_000,
+      viaDiameter: 600_000,
+      viaDrill: 300_000,
+      microViaDiameter: 300_000,
+      microViaDrill: 100_000,
+      viaTypes: ['through'],
+      layerWidths: {},
+      startDirection: null,
+      layer: 'cu.top',
+      start: [20, 10],
+      fixed: [
+        {
+          layer: 'cu.bottom',
+          points: [
+            [-5, 0],
+            [0, 0],
+          ],
+          width: 250_000,
+        },
+        {
+          layer: 'cu.top',
+          points: [
+            [0, 0],
+            [10, 0],
+          ],
+          width: 250_000,
+        },
+        {
+          layer: 'cu.top',
+          points: [
+            [10, 0],
+            [15, 5],
+            [20, 10],
+          ],
+          width: 250_000,
+        },
+      ],
+      vias: [{ at: [0, 0], from: 'cu.top', to: 'cu.bottom', micro: false, diameter: 1, drill: 1 }],
+      preview: [[20, 10]],
+      reached: true,
+      viaFits: true,
+      pair: null,
+      drawn: null,
+      drawnLead: 0,
+      frozen: [],
+    };
+    // The two top segments; the via at (0, 0) ends the chain.
+    expect(leadChain(base)).toEqual({
+      count: 2,
+      points: [
+        [0, 0],
+        [10, 0],
+        [15, 5],
+        [20, 10],
+      ],
+    });
+    // On another layer nothing runs into the start.
+    expect(leadChain({ ...base, layer: 'cu.bottom' })).toEqual({ count: 0, points: [] });
+    // Another width (an impedance profile) starts a new chain.
+    expect(leadChain({ ...base, width: 200_000 }).count).toBe(0);
   });
 
   it('drops repeated points', () => {

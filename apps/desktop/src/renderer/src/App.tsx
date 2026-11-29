@@ -266,6 +266,11 @@ export function App(): ReactNode {
             { id: 'autorouter', label: 'commands.autorouter', run: boardCommands.autorouter },
             { id: 'lengths', label: 'commands.lengths', run: boardCommands.lengths },
             { id: 'teardrops', label: 'commands.teardrops', run: boardCommands.teardrops },
+            {
+              id: 'round-corners',
+              label: 'commands.roundCorners',
+              run: boardCommands.roundCorners,
+            },
             { id: 'stitch', label: 'commands.stitch', run: boardCommands.stitch },
             { id: 'channels', label: 'commands.channels', run: boardCommands.channels },
             { id: 'picture', label: 'commands.picture', run: boardCommands.picture },

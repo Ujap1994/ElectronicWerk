@@ -10,7 +10,7 @@
 import type { MessageKey } from '@shared/i18n';
 
 import type { Interaction, ViewerController } from '../viewer/controller';
-import { routingCorners, routingMode, routingVia } from './stores';
+import { routingArcs, routingCorners, routingMode, routingVia } from './stores';
 import { commandFor } from '../shortcuts';
 import { offsetOf, type DimensionKind } from './dimension';
 
@@ -119,6 +119,26 @@ export interface RouteState {
   readonly viaFits: boolean;
   /** A differential pair: the other net, routed together. */
   readonly pair: PairState | null;
+  /**
+   * With arc corners: the live path with its corners rounded, including
+   * the last `drawnLead` fixed segments that run into it on this layer.
+   */
+  readonly drawn: readonly Point[] | null;
+  readonly drawnLead: number;
+  /**
+   * Rounded paths of fixed segments on layers the route has left: they
+   * replace the fixed segments `from` (included) to `to` (excluded).
+   */
+  readonly frozen: readonly FrozenPath[];
+}
+
+/** The rounded path of fixed segments on a layer the route has left. */
+export interface FrozenPath {
+  readonly from: number;
+  readonly to: number;
+  readonly layer: string;
+  readonly width: number;
+  readonly points: readonly Point[];
 }
 
 export interface BoardSnapshot {
@@ -207,6 +227,36 @@ interface RouteReply {
   readonly viaFits?: boolean;
   /** In push-and-shove mode: the tracks pushed aside, or `null` if they cannot make room. */
   readonly shove?: EditPreview | null;
+  /** With `arcRadius`: the path with its corners rounded. */
+  readonly drawn?: readonly Point[];
+}
+
+/**
+ * The fixed segments that run into the start of the live path on its
+ * layer (same width, no via between them): their corners are rounded
+ * together with the live path.
+ */
+export function leadChain(route: RouteState): { count: number; points: Point[] } {
+  const same = (a: Point | undefined, b: Point): boolean => a?.[0] === b[0] && a[1] === b[1];
+  const viaAt = (p: Point): boolean => route.vias.some((via) => same(via.at, p));
+  let count = 0;
+  let points: Point[] = [];
+  let joint: Point = route.start;
+  for (let i = route.fixed.length - 1; i >= 0; i -= 1) {
+    const segment = route.fixed[i];
+    if (
+      segment?.layer !== route.layer ||
+      segment.width !== route.width ||
+      !same(segment.points.at(-1), joint) ||
+      viaAt(joint)
+    ) {
+      break;
+    }
+    points = [...segment.points.slice(0, -1), ...points];
+    joint = segment.points[0] ?? joint;
+    count += 1;
+  }
+  return { count, points: count === 0 ? [] : [...points, route.start] };
 }
 
 /** How a route deals with the tracks of other nets. */
@@ -740,6 +790,9 @@ export class BoardEditor implements Interaction {
                     landed: false,
                   }
                 : null,
+            drawn: null,
+            drawnLead: 0,
+            frozen: [],
           },
         });
         if (start.netName !== '') {
@@ -807,6 +860,8 @@ export class BoardEditor implements Interaction {
     }
     const asked = route;
     const shove = routingMode.get() === 'shove';
+    const arcs = routingArcs.get();
+    const lead = arcs.on ? leadChain(route) : { count: 0, points: [] };
     this.host
       .call<RouteReply>('pcb.route', {
         doc: this.host.doc,
@@ -830,6 +885,7 @@ export class BoardEditor implements Interaction {
               vias: this.routeVias(route),
             }
           : {}),
+        ...(arcs.on ? { arcRadius: arcs.radius, lead: lead.points.slice(0, -1) } : {}),
       })
       .then((reply) => {
         const current = this.state.route;
@@ -844,6 +900,8 @@ export class BoardEditor implements Interaction {
               preview: dedupe(reply.points.map(rounded)),
               reached: reply.reached,
               viaFits: reply.viaFits ?? true,
+              drawn: reply.drawn === undefined ? null : reply.drawn.map(rounded),
+              drawnLead: reply.drawn === undefined ? 0 : lead.count,
             },
           });
         }
@@ -949,6 +1007,8 @@ export class BoardEditor implements Interaction {
       fixed: [...route.fixed, { layer: route.layer, points, width: route.width }],
       start: end,
       preview: [end],
+      // The rounded path stays until the next preview arrives.
+      drawnLead: route.drawn === null ? 0 : route.drawnLead + 1,
     };
     this.update({ route: fixed });
     return fixed;
@@ -980,6 +1040,20 @@ export class BoardEditor implements Interaction {
     const diameter = via.micro ? route.microViaDiameter : route.viaDiameter;
     const drill = via.micro ? route.microViaDrill : route.viaDrill;
     const place = (): void => {
+      // The rounded path on the layer the route leaves stays as it is.
+      const frozen: FrozenPath[] =
+        route.drawn !== null && route.drawnLead > 0
+          ? [
+              ...route.frozen,
+              {
+                from: route.fixed.length - route.drawnLead,
+                to: route.fixed.length,
+                layer: route.layer,
+                width: route.width,
+                points: route.drawn,
+              },
+            ]
+          : [...route.frozen];
       this.update({
         layer,
         hint: HINTS.route,
@@ -988,6 +1062,9 @@ export class BoardEditor implements Interaction {
           layer,
           width: route.layerWidths[layer] ?? route.width,
           vias: [...route.vias, { at: route.start, ...via, diameter, drill }],
+          drawn: null,
+          drawnLead: 0,
+          frozen,
         },
       });
     };
@@ -1069,6 +1146,7 @@ export class BoardEditor implements Interaction {
       return;
     }
     const shove = routingMode.get() === 'shove';
+    const arcs = routingArcs.get();
     void this.edit('pcb.addTracks', {
       net: route.net,
       width: Math.round(route.width),
@@ -1079,6 +1157,7 @@ export class BoardEditor implements Interaction {
       })),
       vias: this.routeVias(route),
       ...(shove ? { mode: 'shove', corners: routingCorners.get() } : {}),
+      ...(arcs.on ? { arcRadius: Math.round(arcs.radius) } : {}),
     }).then((result) => {
       // The board reloads and shows the pushed tracks; without a change
       // the originals come back.
@@ -1128,16 +1207,26 @@ export class BoardEditor implements Interaction {
     }
     const start = last.points[0] ?? route.start;
     const vias = route.vias.filter((v) => v.at[0] !== route.start[0] || v.at[1] !== route.start[1]);
+    const fixed = route.fixed.slice(0, -1);
     this.update({
       layer: last.layer,
       route: {
         ...route,
-        fixed: route.fixed.slice(0, -1),
+        fixed,
         start,
         layer: last.layer,
         width: last.width,
         preview: [start],
         vias,
+        // The next preview rounds the chain again.
+        drawn: null,
+        drawnLead: 0,
+        // A chain that ends where the route goes on, on the same layer,
+        // is live again.
+        frozen: route.frozen.filter(
+          (path) =>
+            path.to < fixed.length || (path.to === fixed.length && path.layer !== last.layer),
+        ),
       },
     });
   }

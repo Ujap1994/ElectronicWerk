@@ -143,7 +143,15 @@ export function BoardOverlay({
   // The route being drawn.
   const route = state.route;
   if (route !== null) {
+    // With arc corners the rounded paths replace the fixed segments they
+    // cover: the frozen ones on layers left behind and the live chain.
+    const live = route.drawn === null ? route.fixed.length : route.fixed.length - route.drawnLead;
+    const covered = (index: number): boolean =>
+      index >= live || route.frozen.some((path) => index >= path.from && index < path.to);
     route.fixed.forEach((segment, index) => {
+      if (covered(index)) {
+        return;
+      }
       elements.push(
         <polyline
           key={`fixed-${index.toString()}`}
@@ -153,14 +161,27 @@ export function BoardOverlay({
         />,
       );
     });
-    if (route.preview.length >= 2) {
+    route.frozen.forEach((path, index) => {
+      elements.push(
+        <polyline
+          key={`frozen-${index.toString()}`}
+          className={`board-preview ${layerClass(path.layer)}`}
+          strokeWidth={Math.max(1, path.width * scale)}
+          points={line(path.points)}
+          data-testid="route-arcs-frozen"
+        />,
+      );
+    });
+    const shown = route.drawn ?? route.preview;
+    if (shown.length >= 2) {
       elements.push(
         <polyline
           key="live"
           className={`board-preview board-preview--live ${layerClass(route.layer)}`}
           data-reached={route.reached}
+          data-arcs={route.drawn !== null}
           strokeWidth={Math.max(1, route.width * scale)}
-          points={line(route.preview)}
+          points={line(shown)}
           data-testid="route-preview"
         />,
       );

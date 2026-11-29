@@ -24,6 +24,7 @@ import { GerberReferenceDialog } from './GerberReferenceDialog';
 import { LengthsDialog } from './LengthsDialog';
 import { ChannelsDialog } from './ChannelsDialog';
 import { PictureDialog, type PictureTab } from './PictureDialog';
+import { RoundCornersDialog } from './RoundCornersDialog';
 import { StitchDialog } from './StitchDialog';
 import { TeardropDialog } from './TeardropDialog';
 import { runDrc, useDrcUpdates } from './DrcPanel';
@@ -50,6 +51,7 @@ type Dialog =
   | { kind: 'gerberReference' }
   | { kind: 'lengths'; track: string | null }
   | { kind: 'teardrops' }
+  | { kind: 'roundCorners'; tracks: string[] }
   | { kind: 'channels' }
   | { kind: 'stitch'; zone: string | null; tracks: string[] }
   | { kind: 'picture'; tab: PictureTab; center: [number, number] }
@@ -247,6 +249,9 @@ export function useBoardEditor({
       teardrops: () => {
         setDialog({ kind: 'teardrops' });
       },
+      roundCorners: () => {
+        setDialog({ kind: 'roundCorners', tracks: selectedOfType(controller, 'track') });
+      },
       picture: () => {
         setDialog({ kind: 'picture', tab: 'image', center: controller.viewCenter() });
       },
@@ -353,6 +358,18 @@ export function useBoardEditor({
       />
     ) : dialog.kind === 'teardrops' ? (
       <TeardropDialog doc={doc} units={units} onClose={close} />
+    ) : dialog.kind === 'roundCorners' ? (
+      <RoundCornersDialog
+        doc={doc}
+        units={units}
+        tracks={dialog.tracks}
+        onApplied={(select) => {
+          if (select.length > 0) {
+            controller.selectAfterReload([...select]);
+          }
+        }}
+        onClose={close}
+      />
     ) : dialog.kind === 'lengths' ? (
       <LengthsDialog doc={doc} units={units} trackId={dialog.track} onClose={close} />
     ) : (

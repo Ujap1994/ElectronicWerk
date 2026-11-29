@@ -5,6 +5,7 @@ export const boardEn = {
   cancel: 'Cancel',
   noNet: 'no net',
   routeStatus: 'Routing {net} · {width} mm · {corners}° bends',
+  routeStatusArcs: 'Routing {net} · {width} mm · {corners}° bends rounded with {radius} mm arcs',
   pairStatus: 'Routing the pair {net} / {partner} · {width} mm, gap {gap} mm · {corners}° bends',
   layers: {
     top: 'Top copper',
@@ -70,6 +71,13 @@ export const boardEn = {
     corners: 'Allow 90° corners',
     cornersTip:
       'Allow right-angled bends when routing. Off (the default): tracks only bend by 45°, which is better for signal quality and EMC.',
+    arcs: 'Arc corners',
+    arcsTip:
+      'Round the corners of new routes with arcs that touch both segments. The radius shrinks where the segments are short or other copper is close.',
+    arcRadius: 'Radius',
+    arcRadiusTip: 'Radius of the arcs at the corners of new routes',
+    roundCorners: 'Round corners',
+    roundCornersTip: 'Round the corners of routed tracks with arcs, or turn arcs back into corners',
     routeMode: 'Router',
     routeModeTip:
       'Walk around: new tracks go around the copper of other nets. Push and shove: new tracks push the tracks of other nets aside (pads, vias and locked tracks stay).',
@@ -682,6 +690,23 @@ export const boardEn = {
     added: '{count} vias added',
     removed: '{count} vias removed',
     none: 'No via fits there',
+  },
+  roundCorners: {
+    title: 'Round corners',
+    hint: 'Replaces the corners of routed tracks by arcs that touch both segments. Tracks of the same net, layer and width that meet are rounded as one path; a pad, via or third track at a corner keeps it. An arc that would come too close to other copper gets a smaller radius, or the corner stays. Locked tracks stay as they are.',
+    scope: 'Tracks',
+    scopes: {
+      selection: 'The {count} selected tracks',
+      nets: 'Every track of the selected nets',
+      board: 'Every track of the board',
+    },
+    radius: 'Radius',
+    summary:
+      '{rounded} corners get the radius, {reduced} a smaller one, {kept} have no room for an arc',
+    apply: 'Round corners',
+    sharpen: 'Turn arcs into corners',
+    done: '{count} corners rounded',
+    sharpened: '{count} arcs turned into corners',
   },
   teardrops: {
     title: 'Teardrops',

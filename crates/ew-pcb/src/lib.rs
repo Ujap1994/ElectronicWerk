@@ -9,7 +9,8 @@
 //! - [`drc`]: the design rules check.
 //! - [`edit`]: moving, turning, flipping, aligning and dragging.
 //! - [`fill`]: the zone filler.
-//! - [`route`]: interactive routing around obstacles.
+//! - [`route`]: interactive routing around obstacles; [`arcs`]: rounded
+//!   corners.
 //! - [`presets`]: board presets; [`dxf`]: DXF import.
 //! - [`specctra`]: Specctra DSN export and SES import for autorouters.
 //! - [`sync`]: schematic ↔ board updates and cross-probing.
@@ -21,6 +22,7 @@
     reason = "board coordinates are limited to ±10 m, well inside f64 precision"
 )]
 
+pub mod arcs;
 pub mod bitmap;
 pub mod channels;
 pub mod connectivity;

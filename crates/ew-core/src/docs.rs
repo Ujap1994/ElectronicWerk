@@ -536,7 +536,7 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "pcb.addTracks",
-        "`{\"doc\", \"net\", \"width\", \"segments\": [{\"layer\", \"points\", \"width\"?}], \"vias\": [{\"at\", \"diameter\", \"drill\", \"from\"?, \"to\"?, \"micro\"?}], \"pair\"?: {\"net\", \"segments\"}}` (`route`): puts routed tracks and vias into the board as one step. Vias go through the board unless `from`/`to` name their first and last layer; `mode: \"shove\"` pushes the tracks of other nets aside in the same step; `pair` adds the tracks of the other net of a differential pair in the same step.",
+        "`{\"doc\", \"net\", \"width\", \"segments\": [{\"layer\", \"points\", \"width\"?}], \"vias\": [{\"at\", \"diameter\", \"drill\", \"from\"?, \"to\"?, \"micro\"?}], \"pair\"?: {\"net\", \"segments\"}}` (`route`): puts routed tracks and vias into the board as one step. Vias go through the board unless `from`/`to` name their first and last layer; `mode: \"shove\"` pushes the tracks of other nets aside in the same step; `pair` adds the tracks of the other net of a differential pair in the same step; `arcRadius` rounds the corners of the route (segments that run into each other on one layer count as one path) with arcs of that radius where the rules leave room.",
     ),
     (
         "pcb.applyPreset",
@@ -671,8 +671,12 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\"}` → `{\"airwires\": [...], \"unrouted\": 3}`: the unrouted connections without running the checks.",
     ),
     (
+        "pcb.roundCorners",
+        "`{\"doc\", \"ids\", \"scope\"?: \"selection\" | \"nets\" | \"board\", \"radius\"?, \"sharpen\"?, \"apply\"?}` (`round-corners` / `sharpen-corners`) → `{\"rounded\", \"reduced\", \"kept\", \"sharpened\", \"removed\", \"added\"}`: rounds the corners of straight, unlocked tracks with tangent arcs of `radius` (smaller where the segments are short or other copper is close; `kept`: no arc keeps the rules); tracks join into one path where two of the same net, layer and width meet with no other track, via or pad there. `sharpen` turns arcs back into corners. `scope` takes the tracks `ids`, every track of their nets or the whole board. Without `apply` only the preview (`tracks`, `hidden`).",
+    ),
+    (
         "pcb.route",
-        "`{\"doc\", \"layer\", \"net\", \"width\", \"start\", \"target\", \"corners\"?, \"previous\"?, \"via\"?, \"viaLayers\"?, \"mode\"?, \"fixed\"?, \"vias\"?}` → `{\"points\", \"reached\", \"viaFits\"?, \"shove\"?}`: the path from `start` towards `target` around other nets, or with `mode: \"shove\"` the direct path and the tracks it pushes aside; changes nothing.",
+        "`{\"doc\", \"layer\", \"net\", \"width\", \"start\", \"target\", \"corners\"?, \"previous\"?, \"via\"?, \"viaLayers\"?, \"mode\"?, \"fixed\"?, \"vias\"?, \"arcRadius\"?, \"lead\"?}` → `{\"points\", \"reached\", \"viaFits\"?, \"shove\"?, \"drawn\"?}`: the path from `start` towards `target` around other nets, or with `mode: \"shove\"` the direct path and the tracks it pushes aside; with `arcRadius` also the path with its corners rounded (`drawn`, points along the arcs; `lead`: the fixed points on this layer before `start`, whose last corner is rounded too); changes nothing.",
     ),
     (
         "pcb.routePair",

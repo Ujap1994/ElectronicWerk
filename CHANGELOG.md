@@ -6,6 +6,14 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Arc tracks**: _Arc corners_ in the layout toolbar rounds the corners of
+  new routes with arcs that touch both segments (radius next to it; smaller
+  where the segments are short or other copper is close). **Round corners**
+  rounds the corners of routed tracks — the selection, their nets or the
+  whole board — and turns arcs back into corners.
+
 ## [0.22.0] - 2026-11-23
 
 Layout construction: the aids of professional layout tools for building a
