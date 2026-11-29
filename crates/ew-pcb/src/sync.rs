@@ -59,13 +59,38 @@ pub fn part_key(symbol: &PlacedSymbol, instance: &str) -> Id {
     }
 }
 
+/// Designator, component and (for sheets used more than once) the sheet
+/// instance of a part.
+type Group = (String, Id, String);
+
 /// The parts of the schematic, sorted by designator. Power symbols,
 /// symbols left off the board and unannotated symbols are not parts; the
 /// latter are reported as problems.
 #[must_use]
 #[allow(clippy::too_many_lines, reason = "parts, then their pins")]
 pub fn parts(project: &Project, connectivity: &Connectivity) -> (Vec<Part>, Vec<Problem>) {
-    let mut by_key: BTreeMap<(String, Id), Part> = BTreeMap::new();
+    // Parts by designator and component: the units of one part may sit on
+    // different sheets. The copies of a sheet used more than once stay
+    // apart even with one designator (that is reported below).
+    let mut uses: HashMap<Id, usize> = HashMap::new();
+    for inst in &connectivity.instances {
+        *uses.entry(inst.sheet).or_default() += 1;
+    }
+    let group_of = |symbol: &PlacedSymbol, inst: &ew_schematic::connectivity::Instance| -> Group {
+        let copy = if uses.get(&inst.sheet).copied().unwrap_or(0) > 1 {
+            inst.key.clone()
+        } else {
+            String::new()
+        };
+        (
+            symbol.designator_in(&inst.key).to_owned(),
+            symbol.component.unwrap_or(symbol.id),
+            copy,
+        )
+    };
+    let mut by_key: BTreeMap<Group, Part> = BTreeMap::new();
+    // The link of a part comes from its unit with the lowest number.
+    let mut lowest: HashMap<Group, u16> = HashMap::new();
     let mut problems = Vec::new();
     for inst in &connectivity.instances {
         let Some(Document::Schematic(sheet)) = project.document(inst.sheet) else {
@@ -94,24 +119,29 @@ pub fn parts(project: &Project, connectivity: &Connectivity) -> (Vec<Part>, Vec<
                 .clone()
                 .or_else(|| def.and_then(|d| d.footprint.clone()))
                 .unwrap_or_default();
-            let part = by_key
-                .entry((inst.key.clone(), symbol.component.unwrap_or(symbol.id)))
-                .or_insert_with(|| Part {
-                    key,
-                    designator: designator.to_owned(),
-                    value: symbol.value.clone(),
-                    footprint,
-                    symbol: symbol.symbol.clone(),
-                    units: Vec::new(),
-                    instance: inst.key.clone(),
-                    pins: BTreeMap::new(),
-                    dnp: symbol.flags.dnp,
-                });
+            let group = group_of(symbol, inst);
+            let unit = lowest.entry(group.clone()).or_insert(symbol.unit);
+            let lower = *unit > symbol.unit;
+            *unit = (*unit).min(symbol.unit);
+            let part = by_key.entry(group).or_insert_with(|| Part {
+                key,
+                designator: designator.to_owned(),
+                value: symbol.value.clone(),
+                footprint,
+                symbol: symbol.symbol.clone(),
+                units: Vec::new(),
+                instance: inst.key.clone(),
+                pins: BTreeMap::new(),
+                dnp: symbol.flags.dnp,
+            });
+            if lower {
+                part.key = key;
+            }
             part.units.push((inst.sheet, symbol.id));
         }
     }
     // Pins and their nets.
-    let index: HashMap<(usize, Id), (String, Id)> = connectivity
+    let index: HashMap<(usize, Id), Group> = connectivity
         .instances
         .iter()
         .enumerate()
@@ -123,12 +153,7 @@ pub fn parts(project: &Project, connectivity: &Connectivity) -> (Vec<Part>, Vec<
             sheet
                 .into_iter()
                 .flat_map(|s| s.symbols.iter())
-                .map(move |symbol| {
-                    (
-                        (i, symbol.id),
-                        (inst.key.clone(), symbol.component.unwrap_or(symbol.id)),
-                    )
-                })
+                .map(move |symbol| ((i, symbol.id), group_of(symbol, inst)))
         })
         .collect();
     let pins_per_net: Vec<usize> = connectivity
@@ -402,6 +427,8 @@ pub fn diff(project: &Project, connectivity: &Connectivity, pcb: &Pcb) -> Diff {
     // Which old net becomes which new net, for renames.
     let mut flows: HashMap<String, BTreeSet<Option<String>>> = HashMap::new();
     let mut wanted_nets: BTreeSet<String> = BTreeSet::new();
+    // KiCad's nets of unconnected pins stay where they are.
+    let mut kept: HashSet<String> = HashSet::new();
     for (index, part) in parts.iter().enumerate() {
         wanted_nets.extend(part.pins.values().flatten().cloned());
         let Some(&id) = matched.get(&index) else {
@@ -489,10 +516,19 @@ pub fn diff(project: &Project, connectivity: &Connectivity, pcb: &Pcb) -> Diff {
                 continue;
             }
             let target = part.pins.get(&pad.number).cloned().flatten();
-            let current = pad
+            // KiCad gives every unconnected pin a net of its own on the
+            // board (`unconnected-(U1-NC-Pad4)`): that is no net.
+            let mut current = pad
                 .net
                 .and_then(|n| net_names.get(&n))
                 .map(|s| (*s).to_owned());
+            if target.is_none()
+                && current
+                    .as_ref()
+                    .is_some_and(|n| n.starts_with("unconnected-("))
+            {
+                kept.extend(current.take());
+            }
             if let Some(old) = &current {
                 flows.entry(old.clone()).or_default().insert(target.clone());
             }
@@ -571,7 +607,7 @@ pub fn diff(project: &Project, connectivity: &Connectivity, pcb: &Pcb) -> Diff {
         _ => true,
     });
     // Nets no pad uses after the update.
-    let mut still_used: HashSet<String> = HashSet::new();
+    let mut still_used: HashSet<String> = kept;
     for (index, part) in parts.iter().enumerate() {
         if matched.contains_key(&index) || !part.footprint.is_empty() {
             still_used.extend(part.pins.values().flatten().cloned());

@@ -174,7 +174,8 @@ fn editing_with_undo() {
         "schematic.net",
         json!({"doc": doc, "id": first}),
     );
-    assert_eq!(net["net"], "Net-(R4-Pad1)", "{net}");
+    // One pin on its own: KiCad calls it unconnected.
+    assert_eq!(net["net"], "unconnected-(R4-Pad1)", "{net}");
     let members = &net["sheets"][&doc];
     assert_eq!(members["items"].as_array().unwrap().len(), 2);
     assert_eq!(members["pins"], json!([format!("{r}/pin/0")]));

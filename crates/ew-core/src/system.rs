@@ -2298,12 +2298,13 @@ pub fn call(
                 ));
             }
             let eagle = crate::import::is_eagle(&p.source);
-            let imported = if eagle {
+            let mut imported = if eagle {
                 ew_eagle::import_project(&p.source, p.name.as_deref())
             } else {
                 ew_kicad::import_project(&p.source, p.name.as_deref())
             }
             .map_err(|error| crate::import::engine_error(&error))?;
+            crate::import::link_footprints(&mut imported.project);
             let name = imported.project.manifest.name.clone();
             let folder = session
                 .root()

@@ -50,8 +50,13 @@ matches the one KiCad writes:
 
 - a power port, power symbol or global label gives its name (`GND`, `VCC`);
 - otherwise a net label gives `/<sheet path>/<name>` (`/DIS`, `/Power/VIN`);
-- otherwise the net is named after its first pin: `Net-(R1-Pad2)`, or
-  `Net-(D1-A)` when the pin has a unique name.
+- otherwise the net is named after one of its pins: `Net-(D1-A)` with the
+  pin name, `Net-(U1B-CLK)` with the unit letter for parts of several units,
+  `Net-(D2-K-Pad3)` when the unit has the pin name twice, `Net-(R1-Pad2)` for
+  pins without a name. Pins with a name win over pad numbers, then the name
+  that sorts first;
+- a pin marked as not connected gets `unconnected-(U1-NC-Pad4)`, as on a
+  KiCad board; the board check treats such a net as no net.
 
 Power symbols and power flags are not components and do not appear.
 

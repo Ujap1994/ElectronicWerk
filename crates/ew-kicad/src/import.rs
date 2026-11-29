@@ -292,6 +292,7 @@ pub fn import_project(source: &Path, name: Option<&str>) -> Result<Imported, Kic
     } else {
         report.info("no-schematic", None, "the project has no schematic");
     }
+    schematic::join_units(sheets.values_mut());
     for (parent, symbol, child) in &links {
         let target = documents.get(child).copied();
         if let (Some(sheet), Some(target)) = (sheets.get_mut(parent), target) {

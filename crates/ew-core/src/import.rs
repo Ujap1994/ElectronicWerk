@@ -20,6 +20,48 @@ pub const REPORT_FILE: &str = "kicad-import-report.md";
 /// The report file of an Eagle import.
 pub const EAGLE_REPORT_FILE: &str = "eagle-import-report.md";
 
+/// Links the footprints of an imported board to their parts the way
+/// "Update board" does, so that the first update after an import has
+/// nothing to link (the importers link by the other program's paths).
+pub fn link_footprints(project: &mut Project) {
+    use ew_model::document::DocumentKind;
+    let connectivity = ew_schematic::analyze(project);
+    let (parts, _) = ew_pcb::sync::parts(project, &connectivity);
+    if parts.is_empty() {
+        return;
+    }
+    let keys: std::collections::HashMap<&str, Id> = parts
+        .iter()
+        .map(|part| (part.designator.as_str(), part.key))
+        .collect();
+    let boards: Vec<Id> = project
+        .documents_of(DocumentKind::Pcb)
+        .map(|entry| entry.id)
+        .collect();
+    for board in boards {
+        let Some(Document::Pcb(pcb)) = project.document(board) else {
+            continue;
+        };
+        let links: Vec<(Id, Id)> = ew_pcb::sync::diff(project, &connectivity, pcb)
+            .changes
+            .iter()
+            .filter_map(|change| match change {
+                ew_pcb::sync::Change::Link { id, designator } => {
+                    keys.get(designator.as_str()).map(|key| (*id, *key))
+                }
+                _ => None,
+            })
+            .collect();
+        if let Some(Document::Pcb(pcb)) = project.document_mut(board) {
+            for (id, key) in links {
+                if let Some(fp) = pcb.footprints.get_mut(id) {
+                    fp.component = Some(key);
+                }
+            }
+        }
+    }
+}
+
 /// `true` if `source` is an Eagle schematic, board or library (XML), or a
 /// folder with an Eagle project and no KiCad project.
 #[must_use]

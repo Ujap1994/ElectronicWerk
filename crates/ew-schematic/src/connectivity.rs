@@ -122,6 +122,9 @@ pub struct PinInfo {
     pub power_symbol: bool,
     /// Pin index in the symbol unit.
     pub index: usize,
+    /// The unit, for symbols of more than one unit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unit: Option<u16>,
     /// The local piece of the net.
     pub piece: usize,
     /// The net.
@@ -520,6 +523,7 @@ fn sheet_pieces(
                 hidden: pin.hidden,
                 power_symbol: def.power,
                 index,
+                unit: (def.units.len() > 1).then_some(symbol.unit),
                 piece: 0,
                 net: 0,
             });
@@ -691,8 +695,15 @@ fn merge_nets(
             out.nets[net].pins.push(pin);
         }
     }
+    let mut by_symbol: HashMap<(usize, Id), Vec<usize>> = HashMap::new();
+    for (index, pin) in out.pins.iter().enumerate() {
+        by_symbol
+            .entry((pin.instance, pin.symbol))
+            .or_default()
+            .push(index);
+    }
     for net in 0..out.nets.len() {
-        name_net(out, names, net);
+        name_net(out, names, net, &by_symbol);
     }
     // Made-up names must not collide (a designator used twice).
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -708,7 +719,12 @@ fn merge_nets(
 /// Names a net: a global name first, then a local label of the highest
 /// sheet (`/Path/NAME`), then the first pin (`Net-(D1-A)`, or
 /// `Net-(R1-Pad2)` for pins without a name).
-fn name_net(out: &mut Connectivity, piece_names: &[PieceNames], net: usize) {
+fn name_net(
+    out: &mut Connectivity,
+    piece_names: &[PieceNames],
+    net: usize,
+    by_symbol: &HashMap<(usize, Id), Vec<usize>>,
+) {
     let mut global: BTreeSet<String> = BTreeSet::new();
     let mut local: Vec<(usize, String)> = Vec::new();
     let mut all = BTreeSet::new();
@@ -731,44 +747,104 @@ fn name_net(out: &mut Connectivity, piece_names: &[PieceNames], net: usize) {
     } else if let Some((_, first)) = local.first() {
         (first.clone(), true)
     } else {
-        let pins = &out.nets[net].pins;
-        let first = pins
+        let no_connect = out.nets[net].pieces.iter().any(|&piece| {
+            out.pieces[piece]
+                .items
+                .iter()
+                .any(|item| item.kind == ItemKind::NoConnect)
+        });
+        // KiCad: the default name of every pin; names with a pin name win
+        // over pad numbers (`-Pad`), then the smallest. A pin on its own is
+        // unconnected, flagged or not.
+        let candidates: Vec<&PinInfo> = out.nets[net]
+            .pins
             .iter()
             .map(|&p| &out.pins[p])
-            .filter(|p| !p.power_symbol)
+            .filter(|p| !p.power_symbol && !p.designator.starts_with('#'))
+            .collect();
+        let unconnected = no_connect || candidates.len() == 1;
+        let name = candidates
+            .iter()
+            .map(|pin| default_net_name(out, pin, unconnected, by_symbol))
             .min_by(|a, b| {
-                natural_cmp(&a.designator, &b.designator)
-                    .then_with(|| natural_cmp(&a.number, &b.number))
-            });
-        (
-            first.map_or_else(
-                || format!("Net-{}", net + 1),
-                |pin| {
-                    // KiCad: the pin name if the symbol has it once, else
-                    // the number.
-                    let unique = !pin.name.is_empty()
-                        && pin.name != "~"
-                        && out
-                            .pins
-                            .iter()
-                            .filter(|p| p.symbol == pin.symbol && p.instance == pin.instance)
-                            .filter(|p| p.name == pin.name)
-                            .count()
-                            == 1;
-                    if unique {
-                        format!("Net-({}-{})", pin.designator, pin.name)
-                    } else {
-                        format!("Net-({}-Pad{})", pin.designator, pin.number)
-                    }
-                },
-            ),
-            false,
-        )
+                a.contains("-Pad")
+                    .cmp(&b.contains("-Pad"))
+                    .then_with(|| a.cmp(b))
+            })
+            .unwrap_or_else(|| format!("Net-{}", net + 1));
+        (name, false)
     };
     let entry = &mut out.nets[net];
     entry.name = name;
     entry.named = named;
     entry.names = all;
+}
+
+/// The name KiCad gives a net after one of its pins: `Net-(U1A-CLK)` with
+/// the unit letter, `Net-(D1-K-Pad3)` if the unit has the pin name more
+/// than once, `Net-(R1-Pad2)` for pins without a name, and
+/// `unconnected-(…)` for pins on their own or marked as not connected.
+fn default_net_name(
+    out: &Connectivity,
+    pin: &PinInfo,
+    no_connect: bool,
+    by_symbol: &HashMap<(usize, Id), Vec<usize>>,
+) -> String {
+    let unconnected = no_connect || pin.kind == PinKind::NoConnect;
+    let prefix = if unconnected {
+        "unconnected-("
+    } else {
+        "Net-("
+    };
+    let shown = |name: &str| {
+        if name == "~" {
+            String::new()
+        } else {
+            name.to_owned()
+        }
+    };
+    let name = shown(&pin.name);
+    if name.is_empty() || name == pin.number {
+        return format!("{prefix}{}-Pad{})", pin.designator, escape(&pin.number));
+    }
+    let unit_pins = by_symbol
+        .get(&(pin.instance, pin.symbol))
+        .map_or(&[][..], Vec::as_slice);
+    let twice = unit_pins.iter().map(|&i| &out.pins[i]).any(|p| {
+        p.number != pin.number
+            && shown(&p.name) == name
+            && unconnected == (p.kind == PinKind::NoConnect)
+    });
+    let mut text = format!("{prefix}{}", pin.designator);
+    if let Some(unit) = pin.unit {
+        text.push_str(&unit_letters(unit));
+    }
+    text.push('-');
+    text.push_str(&escape(&name));
+    if unconnected || twice {
+        text.push_str("-Pad");
+        text.push_str(&escape(&pin.number));
+    }
+    text.push(')');
+    text
+}
+
+/// Net names cannot hold a slash (it separates sheets) or line breaks.
+fn escape(text: &str) -> String {
+    text.replace('/', "{slash}").replace(['\n', '\r'], "")
+}
+
+/// The letters of a unit: A … Z, then AA, AB, …
+#[must_use]
+pub fn unit_letters(unit: u16) -> String {
+    let mut n = u32::from(unit.max(1));
+    let mut letters = Vec::new();
+    while n > 0 {
+        let digit = (n - 1) % 26;
+        letters.push(char::from_u32(u32::from('A') + digit).unwrap_or('A'));
+        n = (n - 1) / 26;
+    }
+    letters.iter().rev().collect()
 }
 
 impl Connectivity {

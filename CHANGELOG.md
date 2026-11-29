@@ -6,6 +6,22 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **KiCad import, one to one**: the units of a part that sit on different
+  sheets (a terminal block of eight units, a hex inverter with its gates on
+  two sheets) are one part again, with all their pins on the board. Nets
+  without a label get the names KiCad gives them (`Net-(U1B-CLK)` with the
+  unit letter, `Net-(D1-K-Pad3)` for a pin name used twice, pin names before
+  pad numbers, `unconnected-(…)` for a pin on its own), and the footprints
+  are linked to their parts, so **Update Board from Schematic** right after
+  an import finds nothing to change. KiCad's `unconnected-(…)` nets on the
+  board are no nets for the board check.
+- **Board check**: a non-plated hole without a copper ring is a hole only,
+  so zones keep the hole clearance from it, not the copper clearance. A
+  track end whose round end overlaps other copper is connected, as in
+  KiCad.
+
 ## [0.24.0] - 2026-11-29
 
 Exchange: the whole board as an ODB++ product model for board makers,

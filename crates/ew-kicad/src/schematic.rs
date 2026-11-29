@@ -625,6 +625,38 @@ pub fn sheet(
     (out, extras)
 }
 
+/// The units of a multi-unit symbol are separate symbols in KiCad, each with
+/// its own UUID, and may sit on different sheets; the board footprint links
+/// to the unit with the lowest number. All units of one part get that
+/// unit's component link, so they are one part again (same designator,
+/// same library symbol). Symbols of sheets used more than once keep theirs.
+pub fn join_units<'a>(sheets: impl IntoIterator<Item = &'a mut Schematic>) {
+    let mut sheets: Vec<&mut Schematic> = sheets.into_iter().collect();
+    let mut first: BTreeMap<(String, String), (u16, Option<Id>)> = BTreeMap::new();
+    let key = |symbol: &PlacedSymbol| -> Option<(String, String)> {
+        (!symbol.designator.is_empty()
+            && !symbol.designator.ends_with('?')
+            && symbol.instances.is_empty())
+        .then(|| (symbol.designator.clone(), symbol.symbol.clone()))
+    };
+    for sheet in &sheets {
+        for symbol in &sheet.symbols {
+            let Some(k) = key(symbol) else { continue };
+            let entry = first.entry(k).or_insert((symbol.unit, symbol.component));
+            if symbol.unit < entry.0 {
+                *entry = (symbol.unit, symbol.component);
+            }
+        }
+    }
+    for sheet in &mut sheets {
+        for symbol in &mut sheet.symbols {
+            if let Some((_, component)) = key(symbol).and_then(|k| first.get(&k)) {
+                symbol.component = *component;
+            }
+        }
+    }
+}
+
 /// The KiCad 6 `symbol_instances` of a root sheet.
 #[must_use]
 pub fn legacy_instances(root: &Sexp<'_>) -> BTreeMap<String, (String, u16)> {
@@ -649,6 +681,35 @@ mod tests {
     use crate::sexpr::parse;
     use ew_model::schematic::PageFormat;
     use ew_model::units::{Angle, mm};
+
+    #[test]
+    fn units_of_one_part_share_the_component_of_the_first_unit() {
+        let symbol = |unit: u16, component: &str, designator: &str| -> PlacedSymbol {
+            serde_json::from_value(serde_json::json!({
+                "id": Id::random(), "symbol": "Lib:Block", "unit": unit, "at": [0, 0],
+                "designator": designator, "value": "", "component": component
+            }))
+            .unwrap()
+        };
+        let a = "00000000-0000-4000-8000-00000000000a";
+        let b = "00000000-0000-4000-8000-00000000000b";
+        let c = "00000000-0000-4000-8000-00000000000c";
+        let mut sheet = Schematic::new(Id::random(), "s");
+        sheet.symbols.insert(symbol(3, b, "J1"));
+        sheet.symbols.insert(symbol(1, a, "J1"));
+        sheet.symbols.insert(symbol(1, c, "J2"));
+        join_units([&mut sheet]);
+        let of = |d: &str| -> Vec<String> {
+            sheet
+                .symbols
+                .iter()
+                .filter(|s| s.designator == d)
+                .map(|s| s.component.unwrap().to_string())
+                .collect()
+        };
+        assert_eq!(of("J1"), [a, a]);
+        assert_eq!(of("J2"), [c]);
+    }
 
     const SHEET: &str = r#"(kicad_sch (version 20260306) (generator "eeschema")
         (uuid "4c4ccc3c-5b3e-5c49-bbce-e93dbd48b458")

@@ -1609,6 +1609,7 @@ impl Engine {
                     ew_kicad::import_project(&params.source, params.name.as_deref())
                 }
                 .map_err(|error| import::engine_error(&error))?;
+                import::link_footprints(&mut imported.project);
                 if let Some(names) = &params.names {
                     templates::name_imported_documents(&mut imported.project, names);
                 }
