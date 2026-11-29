@@ -40,7 +40,8 @@ Untick **Fabrication layers** in its settings to choose the layers yourself.
 - **Texts** on silkscreen and copper are drawn with ElectronicWerk's stroke
   font, with the same size and position as on screen.
 - **Solder mask** openings follow each pad's mask expansion; **solder paste**
-  follows its paste margin (parts marked _do not place_ get no paste).
+  follows its paste margin. Parts marked _do not place_ get no paste, so no
+  solder is printed where nothing is placed (KiCad prints paste on them).
 - **Vias** are covered by solder mask ("tented") unless you untick **Cover vias
   with solder mask**. A via with its own [filling and covering](./padstacks-and-via-filling#via-filling-and-covering-ipc-4761)
   (IPC-4761) follows its own setting instead.
@@ -167,6 +168,11 @@ Every change to the Gerber and drill writers is tested automatically:
   reader and drawn into bitmaps with a resolution of 20 µm: copper, solder
   mask, paste, outline and drill holes match pixel for pixel. Only
   silkscreen texts differ, because KiCad uses another font.
+- The same comparison runs on a real four-layer board of almost 700 parts
+  (kept on the developer's machine): its copper, masks, paste and outline
+  match KiCad's files to the pixel at 25 µm, together with the electrical
+  rules check, the netlist, the design rules check and an empty update of
+  the board from the schematic (`crates/ew-core/tests/acceptance.rs`).
 - A test board with every kind of pad (rotated, rounded, trapezoid, custom),
   arc tracks, zone fills with holes, slots and parts on the bottom is written
   and read back, and compared with the exact copper of the board.

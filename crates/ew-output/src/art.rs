@@ -163,7 +163,9 @@ impl Feature {
 pub struct ArtOptions {
     /// Vias are covered by solder mask (no mask opening).
     pub tent_vias: bool,
-    /// Pads of parts that are not placed get no solder paste.
+    /// Pads of parts that are not placed get solder paste too (as KiCad
+    /// plots them); by default they get none, so that no solder is printed
+    /// where nothing is placed.
     pub paste_dnp: bool,
     /// Plot the value text of footprints on silkscreen layers.
     pub silk_values: bool,
