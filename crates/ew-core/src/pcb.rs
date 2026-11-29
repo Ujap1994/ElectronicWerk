@@ -121,6 +121,8 @@ pub enum Outcome {
 #[derive(Debug, Default)]
 pub struct DrcCache {
     reports: HashMap<Id, Report>,
+    /// The connectivity of the last check of every board, for the next.
+    memory: HashMap<Id, ew_pcb::connectivity::Memory>,
     /// Findings of the enclosure check for the next `pcb.drc` (computed by
     /// the engine, which holds the meshes).
     pub mechanical: Vec<drc::Finding>,
@@ -130,6 +132,7 @@ impl DrcCache {
     /// Forgets every report (a project was opened or closed).
     pub fn clear(&mut self) {
         self.reports.clear();
+        self.memory.clear();
         self.mechanical.clear();
     }
 }
@@ -1159,31 +1162,35 @@ pub fn call(
             });
             let mut extra = parity(project, pcb, rules);
             extra.append(&mut cache.mechanical);
-            let report = match (region, cache.reports.get(&params.doc)) {
+            let memory = cache.memory.remove(&params.doc);
+            let (report, memory) = match (region, cache.reports.remove(&params.doc)) {
                 (Some(region), Some(previous)) => {
-                    let fresh = drc::check(
+                    let (fresh, memory) = drc::check_with(
                         pcb,
                         rules,
                         &drc::Options {
                             region: Some(region),
                             extra,
                         },
+                        memory.as_ref(),
                     );
                     let set = ew_pcb::rules::RuleSet::new(rules);
                     let reach = set.max_clearance().max(set.max_creepage());
-                    drc::merge(previous, fresh, region, reach)
+                    (drc::merge(previous, fresh, region, reach), memory)
                 }
-                _ => drc::check(
+                _ => drc::check_with(
                     pcb,
                     rules,
                     &drc::Options {
                         region: None,
                         extra,
                     },
+                    memory.as_ref(),
                 ),
             };
             let value = to_value(&report)?;
             cache.reports.insert(params.doc, report);
+            cache.memory.insert(params.doc, memory);
             Ok(Outcome::Read(value))
         }
         "pcb.nets" => {

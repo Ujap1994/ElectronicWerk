@@ -65,13 +65,29 @@ pub struct Short {
     pub layer: u64,
 }
 
+/// For every copper item, the items it touches (compressed rows).
+#[derive(Debug, Clone, Default)]
+pub struct Touching {
+    starts: Vec<u32>,
+    items: Vec<u32>,
+}
+
+impl std::ops::Index<usize> for Touching {
+    type Output = [u32];
+
+    fn index(&self, item: usize) -> &[u32] {
+        let (a, b) = (self.starts[item] as usize, self.starts[item + 1] as usize);
+        &self.items[a..b]
+    }
+}
+
 /// The connectivity of a board.
 #[derive(Debug, Clone, Default)]
 pub struct Connectivity {
     /// Cluster of every copper item.
     pub cluster: Vec<usize>,
     /// For every copper item: the other items it touches.
-    pub touching: Vec<Vec<usize>>,
+    pub touching: Touching,
     /// Touching items of different nets.
     pub shorts: Vec<Short>,
     /// Unrouted connections.
@@ -86,47 +102,198 @@ impl Connectivity {
     }
 }
 
+/// A touching pair: two items (`a < b`), a layer they share, and whether
+/// they are different board objects (pieces of one arc track are not).
+type Pair = (u32, u32, u64, bool);
+
+/// What an analysis keeps for the next one of the same board: every item
+/// with a fingerprint of its copper, and the touching pairs. Items whose
+/// copper is unchanged keep their pairs; only the others are tested again.
+#[derive(Debug, Clone, Default)]
+pub struct Memory {
+    keys: Vec<(ItemRef, u32)>,
+    prints: Vec<u64>,
+    pairs: Vec<Pair>,
+}
+
+/// The place of an item in the order the board builds its copper.
+fn rank(key: &(ItemRef, u32)) -> (u8, u128, usize, u32) {
+    let (item, piece) = key;
+    match *item {
+        ItemRef::Pad { footprint, index } => (0, footprint.as_u128(), index, *piece),
+        ItemRef::Track { id } => (1, id.as_u128(), 0, *piece),
+        ItemRef::Via { id } => (2, id.as_u128(), 0, *piece),
+        ItemRef::Shape { id } => (3, id.as_u128(), 0, *piece),
+        ItemRef::Zone { id, area } => (4, id.as_u128(), area, *piece),
+    }
+}
+
+/// FNV-1a over 64-bit words.
+struct Print(u64);
+
+impl Print {
+    const fn new() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn word(&mut self, value: u64) {
+        self.0 ^= value;
+        self.0 = self.0.wrapping_mul(0x0100_0000_01b3);
+    }
+
+    fn point(&mut self, p: V) {
+        self.word(p.x.to_bits());
+        self.word(p.y.to_bits());
+    }
+}
+
+/// A fingerprint of the copper of an item: net, layers and shape.
+fn fingerprint(item: &crate::items::CopperItem) -> u64 {
+    use crate::geom::Core;
+    let mut print = Print::new();
+    print.word(item.net.map_or(0, |id| {
+        let v = id.as_u128();
+        (v as u64) ^ ((v >> 64) as u64)
+    }));
+    print.word(item.layers);
+    print.word(item.shape.radius.to_bits());
+    match &item.shape.core {
+        Core::Point(p) => {
+            print.word(1);
+            print.point(*p);
+        }
+        Core::Segment(a, b) => {
+            print.word(2);
+            print.point(*a);
+            print.point(*b);
+        }
+        Core::Poly(poly) => {
+            print.word(3);
+            for ring in poly.rings() {
+                print.word(ring.len() as u64);
+                for p in ring {
+                    print.point(*p);
+                }
+            }
+        }
+    }
+    for p in &item.anchors {
+        print.point(*p);
+    }
+    print.0
+}
+
+/// The pairs of item `i` with the items near it (`j > i`, or every `j` that
+/// `skip` does not exclude).
+fn pairs_of(board: &Board<'_>, i: usize, skip: &dyn Fn(usize) -> bool) -> Vec<Pair> {
+    let item = &board.copper[i];
+    board
+        .copper_near(item.bbox.grow(1.0))
+        .filter_map(|j| {
+            if j == i || skip(j) {
+                return None;
+            }
+            let other = &board.copper[j];
+            let shared = item.layers & other.layers;
+            if shared == 0 {
+                return None;
+            }
+            let (a, b) = (i.min(j) as u32, i.max(j) as u32);
+            if item.item == other.item {
+                // Pieces of one arc track.
+                return Some((a, b, shared, false));
+            }
+            item.shape
+                .touches(&other.shape)
+                .then_some((a, b, shared, true))
+        })
+        .collect()
+}
+
 /// Analyses the connectivity of a board.
 #[must_use]
 pub fn analyze(board: &Board<'_>) -> Connectivity {
+    analyze_with(board, None).0
+}
+
+/// Analyses the connectivity of a board, reusing what an earlier analysis
+/// of it found for the copper that did not change.
+#[must_use]
+#[allow(
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    reason = "the steps of one analysis; indices of items and pairs"
+)]
+pub fn analyze_with(board: &Board<'_>, previous: Option<&Memory>) -> (Connectivity, Memory) {
     let n = board.copper.len();
-    // Touching pairs (i < j), found in parallel.
-    let pairs: Vec<(usize, usize, u64, bool)> = (0..n)
-        .into_par_iter()
-        .flat_map_iter(|i| {
-            let item = &board.copper[i];
-            board
-                .copper_near(item.bbox.grow(1.0))
-                .filter_map(move |j| {
-                    if j <= i {
-                        return None;
+    // Keys: the object and the number of the piece of it (the pieces of an
+    // arc track follow each other).
+    let mut keys: Vec<(ItemRef, u32)> = Vec::with_capacity(n);
+    for (i, item) in board.copper.iter().enumerate() {
+        let piece = match keys.last() {
+            Some((last, k)) if i > 0 && *last == item.item => k + 1,
+            _ => 0,
+        };
+        keys.push((item.item, piece));
+    }
+    let prints: Vec<u64> = board.copper.par_iter().map(fingerprint).collect();
+    // Items unchanged since the earlier analysis: their old index. Both
+    // lists are in the order the board builds its copper (by kind, then by
+    // id), so one pass matches them; an item out of that order is only
+    // tested again.
+    let mut old: Vec<Option<u32>> = vec![None; n];
+    if let Some(memory) = previous {
+        let (mut i, mut j) = (0, 0);
+        while i < n && j < memory.keys.len() {
+            match rank(&keys[i]).cmp(&rank(&memory.keys[j])) {
+                std::cmp::Ordering::Less => i += 1,
+                std::cmp::Ordering::Greater => j += 1,
+                std::cmp::Ordering::Equal => {
+                    if keys[i] == memory.keys[j] && prints[i] == memory.prints[j] {
+                        old[i] = Some(j as u32);
                     }
-                    let other = &board.copper[j];
-                    let shared = item.layers & other.layers;
-                    if shared == 0 {
-                        return None;
-                    }
-                    if item.item == other.item {
-                        // Pieces of one arc track.
-                        return Some((i, j, shared, false));
-                    }
-                    item.shape
-                        .touches(&other.shape)
-                        .then_some((i, j, shared, true))
-                })
-                .collect::<Vec<_>>()
-        })
+                    i += 1;
+                    j += 1;
+                }
+            }
+        }
+    }
+    let mut pairs: Vec<Pair> = Vec::new();
+    if let Some(memory) = previous {
+        let mut new_of_old = vec![u32::MAX; memory.prints.len()];
+        for (i, o) in old.iter().enumerate() {
+            if let Some(o) = o {
+                new_of_old[*o as usize] = i as u32;
+            }
+        }
+        for &(a, b, shared, distinct) in &memory.pairs {
+            let (na, nb) = (new_of_old[a as usize], new_of_old[b as usize]);
+            if na != u32::MAX && nb != u32::MAX {
+                pairs.push((na.min(nb), na.max(nb), shared, distinct));
+            }
+        }
+    }
+    // Changed and new items: tested against everything near them. A pair of
+    // two changed items is found from the lower one.
+    let changed: Vec<usize> = (0..n).filter(|i| old[*i].is_none()).collect();
+    let is_changed = |j: usize| old[j].is_none();
+    let fresh: Vec<Pair> = changed
+        .par_iter()
+        .flat_map_iter(|&i| pairs_of(board, i, &|j| is_changed(j) && j < i))
         .collect();
+    pairs.extend(fresh);
+
     let mut sets = Sets::new(n);
-    let mut touching = vec![Vec::new(); n];
+    let mut degree = vec![0_u32; n + 1];
     let mut shorts = Vec::new();
-    for (i, j, shared, distinct) in pairs {
+    for &(i, j, shared, distinct) in &pairs {
+        let (i, j) = (i as usize, j as usize);
         if !distinct {
             sets.join(i, j);
             continue;
         }
-        touching[i].push(j);
-        touching[j].push(i);
+        degree[i] += 1;
+        degree[j] += 1;
         match (board.copper[i].net, board.copper[j].net) {
             (Some(a), Some(b)) if a == b => sets.join(i, j),
             (Some(_), Some(_)) => shorts.push(Short {
@@ -137,31 +304,81 @@ pub fn analyze(board: &Board<'_>) -> Connectivity {
             _ => {}
         }
     }
+    // Compressed rows of touching items.
+    let mut starts = vec![0_u32; n + 1];
+    for i in 0..n {
+        starts[i + 1] = starts[i] + degree[i];
+    }
+    let mut fill = starts.clone();
+    let mut items = vec![0_u32; starts[n] as usize];
+    for &(i, j, _, distinct) in &pairs {
+        if !distinct {
+            continue;
+        }
+        items[fill[i as usize] as usize] = j;
+        fill[i as usize] += 1;
+        items[fill[j as usize] as usize] = i;
+        fill[j as usize] += 1;
+    }
     let cluster: Vec<usize> = (0..n).map(|i| sets.find(i)).collect();
     let airwires = ratsnest(board, &cluster);
-    Connectivity {
-        cluster,
-        touching,
-        shorts,
-        airwires,
-    }
+    let memory = Memory {
+        keys,
+        prints,
+        pairs,
+    };
+    (
+        Connectivity {
+            cluster,
+            touching: Touching { starts, items },
+            shorts,
+            airwires,
+        },
+        memory,
+    )
 }
 
 /// The minimum spanning tree between the clusters of every net that
 /// contain pads.
 fn ratsnest(board: &Board<'_>, cluster: &[usize]) -> Vec<Airwire> {
-    // net → cluster → anchors (point, item)
-    let mut nets: HashMap<Id, HashMap<usize, Vec<(V, ItemRef)>>> = HashMap::new();
-    let mut has_pad: HashMap<usize, bool> = HashMap::new();
+    let n = board.copper.len();
+    // Clusters with pads, then the nets with more than one of them: only
+    // those need anchors.
+    let mut has_pad = vec![false; n];
+    for (index, item) in board.copper.iter().enumerate() {
+        if item.net.is_some() && matches!(item.item, ItemRef::Pad { .. }) {
+            has_pad[cluster[index]] = true;
+        }
+    }
+    let mut first: HashMap<Id, usize> = HashMap::new();
+    let mut split: std::collections::HashSet<Id> = std::collections::HashSet::new();
     for (index, item) in board.copper.iter().enumerate() {
         let Some(net) = item.net else {
             continue;
         };
         let root = cluster[index];
-        if matches!(item.item, ItemRef::Pad { .. }) {
-            has_pad.insert(root, true);
+        if !has_pad[root] {
+            continue;
         }
-        let anchors = nets.entry(net).or_default().entry(root).or_default();
+        let seen = *first.entry(net).or_insert(root);
+        if seen != root {
+            split.insert(net);
+        }
+    }
+    if split.is_empty() {
+        return Vec::new();
+    }
+    // net → cluster → anchors (point, item)
+    let mut nets: HashMap<Id, HashMap<usize, Vec<(V, ItemRef)>>> = HashMap::new();
+    for (index, item) in board.copper.iter().enumerate() {
+        let Some(net) = item.net.filter(|net| split.contains(net)) else {
+            continue;
+        };
+        let anchors = nets
+            .entry(net)
+            .or_default()
+            .entry(cluster[index])
+            .or_default();
         anchors.extend(item.anchors.iter().map(|p| (*p, item.item)));
     }
     let mut airwires = Vec::new();
@@ -171,7 +388,7 @@ fn ratsnest(board: &Board<'_>, cluster: &[usize]) -> Vec<Airwire> {
         let clusters = &nets[&net];
         let mut groups: Vec<&Vec<(V, ItemRef)>> = clusters
             .iter()
-            .filter(|(root, anchors)| has_pad.contains_key(root) && !anchors.is_empty())
+            .filter(|(root, anchors)| has_pad[**root] && !anchors.is_empty())
             .map(|(_, anchors)| anchors)
             .collect();
         if groups.len() < 2 {

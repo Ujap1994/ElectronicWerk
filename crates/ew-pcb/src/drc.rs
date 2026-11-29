@@ -399,6 +399,19 @@ fn meeting_point(a: BBox, b: BBox) -> V {
 /// Runs the design rules check on a board.
 #[must_use]
 pub fn check(pcb: &Pcb, rules: Option<&Rules>, options: &Options) -> Report {
+    check_with(pcb, rules, options, None).0
+}
+
+/// Runs the design rules check on a board, reusing the connectivity an
+/// earlier check of it found for the copper that did not change (the
+/// online check after an edit). Returns what the next check can reuse.
+#[must_use]
+pub fn check_with(
+    pcb: &Pcb,
+    rules: Option<&Rules>,
+    options: &Options,
+    memory: Option<&connectivity::Memory>,
+) -> (Report, connectivity::Memory) {
     let defaults = ew_model::rules::DrcSettings::default();
     let mut set = RuleSet::new(rules);
     set.cache_classes(pcb.nets.iter().map(|n| (n.name.clone(), n.class.clone())));
@@ -420,7 +433,7 @@ pub fn check(pcb: &Pcb, rules: Option<&Rules>, options: &Options) -> Report {
         .region
         .map(|r| r.grow(ctx.rules.max_clearance().max(ctx.rules.max_creepage())));
     let in_region = move |bbox: BBox| region.is_none_or(|r| r.intersects(bbox));
-    let conn = connectivity::analyze(&ctx.board);
+    let (conn, memory) = connectivity::analyze_with(&ctx.board, memory);
 
     copper_clearance(&mut ctx, &in_region);
     creepages(&mut ctx, &in_region);
@@ -465,23 +478,28 @@ pub fn check(pcb: &Pcb, rules: Option<&Rules>, options: &Options) -> Report {
     }
     sort(&mut findings);
     let counts = count(&findings, conn.airwires.len());
-    Report {
-        findings,
-        counts,
-        airwires: conn.airwires,
-        rule_errors,
-    }
+    (
+        Report {
+            findings,
+            counts,
+            airwires: conn.airwires,
+            rule_errors,
+        },
+        memory,
+    )
+}
+
+fn order(a: &Finding, b: &Finding) -> std::cmp::Ordering {
+    a.severity
+        .cmp(&b.severity)
+        .then_with(|| a.code.cmp(&b.code))
+        .then_with(|| a.at.x.cmp(&b.at.x))
+        .then_with(|| a.at.y.cmp(&b.at.y))
+        .then_with(|| a.key.cmp(&b.key))
 }
 
 fn sort(findings: &mut [Finding]) {
-    findings.sort_by(|a, b| {
-        a.severity
-            .cmp(&b.severity)
-            .then_with(|| a.code.cmp(&b.code))
-            .then_with(|| a.at.x.cmp(&b.at.x))
-            .then_with(|| a.at.y.cmp(&b.at.y))
-            .then_with(|| a.key.cmp(&b.key))
-    });
+    findings.sort_by(order);
 }
 
 fn count(findings: &[Finding], unrouted: usize) -> Counts {
@@ -502,24 +520,43 @@ fn count(findings: &[Finding], unrouted: usize) -> Counts {
 }
 
 /// Combines a region check with the previous report: local findings in the
-/// region are replaced, board-wide findings come from the new report.
+/// region are replaced, board-wide findings come from the new report. Both
+/// lists are sorted, so they are merged in one pass.
 #[must_use]
-pub fn merge(previous: &Report, fresh: Report, region: BBox, max_clearance: f64) -> Report {
+pub fn merge(previous: Report, fresh: Report, region: BBox, max_clearance: f64) -> Report {
     let area = region.grow(max_clearance);
     let inside = |p: Point| area.intersects(BBox::of(V::of(p)));
-    let mut findings: Vec<Finding> = previous
-        .findings
-        .iter()
-        .filter(|f| LOCAL_CODES.contains(&f.code.as_str()) && !inside(f.at))
-        .cloned()
-        .collect();
-    let mut seen: HashSet<String> = findings.iter().map(|f| f.key.clone()).collect();
-    for finding in fresh.findings {
-        if seen.insert(finding.key.clone()) {
-            findings.push(finding);
+    let mut fresh_findings = fresh.findings;
+    sort(&mut fresh_findings);
+    let fresh_keys: crate::fast::FastSet<&str> =
+        fresh_findings.iter().map(|f| f.key.as_str()).collect();
+    // The findings are sorted by code: the answer for one code serves the
+    // next finding too.
+    let mut last_code: Option<(String, bool)> = None;
+    let mut local = |code: &str| -> bool {
+        if let Some((last, answer)) = &last_code
+            && last == code
+        {
+            return *answer;
         }
+        let answer = LOCAL_CODES.contains(&code);
+        last_code = Some((code.to_owned(), answer));
+        answer
+    };
+    let mut kept = previous.findings;
+    kept.retain(|f| !inside(f.at) && local(&f.code) && !fresh_keys.contains(f.key.as_str()));
+    drop(fresh_keys);
+    // The few new findings go in at their place, the rest is moved once.
+    let mut findings = Vec::with_capacity(kept.len() + fresh_findings.len());
+    let mut rest = kept.into_iter();
+    for finding in fresh_findings {
+        let before = rest
+            .as_slice()
+            .partition_point(|f| order(f, &finding) != std::cmp::Ordering::Greater);
+        findings.extend(rest.by_ref().take(before));
+        findings.push(finding);
     }
-    sort(&mut findings);
+    findings.extend(rest);
     let counts = count(&findings, fresh.airwires.len());
     Report {
         findings,
@@ -1711,7 +1748,7 @@ fn dangling(ctx: &mut Context<'_>, conn: &Connectivity, in_region: &Region<'_>) 
                 for end in &item.anchors {
                     let probe = Shape::disc(*end, 0.0);
                     let connected = conn.touching[i].iter().any(|&j| {
-                        let other = &ctx.board.copper[j];
+                        let other = &ctx.board.copper[j as usize];
                         other.item != item.item && other.shape.gap(&probe, 1.0).is_some()
                     });
                     if !connected {
@@ -1722,7 +1759,7 @@ fn dangling(ctx: &mut Context<'_>, conn: &Connectivity, in_region: &Region<'_>) 
             ItemRef::Via { .. } => {
                 let others: HashSet<ItemRef> = conn.touching[i]
                     .iter()
-                    .map(|&j| ctx.board.copper[j].item)
+                    .map(|&j| ctx.board.copper[j as usize].item)
                     .collect();
                 if others.len() < 2 {
                     vias.push((item.item, item.shape.anchor()));
@@ -2040,7 +2077,7 @@ mod tests {
                 ..Options::default()
             },
         );
-        let merged = merge(&full, fresh, region, 200_000.0);
+        let merged = merge(full, fresh, region, 200_000.0);
         assert!(!merged.findings.iter().any(|f| f.code == "clearance"));
     }
 

@@ -10,6 +10,7 @@
 #![allow(
     clippy::unwrap_used,
     clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
     reason = "test helpers may panic; board coordinates fit f64"
 )]
 
@@ -17,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use ew_model::document::Document;
 use ew_model::pcb::Pcb;
-use ew_pcb::drc::{Options, check, merge};
+use ew_pcb::drc::{Options, check, check_with, merge};
 use ew_pcb::geom::{BBox, V};
 use ew_synth::{DesignSize, generate};
 
@@ -74,10 +75,11 @@ fn online_drc_meets_its_budget() {
 #[test]
 #[ignore = "budget test: run in release mode (see CI)"]
 fn online_drc_of_the_large_board_meets_its_budget() {
-    // The goal is 100 ms (ROADMAP); today the connectivity of the whole board
-    // (about 135 ms on an Apple M3) is analysed again for every check. This
-    // guard keeps it from getting slower until the analysis is incremental.
-    const LARGE_ONLINE_BUDGET: Duration = Duration::from_secs(1);
+    // The goal of ROADMAP M24 is 100 ms on a desktop (just below it on an
+    // Apple M3, from 300 ms before the connectivity was kept between
+    // checks). Shared CI runners are two to three times slower, so CI checks
+    // this guard.
+    const LARGE_ONLINE_BUDGET: Duration = Duration::from_millis(500);
     let best = online_drc(DesignSize::L);
     say(&format!(
         "L board online DRC: {best:?} (guard {LARGE_ONLINE_BUDGET:?}, goal {ONLINE_BUDGET:?})"
@@ -85,11 +87,12 @@ fn online_drc_of_the_large_board_meets_its_budget() {
     assert!(best < LARGE_ONLINE_BUDGET, "online DRC took {best:?}");
 }
 
-/// The best of three checks of a 5 mm square in the middle of the board,
-/// merged into the full result.
+/// The best of three checks of a 5 mm square in the middle of the board
+/// after a track there moved, merged into the full result — as the engine
+/// does it: with the connectivity of the full check.
 fn online_drc(size: DesignSize) -> Duration {
-    let pcb = board(size);
-    let full = check(&pcb, None, &Options::default());
+    let mut pcb = board(size);
+    let (full, memory) = check_with(&pcb, None, &Options::default(), None);
     // An edit near the middle of the board: a 5 mm square.
     let bounds = pcb.outline_bounds().unwrap();
     let center = V::new(
@@ -97,20 +100,40 @@ fn online_drc(size: DesignSize) -> Duration {
         (bounds.min.y / 2 + bounds.max.y / 2) as f64,
     );
     let region = BBox::of(center).grow(2.5e6);
+    // The edit: the track nearest to the middle moves by 10 µm.
+    let nearest = pcb
+        .tracks
+        .iter()
+        .min_by_key(|t| {
+            let dx = (t.start.x as f64 - center.x).abs();
+            let dy = (t.start.y as f64 - center.y).abs();
+            (dx + dy) as i64
+        })
+        .map(|t| t.id)
+        .unwrap();
+    if let Some(track) = pcb.tracks.get_mut(nearest) {
+        track.start.x += 10_000;
+        track.end.x += 10_000;
+    }
     let mut best = Duration::MAX;
     for _ in 0..3 {
+        let previous = full.clone();
         let start = Instant::now();
-        let fresh = check(
+        let (fresh, _) = check_with(
             &pcb,
             None,
             &Options {
                 region: Some(region),
                 ..Options::default()
             },
+            Some(&memory),
         );
-        let merged = merge(&full, fresh, region, 200_000.0);
+        let merged = merge(previous, fresh, region, 200_000.0);
         best = best.min(start.elapsed());
-        assert_eq!(merged.findings.len(), full.findings.len());
+        // The same as a full check of the edited board.
+        let again = check(&pcb, None, &Options::default());
+        assert_eq!(merged.counts, again.counts);
+        assert_eq!(merged.airwires.len(), again.airwires.len());
     }
     best
 }

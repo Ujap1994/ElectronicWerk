@@ -197,6 +197,18 @@ impl RTreeObject for Entry {
     }
 }
 
+/// Wider nodes than the default (6): fewer levels to build for a large
+/// board (the online check builds the tree for every edit); searching
+/// takes as long.
+struct Wide;
+
+impl rstar::RTreeParams for Wide {
+    const MIN_SIZE: usize = 8;
+    const MAX_SIZE: usize = 24;
+    const REINSERTION_COUNT: usize = 6;
+    type DefaultInsertionStrategy = rstar::RStarInsertionStrategy;
+}
+
 /// A board prepared for checks: every object as shapes.
 pub struct Board<'a> {
     /// The board.
@@ -218,8 +230,8 @@ pub struct Board<'a> {
     pub exposed: Vec<(Side, usize)>,
     /// The board outline.
     pub outline: Outline,
-    tree: RTree<Entry>,
-    hole_tree: RTree<Entry>,
+    tree: RTree<Entry, Wide>,
+    hole_tree: RTree<Entry, Wide>,
     footprints: HashMap<Id, usize>,
 }
 
@@ -238,8 +250,8 @@ impl<'a> Board<'a> {
             silk: Vec::new(),
             exposed: Vec::new(),
             outline: outline(pcb),
-            tree: RTree::new(),
-            hole_tree: RTree::new(),
+            tree: RTree::new_with_params(),
+            hole_tree: RTree::new_with_params(),
             footprints: HashMap::new(),
         };
         for (index, fp) in pcb.footprints.iter().enumerate() {
@@ -250,7 +262,7 @@ impl<'a> Board<'a> {
         board.add_copper_shapes();
         board.add_zones();
         board.add_board_silk();
-        board.tree = RTree::bulk_load(
+        board.tree = RTree::bulk_load_with_params(
             board
                 .copper
                 .iter()
@@ -261,7 +273,7 @@ impl<'a> Board<'a> {
                 })
                 .collect(),
         );
-        board.hole_tree = RTree::bulk_load(
+        board.hole_tree = RTree::bulk_load_with_params(
             board
                 .holes
                 .iter()
@@ -464,37 +476,49 @@ impl<'a> Board<'a> {
 
     fn add_tracks_and_vias(&mut self) {
         let pcb = self.pcb;
-        for track in &pcb.tracks {
-            let Some(bit) = self.layer_bit(track.layer) else {
-                continue;
-            };
-            let item = ItemRef::Track { id: track.id };
-            let (start, end) = (V::of(track.start), V::of(track.end));
-            let radius = track.width as f64 / 2.0;
-            let points = match track.mid {
-                Some(mid) => geom::arc_points(start, V::of(mid), end, TOLERANCE),
-                None => vec![start, end],
-            };
-            let last = points.len() - 1;
-            for (index, pair) in points.windows(2).enumerate() {
-                let shape = Shape::stadium(pair[0], pair[1], radius);
-                let mut anchors = Vec::new();
-                if index == 0 {
-                    anchors.push(start);
-                }
-                if index + 1 == last {
-                    anchors.push(end);
-                }
-                self.copper.push(CopperItem {
-                    item,
-                    net: track.net,
-                    layers: bit,
-                    bbox: shape.bbox(),
-                    shape,
-                    anchors,
-                });
-            }
-        }
+        // Tracks in parallel (the order stays that of the board).
+        let tracks: Vec<&ew_model::pcb::Track> = pcb.tracks.iter().collect();
+        let items: Vec<CopperItem> = {
+            use rayon::prelude::*;
+            let this = &*self;
+            tracks
+                .par_iter()
+                .flat_map_iter(|track| {
+                    let mut out = Vec::new();
+                    let Some(bit) = this.layer_bit(track.layer) else {
+                        return out;
+                    };
+                    let item = ItemRef::Track { id: track.id };
+                    let (start, end) = (V::of(track.start), V::of(track.end));
+                    let radius = track.width as f64 / 2.0;
+                    let points = match track.mid {
+                        Some(mid) => geom::arc_points(start, V::of(mid), end, TOLERANCE),
+                        None => vec![start, end],
+                    };
+                    let last = points.len() - 1;
+                    for (index, pair) in points.windows(2).enumerate() {
+                        let shape = Shape::stadium(pair[0], pair[1], radius);
+                        let mut anchors = Vec::new();
+                        if index == 0 {
+                            anchors.push(start);
+                        }
+                        if index + 1 == last {
+                            anchors.push(end);
+                        }
+                        out.push(CopperItem {
+                            item,
+                            net: track.net,
+                            layers: bit,
+                            bbox: shape.bbox(),
+                            shape,
+                            anchors,
+                        });
+                    }
+                    out
+                })
+                .collect()
+        };
+        self.copper.extend(items);
         for via in &pcb.vias {
             let item = ItemRef::Via { id: via.id };
             let from = self.stack.iter().position(|l| *l == via.from);
