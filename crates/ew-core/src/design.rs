@@ -12,14 +12,13 @@ use ew_model::document::{Document, DocumentKind};
 use ew_model::id::Id;
 use ew_model::layer::{CopperLayer, Side};
 use ew_model::object::Object;
-use ew_model::pcb::{FootprintInstance, Pcb, Track};
+use ew_model::pcb::{FootprintInstance, Pcb};
 use ew_model::project::Project;
 use ew_model::rules::Rules;
 use ew_model::schematic::{LabelKind, PlacedSymbol, PowerStyle, Schematic};
 use ew_model::units::{Angle, Nm, Point};
 use ew_pcb::edit::BoardEdit;
 use ew_pcb::geom::{BBox, V};
-use ew_pcb::route::{Corners, Router};
 use ew_schematic::Connectivity;
 use ew_schematic::connectivity::symbol_def;
 use ew_schematic::edit::{self as sch, AddItem, PlaceSymbol};
@@ -1325,23 +1324,28 @@ struct RouteParams {
     /// Only these nets (default: all).
     #[serde(default)]
     nets: Option<Vec<String>>,
-    /// Copper layers to use, in order of preference (default: top, bottom).
+    /// Copper layers to use (default: every layer).
     #[serde(default)]
     layers: Option<Vec<CopperLayer>>,
     /// Track width in millimetres (default: the design rules).
     #[serde(default)]
     width: Option<f64>,
+    /// Vias between the layers (default: yes).
+    #[serde(default)]
+    vias: Option<bool>,
+    /// Take the unlocked routing of the nets out first.
+    #[serde(default)]
+    ripup: bool,
 }
 
-/// Routes the unrouted connections one by one with the walkaround router,
-/// on one copper layer each (no vias), with 45° bends.
-#[allow(clippy::too_many_lines, reason = "one loop over the connections")]
+/// Routes the unrouted connections with the built-in autorouter (45°
+/// bends, vias, rip-up and reroute) and applies the result as one step.
 fn route(project: &Project, params: &RouteParams) -> Result<Outcome, EngineError> {
     let (doc, pcb) = board_doc(project, params.board.as_deref())?;
-    let wanted: Option<BTreeSet<Id>> = match &params.nets {
+    let nets: Option<Vec<Id>> = match &params.nets {
         None => None,
         Some(names) => {
-            let mut ids = BTreeSet::new();
+            let mut ids = Vec::new();
             for name in names {
                 // `LED_A` also finds the local net `/LED_A`.
                 let suffix = format!("/{name}");
@@ -1355,25 +1359,21 @@ fn route(project: &Project, params: &RouteParams) -> Result<Outcome, EngineError
                         _ => None,
                     })
                     .ok_or_else(|| EngineError::not_found(format!("no net {name} on the board")))?;
-                ids.insert(net.id);
+                ids.push(net.id);
             }
             Some(ids)
         }
     };
-    let layers: Vec<CopperLayer> = params.layers.clone().unwrap_or_else(|| {
-        pcb.stackup
-            .copper_layers()
-            .filter(|l| matches!(l, CopperLayer::Top | CopperLayer::Bottom))
-            .collect()
-    });
-    for layer in &layers {
-        if !pcb
-            .stackup
-            .has_layer(ew_model::layer::Layer::Copper(*layer))
-        {
-            return Err(EngineError::invalid_params(format!(
-                "the board has no layer {layer}"
-            )));
+    if let Some(layers) = &params.layers {
+        for layer in layers {
+            if !pcb
+                .stackup
+                .has_layer(ew_model::layer::Layer::Copper(*layer))
+            {
+                return Err(EngineError::invalid_params(format!(
+                    "the board has no layer {layer}"
+                )));
+            }
         }
     }
     if let Some(width) = params.width
@@ -1383,111 +1383,44 @@ fn route(project: &Project, params: &RouteParams) -> Result<Outcome, EngineError
             "the width must be between 0 and 20 mm",
         ));
     }
-    let mut stage = Stage::new(project);
-    let mut routed: BTreeMap<String, usize> = BTreeMap::new();
-    let mut failed: Vec<Value> = Vec::new();
-    let mut tried: BTreeSet<(i64, i64, i64, i64)> = BTreeSet::new();
-    let key = |a: [f64; 2], b: [f64; 2]| (rnd(a[0]), rnd(a[1]), rnd(b[0]), rnd(b[1]));
-    // Each pass routes one connection; the airwires change after every track.
-    for _ in 0..10_000 {
-        let Some(Document::Pcb(current)) = stage.project.document(doc) else {
-            break;
-        };
-        let board = ew_pcb::items::Board::new(current);
-        let connectivity = ew_pcb::connectivity::analyze(&board);
-        let next = connectivity.airwires.iter().find(|wire| {
-            wanted.as_ref().is_none_or(|ids| ids.contains(&wire.net))
-                && !tried.contains(&key(wire.from, wire.to))
-                && !tried.contains(&key(wire.to, wire.from))
-        });
-        let Some(wire) = next.cloned() else {
-            break;
-        };
-        tried.insert(key(wire.from, wire.to));
-        let net_name = current
-            .nets
-            .get(wire.net)
-            .map(|net| net.name.clone())
-            .unwrap_or_default();
-        let walker = Router::new(current, rules(&stage.project));
-        let mut done = None;
-        for layer in &layers {
-            let start = walker.start(V::new(wire.from[0], wire.from[1]), *layer);
-            let end = walker.start(V::new(wire.to[0], wire.to[1]), *layer);
-            if start.net != Some(wire.net) || end.net != Some(wire.net) {
-                continue;
-            }
-            let width = params.width.map_or(start.width, |w| fl(nm(w)));
-            let request = ew_pcb::route::Request {
-                layer: *layer,
-                net: Some(wire.net),
-                partner: None,
-                bus: Vec::new(),
-                width,
-                start: V::new(start.at[0], start.at[1]),
-                target: V::new(end.at[0], end.at[1]),
-                diagonal_first: false,
-                corners: Corners::Deg45,
-                previous: None,
-            };
-            let result = walker.route(&request);
-            if result.reached && result.points.len() >= 2 {
-                done = Some((*layer, width, result.points));
-                break;
-            }
-        }
-        let Some((layer, width, points)) = done else {
-            failed.push(json!({
-                "net": net_name,
-                "from": [mm_f(wire.from[0]), mm_f(wire.from[1])],
-                "to": [mm_f(wire.to[0]), mm_f(wire.to[1])],
-            }));
-            continue;
-        };
-        let mut requests = Vec::new();
-        for pair in points.windows(2) {
-            let (a, b) = (
-                Point::new(rnd(pair[0][0]), rnd(pair[0][1])),
-                Point::new(rnd(pair[1][0]), rnd(pair[1][1])),
-            );
-            if a == b {
-                continue;
-            }
-            let track = Track {
-                id: Id::random(),
-                layer,
-                net: Some(wire.net),
-                width: rnd(width),
-                start: a,
-                end: b,
-                mid: None,
-                locked: false,
-            };
-            requests.push(Request::Insert {
-                doc,
-                object: Object::Track(track),
-            });
-        }
-        stage.push(requests)?;
-        *routed.entry(net_name).or_default() += 1;
-    }
-    let remaining = match stage.project.document(doc) {
-        Some(Document::Pcb(current)) => {
-            let board = ew_pcb::items::Board::new(current);
-            ew_pcb::connectivity::analyze(&board).airwires.len()
-        }
-        _ => 0,
+    let options = ew_pcb::autoroute::Options {
+        nets,
+        layers: params.layers.clone(),
+        vias: params.vias.unwrap_or(true),
+        ripup: params.ripup,
+        width: params.width.map(|w| fl(nm(w))),
+        ..ew_pcb::autoroute::Options::default()
     };
-    let count: usize = routed.values().sum();
-    Ok(stage.commit(
-        labels::ROUTE,
-        json!({
-            "routed": count,
-            "nets": routed,
-            "failed": failed,
-            "unrouted": remaining,
-        }),
-    ))
+    let outcome = ew_pcb::autoroute::autoroute(
+        pcb,
+        rules(project),
+        &options,
+        &|_: ew_pcb::autoroute::Progress| true,
+    );
+    let failed: Vec<Value> = outcome
+        .failed
+        .iter()
+        .map(|f| {
+            json!({
+                "net": f.net,
+                "from": [mm_f(f.from[0]), mm_f(f.from[1])],
+                "to": [mm_f(f.to[0]), mm_f(f.to[1])],
+            })
+        })
+        .collect();
+    let reply = json!({
+        "routed": outcome.routed,
+        "nets": outcome.per_net,
+        "failed": failed,
+        "unrouted": outcome.failed.len(),
+        "vias": outcome.vias.len(),
+    });
+    let mut stage = Stage::new(project);
+    let (requests, _) = crate::autoroute::requests(doc, pcb, rules(project), outcome);
+    if !requests.is_empty() {
+        stage.push(requests)?;
+    }
+    Ok(stage.commit(labels::ROUTE, reply))
 }
 
 #[cfg(test)]

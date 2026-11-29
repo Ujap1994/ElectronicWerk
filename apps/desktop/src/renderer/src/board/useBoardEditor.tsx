@@ -48,7 +48,7 @@ type Dialog =
   | { kind: 'setup' }
   | { kind: 'rules'; tab?: 'checks' }
   | { kind: 'dxf' }
-  | { kind: 'autorouter' }
+  | { kind: 'autorouter'; nets: string[] }
   | { kind: 'gerberReference' }
   | { kind: 'lengths'; track: string | null }
   | { kind: 'teardrops' }
@@ -229,7 +229,11 @@ export function useBoardEditor({
         setDialog({ kind: 'dxf' });
       },
       autorouter: () => {
-        setDialog({ kind: 'autorouter' });
+        const nets = controller
+          .snapshot()
+          .selection.map((s) => s.net)
+          .filter((net): net is string => net !== null && net !== '');
+        setDialog({ kind: 'autorouter', nets: [...new Set(nets)] });
       },
       gerberReference: () => {
         setDialog({ kind: 'gerberReference' });
@@ -337,7 +341,17 @@ export function useBoardEditor({
     ) : dialog.kind === 'rules' ? (
       <RulesDialog doc={doc} units={units} initialTab={dialog.tab ?? 'classes'} onClose={close} />
     ) : dialog.kind === 'autorouter' ? (
-      <AutorouterDialog doc={doc} onClose={close} />
+      <AutorouterDialog
+        doc={doc}
+        layers={layers}
+        nets={dialog.nets}
+        onApplied={(select) => {
+          if (select.length > 0) {
+            controller.selectAfterReload([...select]);
+          }
+        }}
+        onClose={close}
+      />
     ) : dialog.kind === 'gerberReference' ? (
       <GerberReferenceDialog doc={doc} onClose={close} />
     ) : dialog.kind === 'channels' ? (

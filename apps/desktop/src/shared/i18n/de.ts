@@ -147,7 +147,7 @@ export const de: Messages = {
     boardSetup: 'Platine: einrichten (Lagenaufbau, Vorlagen, Umriss)',
     designRules: 'Platine: Designregeln und Netzklassen',
     importDxf: 'Platine: DXF-Zeichnung importieren',
-    autorouter: 'Platine: externer Autorouter (Specctra DSN/SES, Freerouting)',
+    autorouter: 'Platine: Autorouter (eingebaut oder extern über Specctra DSN/SES)',
     lengths: 'Platine: Längen und Längenabgleich',
     teardrops: 'Platine: Teardrops hinzufügen oder entfernen',
     roundCorners: 'Platine: Ecken von Leiterbahnen mit Bögen runden',

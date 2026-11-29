@@ -148,7 +148,7 @@ fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, EngineError> {
 }
 
 /// The board with this id.
-fn board(project: &Project, doc: Id) -> Result<&Pcb, EngineError> {
+pub(crate) fn board(project: &Project, doc: Id) -> Result<&Pcb, EngineError> {
     match project.document(doc) {
         Some(Document::Pcb(pcb)) => Ok(pcb),
         Some(_) => Err(EngineError::invalid_params(format!("{doc} is not a board"))),
@@ -157,7 +157,7 @@ fn board(project: &Project, doc: Id) -> Result<&Pcb, EngineError> {
 }
 
 /// The first rules document of the project.
-fn rules(project: &Project) -> Option<(Id, &Rules)> {
+pub(crate) fn rules(project: &Project) -> Option<(Id, &Rules)> {
     let entry = project.documents_of(DocumentKind::Rules).next()?;
     match project.document(entry.id) {
         Some(Document::Rules(rules)) => Some((entry.id, rules)),
@@ -3132,7 +3132,7 @@ fn impedance_table(pcb: &Pcb, rules: Option<&Rules>) -> Value {
 
 /// Updates for the zones of a board whose fill changes when they are filled
 /// again.
-fn refill(doc: Id, pcb: &Pcb, rules: Option<&Rules>) -> Vec<Request> {
+pub(crate) fn refill(doc: Id, pcb: &Pcb, rules: Option<&Rules>) -> Vec<Request> {
     ew_pcb::fill::fill(pcb, rules, None)
         .into_iter()
         .filter_map(|filled| {

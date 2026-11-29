@@ -207,20 +207,27 @@ pub enum BoardCommand {
         #[arg(long)]
         board: Option<String>,
     },
-    /// Route the unrouted connections (walkaround router, 45° bends).
+    /// Route the unrouted connections with the built-in autorouter (45°
+    /// bends, vias between the layers, rip-up and reroute).
     Route {
         #[command(flatten)]
         target: Target,
         /// Only these nets (repeatable).
         #[arg(long = "net")]
         nets: Vec<String>,
-        /// Copper layers in order of preference (repeatable; default: top,
-        /// bottom).
+        /// Copper layers to route on (repeatable; default: every layer).
         #[arg(long = "layer")]
         layers: Vec<String>,
         /// Track width in millimetres (default: the design rules).
         #[arg(long)]
         width: Option<f64>,
+        /// No vias: every connection stays on one layer.
+        #[arg(long)]
+        no_vias: bool,
+        /// Take the unlocked routing of the nets out first and route them
+        /// from scratch.
+        #[arg(long)]
+        ripup: bool,
         #[arg(long)]
         board: Option<String>,
     },
@@ -686,9 +693,17 @@ pub fn board(command: BoardCommand, out: &mut impl Write) -> Outcome {
             nets,
             layers,
             width,
+            no_vias,
+            ripup,
             board,
         } => {
             let mut params = board_param(board);
+            if no_vias {
+                params.insert("vias".into(), json!(false));
+            }
+            if ripup {
+                params.insert("ripup".into(), json!(true));
+            }
             if !nets.is_empty() {
                 params.insert("nets".into(), json!(nets));
             }

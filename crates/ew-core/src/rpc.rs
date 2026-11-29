@@ -185,6 +185,11 @@ pub const METHODS: &[&str] = &[
     "pcb.addRoom",
     "pcb.addTracks",
     "pcb.applyPreset",
+    "pcb.autoroute",
+    "pcb.autorouteApply",
+    "pcb.autorouteCancel",
+    "pcb.autorouteDiscard",
+    "pcb.autorouteStatus",
     "pcb.backApply",
     "pcb.backPreview",
     "pcb.channels",
@@ -336,6 +341,7 @@ pub struct Engine {
     journaling: bool,
     library: LibraryState,
     drc: crate::pcb::DrcCache,
+    autoroute: crate::autoroute::Jobs,
     datasheets: crate::datasheet::Datasheets,
     mechanical: crate::mechanical::Cache,
     systems: crate::system::Cache,
@@ -569,6 +575,7 @@ impl Engine {
             journaling: true,
             library: LibraryState::default(),
             drc: crate::pcb::DrcCache::default(),
+            autoroute: crate::autoroute::Jobs::default(),
             datasheets: crate::datasheet::Datasheets::default(),
             mechanical: crate::mechanical::Cache::default(),
             systems: crate::system::Cache::default(),
@@ -584,6 +591,7 @@ impl Engine {
             journaling: false,
             library: LibraryState::default(),
             drc: crate::pcb::DrcCache::default(),
+            autoroute: crate::autoroute::Jobs::default(),
             datasheets: crate::datasheet::Datasheets::default(),
             mechanical: crate::mechanical::Cache::default(),
             systems: crate::system::Cache::default(),
@@ -1719,7 +1727,12 @@ impl Engine {
             tessellate = files;
         }
         let session = self.session.as_ref().ok_or_else(EngineError::no_project)?;
-        match crate::pcb::call(session.project(), method, params, &mut self.drc)? {
+        let outcome = if method.starts_with("pcb.autoroute") {
+            crate::autoroute::call(session.project(), method, params, &mut self.autoroute)?
+        } else {
+            crate::pcb::call(session.project(), method, params, &mut self.drc)?
+        };
+        match outcome {
             crate::pcb::Outcome::Read(mut value) => {
                 // STEP files of the enclosure check that the app tessellates
                 // before it checks again.

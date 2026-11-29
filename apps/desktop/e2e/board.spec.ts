@@ -1194,6 +1194,41 @@ test('routes the pins of a part as a bus', async () => {
   expect((readBoard(project).tracks ?? []).length).toBeGreaterThanOrEqual(tracksBefore + 8);
 });
 
+test('routes a board with the built-in autorouter', async () => {
+  launched = await launchApp();
+  const { page, projectsDir } = launched;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await importAs(launched, 'Auto');
+  const project = join(projectsDir, 'Auto');
+  await openBoard(page, 'Auto');
+  const tracksBefore = (readBoard(project).tracks ?? []).length;
+
+  await page.getByTestId('board-autorouter').click();
+  await expect(page.getByTestId('autoroute-builtin')).toBeVisible();
+  // Nothing selected: only every connection can be routed.
+  await expect(
+    page.getByTestId('autoroute-scope').locator('option[value="selection"]'),
+  ).toBeDisabled();
+  // From scratch, on the outer layers only.
+  await page.getByTestId('autoroute-ripup').click();
+  await expect(page.getByTestId('autoroute-ripup')).toBeChecked();
+  for (const inner of ['cu.in1', 'cu.in2']) {
+    await page.getByTestId(`autoroute-layer-${inner}`).click();
+  }
+  await page.getByTestId('autoroute-start').click();
+  const result = page.getByTestId('autoroute-result');
+  await expect(result).toContainText('connections routed', { timeout: 60_000 });
+  await page.getByTestId('autoroute-apply').click();
+  await expect(page.getByTestId('autorouter-dialog')).toBeHidden();
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Route automatically/u);
+  await save(page);
+  const tracks = (readBoard(project).tracks ?? []) as { layer: string }[];
+  expect(tracks.length).toBeGreaterThan(0);
+  expect(tracks.length).not.toBe(tracksBefore);
+  // Only the outer layers carry new tracks.
+  expect(tracks.every((t) => t.layer === 'cu.top' || t.layer === 'cu.bottom')).toBe(true);
+});
+
 test('routes tracks, draws zones, updates from the schematic and imports DXF', async () => {
   launched = await launchApp();
   const { app, page, projectsDir } = launched;
@@ -1361,6 +1396,7 @@ test('routes tracks, draws zones, updates from the schematic and imports DXF', a
   await page.getByTestId('board-autorouter').click();
   const router = page.getByTestId('autorouter-dialog');
   await expect(router).toBeVisible();
+  await page.getByTestId('autorouter-tab-external').click();
   await page.getByTestId('autorouter-export').click();
   await expect(page.getByTestId('autorouter-saved')).toContainText('Layout Edit.dsn');
   const text = readFileSync(dsn, 'utf8');

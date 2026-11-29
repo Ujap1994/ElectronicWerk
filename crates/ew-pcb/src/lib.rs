@@ -23,6 +23,7 @@
 )]
 
 pub mod arcs;
+pub mod autoroute;
 pub mod bitmap;
 pub mod bus;
 pub mod channels;

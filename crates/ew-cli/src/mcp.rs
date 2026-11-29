@@ -290,12 +290,14 @@ fn tools() -> Vec<Tool> {
         Tool {
             name: "route_board",
             title: "Route board",
-            description: "Routes the unrouted connections with 45° bends, one copper layer per connection. Reports what could not be routed.",
+            description: "Routes the unrouted connections with the built-in autorouter: 45° bends, vias between the copper layers, rip-up and reroute; sizes and clearances from the design rules. Reports what could not be routed.",
             schema: object(
                 json!({
                     "nets": {"type": "array", "items": {"type": "string"}},
-                    "layers": {"type": "array", "items": {"type": "string", "enum": ["top", "bottom"]}},
+                    "layers": {"type": "array", "items": {"type": "string", "enum": ["top", "bottom", "in1", "in2", "in3", "in4"]}},
                     "width": {"type": "number", "description": "Track width in mm"},
+                    "vias": {"type": "boolean", "description": "Vias between the layers (default true)"},
+                    "ripup": {"type": "boolean", "description": "Route the nets from scratch: take their unlocked tracks and vias out first"},
                     "board": board_property(),
                 }),
                 &[],
@@ -682,7 +684,20 @@ impl Server {
             "board_info" => self.engine_call("design.board", all),
             "place_footprint" => self.engine_call("design.placeFootprint", all),
             "arrange_footprints" => self.engine_call("design.arrange", all),
-            "route_board" => self.engine_call("design.route", all),
+            "route_board" => {
+                // Layer names as the tool offers them (`top`, `in1`, …).
+                let mut params = all;
+                if let Some(layers) = params.get_mut("layers").and_then(Value::as_array_mut) {
+                    for layer in layers {
+                        if let Some(name) = layer.as_str()
+                            && !name.starts_with("cu.")
+                        {
+                            *layer = json!(format!("cu.{name}"));
+                        }
+                    }
+                }
+                self.engine_call("design.route", params)
+            }
             "fill_zones" => {
                 let doc = self.board_doc(args)?;
                 self.engine_call("pcb.fillZones", json!({ "doc": doc }))

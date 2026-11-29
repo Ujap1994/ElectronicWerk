@@ -171,7 +171,7 @@ type State = ((i32, i32), u8);
 
 /// The index in [`DIRS`] of an octilinear vector, if it is one.
 #[allow(clippy::cast_possible_truncation, reason = "index below 8")]
-fn dir_index(d: V) -> Option<u8> {
+pub(crate) fn dir_index(d: V) -> Option<u8> {
     let tolerance = 1.0_f64.max(1e-6 * d.len());
     if d.len() < 1.0 {
         return None;
@@ -332,6 +332,19 @@ impl<'a> Router<'a> {
             }
         }
         let (point, net, direction) = found.map_or((at, None, None), |(p, n, _, d)| (p, n, d));
+        self.start_with(point, net, direction, layer)
+    }
+
+    /// The sizes and via types a route of `net` that starts at `point` on
+    /// `layer` gets from the rules (see [`Router::start`]).
+    #[must_use]
+    pub fn start_with(
+        &self,
+        point: V,
+        net: Option<Id>,
+        direction: Option<V>,
+        layer: CopperLayer,
+    ) -> Start {
         let info = self.net(net);
         let props = Props {
             kind: "track",

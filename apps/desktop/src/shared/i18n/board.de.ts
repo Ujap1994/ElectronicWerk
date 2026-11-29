@@ -125,7 +125,8 @@ export const boardDe: Messages['board'] = {
     gerberRef: 'Gerber-Referenz',
     gerberRefTip: 'Gerber- und Bohrdateien als Referenzzeichnung auf Benutzerlagen importieren',
     autorouter: 'Autorouter',
-    autorouterTip: 'Die Platine mit einem externen Autorouter entflechten (Specctra DSN und SES)',
+    autorouterTip:
+      'Die Platine mit dem eingebauten Autorouter entflechten oder mit einem externen (Specctra DSN und SES)',
     channels: 'Kanäle',
     channelsTip:
       'Das Layout einer Verwendung eines mehrfach genutzten Blatts auf die anderen übertragen',
@@ -525,7 +526,32 @@ export const boardDe: Messages['board'] = {
     import: 'Importieren',
     done: '{files} Dateien als {shapes} Referenzflächen importiert',
   },
+  autoroute: {
+    intro:
+      'Der eingebaute Autorouter verlegt die offenen Verbindungen mit 45°-Knicken (rechte Winkel nur, wenn du sie erlaubst), auf den gewählten Lagen und mit Vias dazwischen. Breiten und Abstände kommen aus den Designregeln; gesperrte Leiterbahnen bleiben. Verbindungen, die keinen Weg finden, nehmen andere aus dem Weg und verlegen sie neu.',
+    scope: 'Verbindungen',
+    all: 'Alle offenen Verbindungen',
+    selection: 'Nur die Netze der Auswahl ({count})',
+    layers: 'Lagen',
+    vias: 'Vias zwischen den Lagen',
+    ripup:
+      'Neu verlegen (vorher die nicht gesperrten Leiterbahnen und Vias dieser Netze entfernen)',
+    passes: 'Durchgänge zum Neuverlegen',
+    start: 'Verlegen starten',
+    stop: 'Anhalten',
+    progress: '{routed} von {total} Verbindungen verlegt · Durchgang {pass} von {passes}',
+    done: 'Fertig: {routed} von {total} Verbindungen mit {vias} Vias in {seconds} s verlegt.',
+    stopped:
+      'Angehalten: {routed} von {total} Verbindungen mit {vias} Vias in {seconds} s verlegt.',
+    failed: '{count} Verbindungen fanden keinen Weg: {list}',
+    apply: 'Übernehmen',
+    discard: 'Verwerfen',
+    applied: 'Autorouter: {routed} von {total} Verbindungen verlegt',
+    hint: 'Das Ergebnis kommt als ein rückgängig machbarer Schritt in die Platine. Fülle danach die Flächen und starte die Designregelprüfung. Sperre Leiterbahnen, die bleiben sollen (L).',
+  },
   autorouter: {
+    dialogTitle: 'Autorouter',
+    tabs: { builtin: 'Eingebaut', external: 'Extern (Specctra)' },
     title: 'Externer Autorouter',
     intro:
       'Entflechte die Platine mit einem externen Autorouter wie Freerouting. ElectronicWerk und der Router tauschen Specctra-Dateien aus.',

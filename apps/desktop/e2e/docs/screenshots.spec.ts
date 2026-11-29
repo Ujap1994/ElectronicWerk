@@ -3746,6 +3746,7 @@ test('interoperability', async () => {
   const folder = join(PROJECTS, 'Eagle Blinky');
   await queueDialogAnswer(app, join(folder, 'Eagle_Blinky.dsn'));
   await page.getByTestId('board-autorouter').click();
+  await page.getByTestId('autorouter-tab-external').click();
   await page.getByTestId('autorouter-export').click();
   await expect(page.getByTestId('autorouter-saved')).toBeVisible();
   await page.mouse.move(5, 5);

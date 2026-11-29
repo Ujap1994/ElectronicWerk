@@ -25,6 +25,21 @@ project uses [Semantic Versioning](https://semver.org/).
   their nets, in the order of their pads so they never cross, out of the row
   of pads and onto their lanes at 45°. A click on a pad of one of the nets
   at the far end lands every track on its own pad.
+- **Built-in autorouter** (Autorouter → Built-in): routes the unrouted
+  connections with 45° bends on the layers you choose, with vias between
+  them, sizes and clearances from the design rules, locked tracks kept. A
+  multi-layer A* search on occupancy grids finds the ways, every segment and
+  via is checked against the real copper and every rule, and connections
+  that find no way take others out of their way and route them again (rip-up
+  and reroute). It runs in the background with its progress and can be
+  stopped; the result goes in as one step, with the zones filled again.
+  `ewerk board route` and the MCP tool `route_board` use it too (`--ripup`,
+  `--no-vias`).
+
+### Changed
+
+- The autorouter dialog has two tabs: the built-in autorouter and external
+  autorouters through Specctra DSN/SES files.
 
 ## [0.22.0] - 2026-11-23
 

@@ -148,7 +148,7 @@ export const en = {
     boardSetup: 'Board: set up the board (stack-up, presets, outline)',
     designRules: 'Board: design rules and net classes',
     importDxf: 'Board: import a DXF drawing',
-    autorouter: 'Board: external autorouter (Specctra DSN/SES, Freerouting)',
+    autorouter: 'Board: autorouter (built-in, or external through Specctra DSN/SES)',
     lengths: 'Board: lengths and length matching',
     teardrops: 'Board: add or remove teardrops',
     roundCorners: 'Board: round the corners of tracks with arcs',

@@ -543,6 +543,26 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`pcb.presets` lists the board presets. `pcb.applyPreset {\"doc\", \"preset\": \"standard-4l\"}` (`board-preset`) sets the stack-up of the board and the minimums and `Default` class of the rules.",
     ),
     (
+        "pcb.autoroute",
+        "`{\"doc\", \"nets\"?: [names], \"layers\"?, \"vias\"?, \"corners\"?, \"passes\"?, \"ripup\"?, \"width\"?, \"wait\"?}` → `{\"job\"}`: starts the built-in autorouter on a copy of the board in the background: every unrouted connection (of `nets`, default all) with 45° bends (`corners: \"90\"` allows right angles) on `layers` (default all) and through vias (`vias: false`: none), the sizes from the design rules (`width` for every net), up to `passes` rip-up passes (default 6); `ripup` takes the unlocked routing of the nets out first. Locked tracks stay. With `wait` it runs in the call and applies the result at once (`auto-route`), replying the summary of `pcb.autorouteStatus`.",
+    ),
+    (
+        "pcb.autorouteApply",
+        "`{\"job\"}` (`auto-route`): puts the result of a finished run into the board as one step (`select`: the new tracks and vias); fails when the board changed meanwhile.",
+    ),
+    (
+        "pcb.autorouteCancel",
+        "`{\"job\"}`: stops a run; what it routed so far can still be applied.",
+    ),
+    (
+        "pcb.autorouteDiscard",
+        "`{\"job\"}`: stops a run and forgets its result.",
+    ),
+    (
+        "pcb.autorouteStatus",
+        "`{\"job\"}` → `{\"state\": \"running\" | \"done\", \"progress\": {\"pass\", \"passes\", \"routed\", \"total\"}, \"seconds\", \"result\"?}`: how far a run is; when it is done `result` holds `routed`, `total`, `failed` (`[{\"net\", \"from\", \"to\"}]`), `nets` (connections routed per net), `tracks`, `vias`, `removed`, `passes`, `cancelled` and the grid pitch.",
+    ),
+    (
         "pcb.backApply",
         "The same for back annotation: `setDesignator`, `setValue` and `setFootprint` changes from the board to the schematic (`update-schematic`).",
     ),
