@@ -45,6 +45,8 @@ export interface DrcReport {
   };
   readonly airwires: readonly Airwire[];
   readonly ruleErrors: readonly { rule: string; message: string; position: number }[];
+  /** Findings counted but not listed (more than 10,000 of one check). */
+  readonly hidden?: readonly { code: string; severity: string; count: number }[];
 }
 
 export interface DrcState {

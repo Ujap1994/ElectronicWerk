@@ -88,6 +88,23 @@ pub struct Finding {
     pub excluded: bool,
 }
 
+/// At most this many findings of one code are listed in a report; the
+/// others are counted (a board with a million clearance errors would need
+/// gigabytes for the list, and nobody reads it).
+pub const LISTED_PER_CODE: usize = 10_000;
+
+/// Findings of one code that are counted but not listed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Hidden {
+    /// Check code.
+    pub code: String,
+    /// Severity.
+    pub severity: ErcSeverity,
+    /// How many are not listed.
+    pub count: usize,
+}
+
 /// Counts of a report.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -114,6 +131,10 @@ pub struct Report {
     pub airwires: Vec<Airwire>,
     /// Syntax errors in custom rules.
     pub rule_errors: Vec<RuleError>,
+    /// Findings counted but not listed (more than [`LISTED_PER_CODE`] of one
+    /// code).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<Hidden>,
 }
 
 /// Codes of checks that look at items in one place; the others look at the
@@ -278,6 +299,9 @@ struct Context<'a> {
     settings: &'a ew_model::rules::DrcSettings,
     exclusions: HashSet<&'a str>,
     findings: HashMap<String, Finding>,
+    /// Findings kept per code, and those only counted beyond the limit.
+    per_code: HashMap<String, usize>,
+    hidden: BTreeMap<String, Hidden>,
     no_net: NetInfo,
 }
 
@@ -355,6 +379,21 @@ impl Context<'_> {
             let _ = write!(key, ":{layer}");
         }
         let excluded = self.exclusions.contains(key.as_str());
+        // Beyond the limit a finding is only counted (accepted ones are
+        // always kept, so they can be taken back).
+        if !excluded && !self.findings.contains_key(&key) {
+            let kept = self.per_code.entry(code.to_owned()).or_insert(0);
+            if *kept >= LISTED_PER_CODE {
+                let hidden = self.hidden.entry(code.to_owned()).or_insert(Hidden {
+                    code: code.to_owned(),
+                    severity,
+                    count: 0,
+                });
+                hidden.count += 1;
+                return;
+            }
+            *kept += 1;
+        }
         let finding = Finding {
             code: code.to_owned(),
             severity,
@@ -424,6 +463,8 @@ pub fn check_with(
         settings: rules.map_or(&defaults, |r| &r.drc),
         exclusions: pcb.drc_exclusions.iter().map(String::as_str).collect(),
         findings: HashMap::new(),
+        per_code: HashMap::new(),
+        hidden: BTreeMap::new(),
         no_net: NetInfo {
             name: String::new(),
             class: ew_model::rules::DEFAULT_NET_CLASS.to_owned(),
@@ -477,13 +518,15 @@ pub fn check_with(
         findings.push(extra);
     }
     sort(&mut findings);
-    let counts = count(&findings, conn.airwires.len());
+    let hidden: Vec<Hidden> = std::mem::take(&mut ctx.hidden).into_values().collect();
+    let counts = count(&findings, &hidden, conn.airwires.len());
     (
         Report {
             findings,
             counts,
             airwires: conn.airwires,
             rule_errors,
+            hidden,
         },
         memory,
     )
@@ -502,11 +545,18 @@ fn sort(findings: &mut [Finding]) {
     findings.sort_by(order);
 }
 
-fn count(findings: &[Finding], unrouted: usize) -> Counts {
+fn count(findings: &[Finding], hidden: &[Hidden], unrouted: usize) -> Counts {
     let mut counts = Counts {
         unrouted,
         ..Counts::default()
     };
+    for h in hidden {
+        match h.severity {
+            ErcSeverity::Error => counts.errors += h.count,
+            ErcSeverity::Warning => counts.warnings += h.count,
+            ErcSeverity::Ignore => {}
+        }
+    }
     for finding in findings {
         if finding.excluded {
             counts.excluded += 1;
@@ -557,12 +607,22 @@ pub fn merge(previous: Report, fresh: Report, region: BBox, max_clearance: f64) 
         findings.push(finding);
     }
     findings.extend(rest);
-    let counts = count(&findings, fresh.airwires.len());
+    // Findings beyond the listing limit: those of the earlier check stay
+    // (an estimate until the next full check), the region's are added.
+    let mut hidden = previous.hidden;
+    for h in fresh.hidden {
+        match hidden.iter_mut().find(|own| own.code == h.code) {
+            Some(own) => own.count += h.count,
+            None => hidden.push(h),
+        }
+    }
+    let counts = count(&findings, &hidden, fresh.airwires.len());
     Report {
         findings,
         counts,
         airwires: fresh.airwires,
         rule_errors: fresh.rule_errors,
+        hidden,
     }
 }
 
@@ -2079,6 +2139,30 @@ mod tests {
         );
         let merged = merge(full, fresh, region, 200_000.0);
         assert!(!merged.findings.iter().any(|f| f.code == "clearance"));
+    }
+
+    #[test]
+    fn findings_beyond_the_listing_limit_are_counted() {
+        let hidden = vec![Hidden {
+            code: "clearance".into(),
+            severity: ErcSeverity::Error,
+            count: 5,
+        }];
+        let counts = count(&[], &hidden, 2);
+        assert_eq!((counts.errors, counts.warnings, counts.unrouted), (5, 0, 2));
+        // A region check keeps the hidden ones of the full check.
+        let previous = Report {
+            hidden: hidden.clone(),
+            ..Report::default()
+        };
+        let merged = merge(
+            previous,
+            Report::default(),
+            BBox::of(V::new(0.0, 0.0)).grow(1e6),
+            0.0,
+        );
+        assert_eq!(merged.counts.errors, 5);
+        assert_eq!(merged.hidden, hidden);
     }
 
     #[test]

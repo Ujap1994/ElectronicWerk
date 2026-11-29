@@ -289,6 +289,8 @@ export const boardEn = {
     close: 'Close the design rules check',
     notRun: 'The check has not run yet.',
     clean: 'No problems: the board keeps every rule and every connection is routed.',
+    hidden:
+      '{count} more findings are counted but not listed: at most 10,000 of each check are listed.',
     zoom: 'Show on the board',
     exclude: 'Accept this finding',
     include: 'Report this finding again',

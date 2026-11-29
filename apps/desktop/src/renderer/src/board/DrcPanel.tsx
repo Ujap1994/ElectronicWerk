@@ -250,6 +250,13 @@ export function DrcPanel({
           ))}
         </ul>
       )}
+      {report !== null && (report.hidden?.length ?? 0) > 0 && (
+        <p className="erc__note" data-testid="drc-hidden">
+          {t('board.drc.hidden', {
+            count: (report.hidden ?? []).reduce((sum, entry) => sum + entry.count, 0),
+          })}
+        </p>
+      )}
     </section>
   );
 }

@@ -301,6 +301,8 @@ export const boardDe: Messages['board'] = {
     settings: 'Schweregrade der Prüfungen',
     close: 'Designregelprüfung schließen',
     notRun: 'Die Prüfung ist noch nicht gelaufen.',
+    hidden:
+      '{count} weitere Befunde sind gezählt, aber nicht aufgelistet: Je Prüfung werden höchstens 10.000 aufgelistet.',
     clean: 'Keine Probleme: Die Platine hält alle Regeln ein und jede Verbindung ist verlegt.',
     zoom: 'Auf der Platine zeigen',
     exclude: 'Diesen Befund akzeptieren',
