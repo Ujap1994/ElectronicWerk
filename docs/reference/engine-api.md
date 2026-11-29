@@ -684,6 +684,7 @@ project.
 | `doc`      | UUID   | A schematic sheet or board                                                                                                 |
 | `encoding` | string | `base64` (default): `data` is the buffer in base64; `none`: `data` is `null` (metadata only)                               |
 | `labels`   | object | Optional title block labels in the UI language: `file`, `size`, `date`, `revision` (default `File`, `Size`, `Date`, `Rev`) |
+| `source`   | object | Optional other version of the document, as for [`compare.documents`](#comparison) (default: the open document)             |
 
 Returns everything the view draws for the document. The metadata is JSON;
 the primitives are one little-endian binary buffer (`data`). The desktop app
@@ -2189,6 +2190,65 @@ suffix (`_2`). Returns `{"symbol", "footprint", "component", "model",
 `parts/<name>.part.json` in the open project, else next to its datasheet —
 and returns `{"path"}`. `part.draftLoad` `{"path"}` reads one back. AI
 agents correct drafts in between (see [AI agents](../guide/automation#parts-from-datasheets)).
+
+## Comparison
+
+See [Comparing versions](../guide/compare).
+
+### `compare.documents`
+
+| Parameter | Type   | Meaning                                                    |
+| --------- | ------ | ---------------------------------------------------------- |
+| `doc`     | UUID   | A document of the open project (sheet, board or any other) |
+| `base`    | object | The older version                                          |
+| `target`  | object | The newer version (default `{"kind": "current"}`)          |
+
+A version is one of:
+
+| Version                                        | Meaning                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| `{"kind": "current"}`                          | The open document with its unsaved changes                      |
+| `{"kind": "saved"}`                            | The document's file as last saved (empty if never saved)        |
+| `{"kind": "file", "path": "…"}`                | Another file of the same kind                                   |
+| `{"kind": "text", "text": "…", "label": "…"?}` | The content of a file — the desktop app passes Git revisions so |
+
+Compares the two versions object by object (by id) and returns:
+
+```json
+{
+  "base": { "kind": "text", "label": "5c3056c" },
+  "target": { "kind": "current" },
+  "entries": [
+    {
+      "status": "changed",
+      "kind": "footprint",
+      "id": "0a64e4a4-…",
+      "label": "C3",
+      "fields": ["at"],
+      "bounds": [29861100, 29600000, 32361100, 32400000],
+      "baseBounds": [29861100, 23600000, 32361100, 26400000]
+    },
+    { "status": "added", "kind": "track", "id": "…", "label": "N00041", "bounds": [ … ] }
+  ],
+  "properties": [],
+  "counts": { "added": 14, "removed": 0, "changed": 1 }
+}
+```
+
+`status` is `added`, `removed` or `changed`, in that order in the list
+removed, changed, added. `kind` is the singular of the collection the
+object is in (`footprint`, `track`, `via`, `zone`, `symbol`, `wire`,
+`label`, `busEntry` …); `label` is its designator, name, text or net;
+`fields` are the changed fields. For sheets and boards `bounds` is the area
+in the newer version and `baseBounds` in the older one (nm; a changed object
+has `baseBounds` only when it moved). `properties` are document fields that
+changed (`name`, `stackup`, `page` …).
+
+### `compare.files`
+
+`{"base": "…", "target": "…"}`. Two document files of one kind compared the
+same way, without a project and without areas: `{"entries", "properties",
+"counts"}`. The kind comes from the extension of `target` (or `base`).
 
 ## Import
 

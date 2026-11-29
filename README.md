@@ -172,6 +172,9 @@ B.netclass != 'HV'`)
 - **Gerber files to a board:** Gerber, drill and IPC-D-356 files (also in a
   ZIP archive) become an editable board — tracks, pads, vias, zones, parts
   and nets from the X2 attributes, the netlist or the connected copper
+- **Version comparison** of sheets and boards: the last save, another file
+  or any Git revision against now, with every added, changed and removed
+  object marked in colour and listed; `ewerk diff` on the command line
 - **KiCad export:** every project as a KiCad project (KiCad 8 format, opened
   by KiCad 8 to 10) with all sheets, the board, the project libraries and
   the design rules; checked by a round trip and by KiCad itself

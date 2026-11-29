@@ -94,6 +94,7 @@ export default defineConfig({
           { text: 'Importing KiCad projects', link: '/guide/import-kicad' },
           { text: 'Importing Eagle projects', link: '/guide/import-eagle' },
           { text: 'Gerber files to a board', link: '/guide/gerber-import' },
+          { text: 'Comparing versions', link: '/guide/compare' },
           { text: 'Exporting to KiCad', link: '/guide/export-kicad' },
           { text: 'Netlists', link: '/guide/netlists' },
           { text: 'The base library', link: '/guide/library' },

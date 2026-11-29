@@ -110,6 +110,17 @@ enum Command {
     /// Generate manufacturing outputs (Gerber, drill, BOM, prints, …).
     #[command(subcommand)]
     Outputs(OutputsCommand),
+    /// Compare two versions of a schematic, board or other document file:
+    /// what was added, removed and changed (exit code 1 if they differ).
+    Diff {
+        /// The older version (for a Git revision: `<(git show REV:path)`).
+        base: PathBuf,
+        /// The newer version.
+        target: PathBuf,
+        /// Print machine-readable JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Export the 3D model of a board (STEP, GLB or VRML).
     #[command(name = "export-3d")]
     Export3d(Export3dArgs),

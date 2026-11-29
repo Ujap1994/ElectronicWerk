@@ -23,6 +23,7 @@ import { catalogRequest } from './library/stores';
 import { useProject } from './project/ProjectProvider';
 import { activeBoard } from './board/stores';
 import { outputCommands } from './outputs/stores';
+import { compareCommand } from './compare/stores';
 import { open3dCommand, openAssemblyCommand } from './view3d/stores';
 import { GithubHost } from './github/GithubHost';
 import { cloneOpen, signInOpen, sourceControlCommand } from './github/stores';
@@ -241,6 +242,7 @@ export function App(): ReactNode {
   const outputs = useSyncExternalStore(outputCommands.subscribe, outputCommands.get);
   const open3d = useSyncExternalStore(open3dCommand.subscribe, open3dCommand.get);
   const openAssembly = useSyncExternalStore(openAssemblyCommand.subscribe, openAssemblyCommand.get);
+  const openCompare = useSyncExternalStore(compareCommand.subscribe, compareCommand.get);
   const sourceControl = useSyncExternalStore(
     sourceControlCommand.subscribe,
     sourceControlCommand.get,
@@ -306,6 +308,9 @@ export function App(): ReactNode {
       ...(open3d === null
         ? []
         : ([{ id: 'view-3d', label: 'commands.view3d', run: open3d }] satisfies Command[])),
+      ...(openCompare === null
+        ? []
+        : [{ id: 'compare', label: 'commands.compare' as const, run: openCompare }]),
       ...(openAssembly === null
         ? []
         : ([
@@ -558,6 +563,7 @@ export function App(): ReactNode {
       outputs,
       open3d,
       openAssembly,
+      openCompare,
       sourceControl,
       githubOn,
       startKicadImport,

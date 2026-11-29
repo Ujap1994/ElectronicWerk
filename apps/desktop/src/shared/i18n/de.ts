@@ -119,6 +119,7 @@ export const de: Messages = {
     importKicad: 'KiCad-Projekt importieren',
     importEagle: 'Eagle-Projekt importieren',
     importGerber: 'Gerber-Dateien als Platine importieren',
+    compare: 'Versionen des offenen Dokuments vergleichen',
     openLibrary: 'Bibliothek öffnen',
     calculators:
       'Rechner: Spannungsteiler, Regler, E-Reihen, Strom von Bahnen und Vias, Schmelzstrom',
@@ -695,6 +696,8 @@ export const de: Messages = {
     gerberFilter: 'Gerber- und Bohrdateien',
     gerberImportTitle: 'Gerber-, Bohr- und Netzlistendateien importieren',
     gerberImportFilter: 'Gerber-, Bohr-, Netzlisten- und ZIP-Dateien',
+    compareTitle: 'Mit einer Datei vergleichen',
+    documentFilter: 'Schaltpläne und Platinen',
     allFiles: 'Alle Dateien',
   },
   languages: {

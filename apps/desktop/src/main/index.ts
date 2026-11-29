@@ -46,6 +46,7 @@ import {
 } from './dialogs';
 import { EngineManager } from './engine';
 import { writeExport } from './export';
+import { fileAt, fileHistory } from './history';
 import { buildMenu } from './menu';
 import { projectFromArgv } from './open-path';
 import { LIBRARY_TAG } from '@shared/library';
@@ -373,6 +374,20 @@ function main(): void {
             typeof defaultPath === 'string' ? defaultPath : '',
             isFolderPurpose(purpose) ? purpose : 'location',
           )
+        : null,
+    );
+
+    ipcMain.handle(IPC.historyLog, (event, root: unknown, file: unknown) =>
+      isTrustedSender(event.senderFrame) && typeof root === 'string' && typeof file === 'string'
+        ? fileHistory(root, file)
+        : [],
+    );
+    ipcMain.handle(IPC.historyFile, (event, root: unknown, file: unknown, oid: unknown) =>
+      isTrustedSender(event.senderFrame) &&
+      typeof root === 'string' &&
+      typeof file === 'string' &&
+      typeof oid === 'string'
+        ? fileAt(root, file, oid)
         : null,
     );
 

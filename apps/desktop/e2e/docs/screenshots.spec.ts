@@ -32,6 +32,7 @@ import {
   type LaunchOptions,
 } from '../fixtures';
 import { startFakeGithub, type FakeGithub } from '../../test/github-server';
+import { commitAll } from '../git-helpers';
 import { auditPage } from './ui-audit';
 import {
   openDocument,
@@ -3729,6 +3730,44 @@ test('assembly', async () => {
   await second.waitForTimeout(400);
   await second.mouse.move(5, 5);
   await shoot(second, 'assembly-workbench');
+  await close();
+});
+
+test('version comparison', async () => {
+  test.setTimeout(240_000);
+  freshProjects();
+  const { app, page, close } = await start({ settings: { theme: 'light' } });
+  await page.setViewportSize({ width: 1400, height: 860 });
+  await createDemo(page, 'Sensor Board');
+  await page.getByTestId('toolbar-close').click();
+  // Two commits: the demo, then a part moved and the last connections
+  // routed (with the command-line tool).
+  const project = join(PROJECTS, 'Sensor Board');
+  const first = await commitAll(project, 'First layout');
+  const ewerk = (...args: string[]): string =>
+    execFileSync(ewerkBinary(), args, {
+      env: { ...process.env, EW_LIBRARY_DIR: join(PROJECTS, '..', 'no-library') },
+      encoding: 'utf8',
+    });
+  ewerk('board', 'place', project, 'C3', '--at', '31.1111,31');
+  ewerk('board', 'route', project);
+  await commitAll(project, 'C3 moved, last connections routed');
+  await queueDialogAnswer(app, join(project, 'Sensor Board.ewproj'));
+  await page.getByTestId('open-project').click();
+  await page.getByTestId('workspace').waitFor();
+  await page.locator('[data-testid^="tree-doc:"]', { hasText: 'Sensor Board' }).first().click();
+  await shoot(page.getByTestId('details-compare'), 'compare-button');
+  await page.getByTestId('details-compare').click();
+  await expect(page.getByTestId('compare-canvas')).toHaveAttribute('data-ready', 'true', {
+    timeout: 30_000,
+  });
+  await page.getByTestId('compare-base').selectOption(`rev:${first}`);
+  await expect(page.getByTestId('compare-summary')).toContainText('1 changed');
+  await page.getByTestId('compare-entry').filter({ hasText: 'C3' }).click();
+  await page.waitForTimeout(400);
+  await page.mouse.move(5, 5);
+  await shoot(page, 'compare-board');
+  await shoot(page.locator('.compare-view__panel'), 'compare-panel');
   await close();
 });
 

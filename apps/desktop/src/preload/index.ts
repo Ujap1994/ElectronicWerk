@@ -74,6 +74,10 @@ const api: EwApi = {
       ipcRenderer.send(IPC.assemblyOpen, doc, name);
     },
   },
+  history: {
+    log: (root, file) => ipcRenderer.invoke(IPC.historyLog, root, file),
+    file: (root, file, oid) => ipcRenderer.invoke(IPC.historyFile, root, file, oid),
+  },
   providers: {
     open: (id, page, query) => {
       ipcRenderer.send(IPC.providersOpen, id, page, query ?? '');

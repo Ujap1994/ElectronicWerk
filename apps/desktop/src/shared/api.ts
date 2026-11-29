@@ -40,6 +40,8 @@ export const IPC = {
   dialogSaveArchive: 'dialog:save-archive',
   dialogChooseImport: 'dialog:choose-import',
   dialogChooseGerbers: 'dialog:choose-gerbers',
+  historyLog: 'history:log',
+  historyFile: 'history:file',
   exportSave: 'export:save',
   projectsLocation: 'projects:default-location',
   recentGet: 'recent:get',
@@ -161,6 +163,16 @@ export interface SettingsSnapshot {
   readonly language: Language;
 }
 
+/** A commit that changed a file. */
+export interface FileRevision {
+  readonly oid: string;
+  /** ISO 8601 time of the commit. */
+  readonly date: string;
+  readonly author: string;
+  /** First line of the message. */
+  readonly message: string;
+}
+
 /** Menu commands forwarded to the renderer. */
 export type MenuAction =
   | 'settings'
@@ -209,7 +221,8 @@ export type ImportKind =
   | 'kicadLibraryFile'
   | 'kicadLibraryFolder'
   | 'dxf'
-  | 'ses';
+  | 'ses'
+  | 'compareFile';
 
 export function isImportKind(value: unknown): value is ImportKind {
   return (
@@ -219,7 +232,8 @@ export function isImportKind(value: unknown): value is ImportKind {
     value === 'kicadLibraryFile' ||
     value === 'kicadLibraryFolder' ||
     value === 'dxf' ||
-    value === 'ses'
+    value === 'ses' ||
+    value === 'compareFile'
   );
 }
 
@@ -306,6 +320,13 @@ export interface EwApi {
   readonly assembly: {
     /** Shows the assembly assistant of a board in its own window. */
     open: (doc: string, name: string) => void;
+  };
+  /** The Git history of the project's files (local, for comparisons). */
+  readonly history: {
+    /** The commits that changed a file (path relative to the project). */
+    log: (root: string, file: string) => Promise<readonly FileRevision[]>;
+    /** The file's content at a commit, or `null`. */
+    file: (root: string, file: string, oid: string) => Promise<string | null>;
   };
   readonly providers: {
     /** Opens a provider's website in its provider window. */

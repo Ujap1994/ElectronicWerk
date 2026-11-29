@@ -863,6 +863,51 @@ impl SceneBuilder {
     }
 }
 
+impl Scene {
+    /// The bounding box of every object (absolute nm), children included in
+    /// their parent's box, by id.
+    #[must_use]
+    pub fn object_boxes(&self) -> HashMap<u128, [f64; 4]> {
+        let o = &self.meta.objects;
+        let count = o.count as usize;
+        let origin = [self.meta.origin[0] as f64, self.meta.origin[1] as f64];
+        let f32_at = |at: usize| -> f64 {
+            self.data
+                .get(at..at + 4)
+                .and_then(|b| b.try_into().ok())
+                .map_or(0.0, |b: [u8; 4]| f64::from(f32::from_le_bytes(b)))
+        };
+        let mut out: HashMap<u128, [f64; 4]> = HashMap::with_capacity(count);
+        for i in 0..count {
+            let id_at = o.ids as usize + i * 16;
+            let Some(id) = self
+                .data
+                .get(id_at..id_at + 16)
+                .and_then(|b| b.try_into().ok())
+                .map(u128::from_be_bytes)
+            else {
+                continue;
+            };
+            let at = o.boxes as usize + i * 16;
+            let b = [
+                f32_at(at) + origin[0],
+                f32_at(at + 4) + origin[1],
+                f32_at(at + 8) + origin[0],
+                f32_at(at + 12) + origin[1],
+            ];
+            out.entry(id)
+                .and_modify(|e| {
+                    e[0] = e[0].min(b[0]);
+                    e[1] = e[1].min(b[1]);
+                    e[2] = e[2].max(b[2]);
+                    e[3] = e[3].max(b[3]);
+                })
+                .or_insert(b);
+        }
+        out
+    }
+}
+
 /// Document-level values for [`SceneBuilder::finish`].
 #[derive(Debug, Clone)]
 pub struct Header {

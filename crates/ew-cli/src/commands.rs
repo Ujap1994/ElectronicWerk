@@ -114,6 +114,7 @@ pub fn run(command: Command, out: &mut impl Write) -> Outcome {
         Command::System(command) => crate::system::run(command, out),
         Command::Outputs(command) => outputs(command, out),
         Command::Export3d(args) => export_3d(&args, out),
+        Command::Diff { base, target, json } => diff(&base, &target, json, out),
         Command::Synth {
             size,
             dir,
@@ -122,6 +123,108 @@ pub fn run(command: Command, out: &mut impl Write) -> Outcome {
         } => synth(&size, &dir, seed, json, out),
         Command::Bench { size, json } => bench(&size, json, out),
     }
+}
+
+/// `ewerk diff`: two document files compared object by object.
+fn diff(base: &Path, target: &Path, json: bool, out: &mut impl Write) -> Outcome {
+    let mut engine = Engine::without_journal();
+    // A file given by the shell as `<(…)` is a pipe: read it here.
+    let read = |path: &Path| -> Result<PathBuf, Failure> {
+        let has_kind = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.starts_with("ew"));
+        if has_kind {
+            return Ok(path.to_path_buf());
+        }
+        Err(Failure(format!(
+            "{} is not an ElectronicWerk document (.ewsch, .ewpcb, .ewlib, .ewrules, .ewout, .ewsys)",
+            path.display()
+        )))
+    };
+    // The kind comes from whichever file has an extension; a pipe takes it
+    // from the other one.
+    let (base_path, target_path) = match (read(base), read(target)) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(_), Ok(b)) => (copy_with_extension(base, &b)?, b),
+        (Ok(a), Err(_)) => {
+            let b = copy_with_extension(target, &a)?;
+            (a, b)
+        }
+        (Err(error), Err(_)) => return Err(error),
+    };
+    let result = call(
+        &mut engine,
+        "compare.files",
+        json!({"base": base_path, "target": target_path}),
+    )?;
+    let entries = result["entries"].as_array().cloned().unwrap_or_default();
+    let properties = result["properties"].as_array().cloned().unwrap_or_default();
+    if json {
+        print_json(out, &result)?;
+    } else if entries.is_empty() && properties.is_empty() {
+        writeln!(out, "No differences.")?;
+    } else {
+        for e in &entries {
+            let sign = match e["status"].as_str() {
+                Some("added") => '+',
+                Some("removed") => '-',
+                _ => '~',
+            };
+            let fields: Vec<&str> = e["fields"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            let label = e["label"].as_str().unwrap_or("");
+            write!(
+                out,
+                "{sign} {} {}",
+                e["kind"].as_str().unwrap_or(""),
+                if label.is_empty() {
+                    e["id"].as_str().unwrap_or("")
+                } else {
+                    label
+                }
+            )?;
+            if fields.is_empty() {
+                writeln!(out)?;
+            } else {
+                writeln!(out, " ({})", fields.join(", "))?;
+            }
+        }
+        for p in &properties {
+            writeln!(out, "~ document {}", p.as_str().unwrap_or(""))?;
+        }
+        let counts = &result["counts"];
+        writeln!(
+            out,
+            "{} added, {} removed, {} changed",
+            counts["added"], counts["removed"], counts["changed"]
+        )?;
+    }
+    Ok(if entries.is_empty() && properties.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+/// A file without a document extension (a pipe) copied to a temporary file
+/// with the extension of `like`.
+fn copy_with_extension(path: &Path, like: &Path) -> Result<PathBuf, Failure> {
+    let bytes =
+        std::fs::read(path).map_err(|e| Failure(format!("cannot read {}: {e}", path.display())))?;
+    let extension = like.extension().and_then(|e| e.to_str()).unwrap_or("ewpcb");
+    let target = std::env::temp_dir().join(format!(
+        "ewerk-diff-{}-{}.{extension}",
+        std::process::id(),
+        ew_model::id::Id::random()
+    ));
+    std::fs::write(&target, bytes)
+        .map_err(|e| Failure(format!("cannot write {}: {e}", target.display())))?;
+    Ok(target)
 }
 
 fn info(json: bool, out: &mut impl Write) -> Outcome {

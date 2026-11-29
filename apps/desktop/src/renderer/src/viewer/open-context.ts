@@ -29,6 +29,13 @@ export function useOpen3d(): ((document: DocumentSummary) => void) | null {
   return use(Open3dContext);
 }
 
+/** Opens the version comparison of a sheet or board in a tab (provided by the workspace). */
+export const OpenCompareContext = createContext<((document: DocumentSummary) => void) | null>(null);
+
+export function useOpenCompare(): ((document: DocumentSummary) => void) | null {
+  return use(OpenCompareContext);
+}
+
 /** Opens the assembly assistant of a board in a tab (provided by the workspace). */
 export const OpenAssemblyContext = createContext<((document: DocumentSummary) => void) | null>(
   null,

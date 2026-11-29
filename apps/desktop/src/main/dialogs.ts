@@ -106,6 +106,11 @@ const IMPORT_DIALOGS = {
     filter: 'dialogs.sesFilter',
     extensions: ['ses'],
   },
+  compareFile: {
+    title: 'dialogs.compareTitle',
+    filter: 'dialogs.documentFilter',
+    extensions: ['ewsch', 'ewpcb'],
+  },
 } as const;
 
 /** Asks for a file or folder to import. */

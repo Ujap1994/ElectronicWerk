@@ -22,6 +22,7 @@ pub mod blocks;
 pub mod board3d;
 pub mod calc;
 pub mod change;
+pub mod compare;
 pub mod datasheet;
 pub mod design;
 pub mod docs;

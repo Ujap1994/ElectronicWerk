@@ -17,7 +17,14 @@ import { useAppState } from '../state';
 import { AssemblyView } from '../assembly/AssemblyView';
 import { Board3dView } from '../view3d/Board3dView';
 import { open3dCommand, openAssemblyCommand } from '../view3d/stores';
-import { Open3dContext, OpenAssemblyContext, OpenDocumentContext } from '../viewer/open-context';
+import { CompareView } from '../compare/CompareView';
+import { compareCommand } from '../compare/stores';
+import {
+  Open3dContext,
+  OpenAssemblyContext,
+  OpenCompareContext,
+  OpenDocumentContext,
+} from '../viewer/open-context';
 import { DocumentDetails } from './DocumentDetails';
 import { DocumentViewer, forgetViewMemories } from './DocumentViewer';
 import { Icon, type IconName } from './Icon';
@@ -75,6 +82,7 @@ const TAB_ICONS: Readonly<Record<string, IconName>> = {
   gerber: 'layers',
   view3d: 'cube',
   assembly: 'tweezers',
+  compare: 'history',
 };
 
 /**
@@ -192,6 +200,11 @@ export function ProjectWorkspace({
     setTabs((current) => (current.includes(id) ? current : [...current, id]));
     setActiveTab(id);
   }, []);
+  const openCompare = useCallback((document: DocumentSummary) => {
+    const id = `cmp:${document.id}`;
+    setTabs((current) => (current.includes(id) ? current : [...current, id]));
+    setActiveTab(id);
+  }, []);
   const openGerber = useCallback((name: string, paths: readonly string[]) => {
     const id = `gerber:${name}`;
     setGerberTabs((current) => ({ ...current, [id]: { name, paths } }));
@@ -220,6 +233,22 @@ export function ProjectWorkspace({
       openAssemblyCommand.set(null);
     };
   }, [firstBoard, open3d, openAssembly]);
+  // The palette compares the open sheet or board, else the first board.
+  useEffect(() => {
+    const open = project?.documents.find((entry) => entry.id === activeTab);
+    const compared =
+      open !== undefined && (open.kind === 'pcb' || open.kind === 'schematic') ? open : firstBoard;
+    compareCommand.set(
+      compared === null
+        ? null
+        : () => {
+            openCompare(compared);
+          },
+    );
+    return () => {
+      compareCommand.set(null);
+    };
+  }, [project, activeTab, firstBoard, openCompare]);
   const jobName = t('defaults.outputJob');
   useEffect(() => {
     outputCommands.set({
@@ -274,6 +303,18 @@ export function ProjectWorkspace({
               name: t('assembly.tab', { name: board.name }),
               kind: 'assembly',
               document: board,
+              gerber: null,
+            };
+      }
+      if (id.startsWith('cmp:')) {
+        const compared = project.documents.find((entry) => `cmp:${entry.id}` === id);
+        return compared === undefined
+          ? undefined
+          : {
+              id,
+              name: t('exchange.compare.tab', { name: compared.name }),
+              kind: 'compare',
+              document: compared,
               gerber: null,
             };
       }
@@ -429,130 +470,134 @@ export function ProjectWorkspace({
       <OpenDocumentContext value={openDocument}>
         <Open3dContext value={open3d}>
           <OpenAssemblyContext value={openAssembly}>
-            <OpenGerberContext value={openGerber}>
-              <div className="workspace__body">
-                <aside className="workspace__sidebar">
-                  <ProjectTree
-                    selected={selectionKey(target)}
-                    onSelect={(next) => {
-                      setTarget(next);
-                      if (active !== null) {
-                        setActiveTab(null);
-                      }
-                    }}
-                  />
-                </aside>
-                <div className="workspace__main">
-                  {openTabs.length > 0 && (
-                    <div className="tabs" role="tablist" aria-label={t('viewer.tabs')}>
-                      <button
-                        type="button"
-                        role="tab"
-                        className="tabs__tab"
-                        aria-selected={active === null}
-                        data-testid="tab-details"
-                        onClick={() => {
+            <OpenCompareContext value={openCompare}>
+              <OpenGerberContext value={openGerber}>
+                <div className="workspace__body">
+                  <aside className="workspace__sidebar">
+                    <ProjectTree
+                      selected={selectionKey(target)}
+                      onSelect={(next) => {
+                        setTarget(next);
+                        if (active !== null) {
                           setActiveTab(null);
-                        }}
-                      >
-                        <Icon name="info" size={16} />
-                        <span>{t('viewer.details')}</span>
-                      </button>
-                      {openTabs.map((document) => (
-                        <div
-                          key={document.id}
-                          className="tabs__item"
-                          data-selected={document.id === active?.id}
+                        }
+                      }}
+                    />
+                  </aside>
+                  <div className="workspace__main">
+                    {openTabs.length > 0 && (
+                      <div className="tabs" role="tablist" aria-label={t('viewer.tabs')}>
+                        <button
+                          type="button"
+                          role="tab"
+                          className="tabs__tab"
+                          aria-selected={active === null}
+                          data-testid="tab-details"
+                          onClick={() => {
+                            setActiveTab(null);
+                          }}
                         >
-                          <button
-                            type="button"
-                            role="tab"
-                            className="tabs__tab"
-                            aria-selected={document.id === active?.id}
-                            data-testid={`tab-${document.id}`}
-                            onClick={() => {
-                              setActiveTab(document.id);
-                            }}
+                          <Icon name="info" size={16} />
+                          <span>{t('viewer.details')}</span>
+                        </button>
+                        {openTabs.map((document) => (
+                          <div
+                            key={document.id}
+                            className="tabs__item"
+                            data-selected={document.id === active?.id}
                           >
-                            <Icon name={TAB_ICONS[document.kind] ?? 'schematic'} size={16} />
-                            <span>{document.name}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="tabs__close"
-                            aria-label={t('viewer.closeTab', { name: document.name })}
-                            title={t('viewer.closeTab', { name: document.name })}
-                            data-testid={`tab-close-${document.id}`}
-                            onClick={() => {
-                              closeTab(document.id);
+                            <button
+                              type="button"
+                              role="tab"
+                              className="tabs__tab"
+                              aria-selected={document.id === active?.id}
+                              data-testid={`tab-${document.id}`}
+                              onClick={() => {
+                                setActiveTab(document.id);
+                              }}
+                            >
+                              <Icon name={TAB_ICONS[document.kind] ?? 'schematic'} size={16} />
+                              <span>{document.name}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="tabs__close"
+                              aria-label={t('viewer.closeTab', { name: document.name })}
+                              title={t('viewer.closeTab', { name: document.name })}
+                              data-testid={`tab-close-${document.id}`}
+                              onClick={() => {
+                                closeTab(document.id);
+                              }}
+                            >
+                              <Icon name="close" size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {active === null ? (
+                      <main className="workspace__details" data-testid="details">
+                        <DocumentDetails target={target} />
+                      </main>
+                    ) : (
+                      <main className="workspace__viewer">
+                        {active.gerber !== null ? (
+                          <GerberViewer
+                            key={`${active.id}:${active.gerber.paths.join('|')}`}
+                            name={active.gerber.name}
+                            paths={active.gerber.paths}
+                            units={project.settings.units}
+                          />
+                        ) : active.document === null ? null : active.kind === 'assembly' ? (
+                          <AssemblyView
+                            key={active.id}
+                            doc={active.document.id}
+                            name={active.document.name}
+                            onDetach={() => {
+                              const board = active.document;
+                              if (board !== null) {
+                                window.ew.assembly.open(board.id, board.name);
+                              }
                             }}
-                          >
-                            <Icon name="close" size={14} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {active === null ? (
-                    <main className="workspace__details" data-testid="details">
-                      <DocumentDetails target={target} />
-                    </main>
-                  ) : (
-                    <main className="workspace__viewer">
-                      {active.gerber !== null ? (
-                        <GerberViewer
-                          key={`${active.id}:${active.gerber.paths.join('|')}`}
-                          name={active.gerber.name}
-                          paths={active.gerber.paths}
-                          units={project.settings.units}
-                        />
-                      ) : active.document === null ? null : active.kind === 'assembly' ? (
-                        <AssemblyView
-                          key={active.id}
-                          doc={active.document.id}
-                          name={active.document.name}
-                          onDetach={() => {
-                            const board = active.document;
-                            if (board !== null) {
-                              window.ew.assembly.open(board.id, board.name);
-                            }
-                          }}
-                        />
-                      ) : active.kind === 'view3d' ? (
-                        <Board3dView
-                          key={active.id}
-                          doc={active.document.id}
-                          name={active.document.name}
-                          onDetach={() => {
-                            const board = active.document;
-                            if (board !== null) {
-                              window.ew.view3d.open(board.id, board.name);
-                            }
-                          }}
-                        />
-                      ) : active.document.kind === 'library' ? (
-                        <LibraryEditor
-                          key={active.id}
-                          document={active.document}
-                          units={project.settings.units}
-                        />
-                      ) : active.document.kind === 'outputJob' ? (
-                        <OutputJobEditor key={active.id} document={active.document} />
-                      ) : active.document.kind === 'system' ? (
-                        <SystemEditor key={active.id} document={active.document} />
-                      ) : (
-                        <DocumentViewer
-                          key={active.id}
-                          document={active.document}
-                          units={project.settings.units}
-                        />
-                      )}
-                    </main>
-                  )}
+                          />
+                        ) : active.kind === 'compare' ? (
+                          <CompareView key={active.id} document={active.document} />
+                        ) : active.kind === 'view3d' ? (
+                          <Board3dView
+                            key={active.id}
+                            doc={active.document.id}
+                            name={active.document.name}
+                            onDetach={() => {
+                              const board = active.document;
+                              if (board !== null) {
+                                window.ew.view3d.open(board.id, board.name);
+                              }
+                            }}
+                          />
+                        ) : active.document.kind === 'library' ? (
+                          <LibraryEditor
+                            key={active.id}
+                            document={active.document}
+                            units={project.settings.units}
+                          />
+                        ) : active.document.kind === 'outputJob' ? (
+                          <OutputJobEditor key={active.id} document={active.document} />
+                        ) : active.document.kind === 'system' ? (
+                          <SystemEditor key={active.id} document={active.document} />
+                        ) : (
+                          <DocumentViewer
+                            key={active.id}
+                            document={active.document}
+                            units={project.settings.units}
+                          />
+                        )}
+                      </main>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <PartGeneratorHost />
-            </OpenGerberContext>
+                <PartGeneratorHost />
+              </OpenGerberContext>
+            </OpenCompareContext>
           </OpenAssemblyContext>
         </Open3dContext>
       </OpenDocumentContext>

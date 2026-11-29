@@ -90,6 +90,8 @@ pub const METHODS: &[&str] = &[
     "calc.regulator",
     "calc.track",
     "calc.via",
+    "compare.documents",
+    "compare.files",
     "datasheet.extract",
     "datasheet.page",
     "datasheet.read",
@@ -558,6 +560,27 @@ struct SceneParams {
     encoding: Option<SceneEncoding>,
     #[serde(default)]
     labels: Option<ew_scene::TitleLabels>,
+    /// Another version of the document (default: the open one).
+    #[serde(default)]
+    source: Option<crate::compare::Source>,
+}
+
+/// `compare.documents`: two versions of a document of the open project.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CompareParams {
+    doc: Id,
+    base: crate::compare::Source,
+    #[serde(default)]
+    target: crate::compare::Source,
+}
+
+/// `compare.files`: two document files.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CompareFilesParams {
+    base: PathBuf,
+    target: PathBuf,
 }
 
 /// `view.item`: a symbol or footprint of a project library in its editor.
@@ -713,11 +736,19 @@ impl Engine {
             resolve: &resolve,
             labels: params.labels.clone().unwrap_or_default(),
         };
-        let scene =
-            ew_scene::build(session.project(), doc, &options).map_err(|error| match error {
-                ew_scene::SceneError::NotFound(_) => EngineError::not_found(error.to_string()),
-                ew_scene::SceneError::NotViewable => EngineError::invalid_params(error.to_string()),
-            })?;
+        let version = match &params.source {
+            None | Some(crate::compare::Source::Current) => None,
+            Some(source) => Some(crate::compare::with_version(
+                session.project(),
+                doc,
+                crate::compare::load(session, doc, source)?,
+            )),
+        };
+        let project = version.as_ref().unwrap_or_else(|| session.project());
+        let scene = ew_scene::build(project, doc, &options).map_err(|error| match error {
+            ew_scene::SceneError::NotFound(_) => EngineError::not_found(error.to_string()),
+            ew_scene::SceneError::NotViewable => EngineError::invalid_params(error.to_string()),
+        })?;
         Ok((to_value(&scene.meta)?, scene.data))
     }
 
@@ -811,6 +842,22 @@ impl Engine {
             "engine.methods" => to_value(&METHODS),
             "engine.ping" => Ok(json!({"pong": true, "echo": params})),
             "project.statistics" => Ok(ew_output::statistics::statistics(self.open()?.project())),
+            "compare.documents" => {
+                let params: CompareParams = parse(params)?;
+                crate::compare::compare_versions(
+                    self.open()?,
+                    params.doc,
+                    &params.base,
+                    &params.target,
+                )
+            }
+            "compare.files" => {
+                let params: CompareFilesParams = parse(params)?;
+                to_value(&crate::compare::compare_files(
+                    &params.base,
+                    &params.target,
+                )?)
+            }
             _ if method.starts_with("calc.") => crate::calc::call(method, params),
             "pcb.qrCode" => crate::pcb::qr_preview(params),
             _ if method.starts_with("project.") => self.call_project(method, params),

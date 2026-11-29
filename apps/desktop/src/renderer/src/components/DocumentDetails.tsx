@@ -18,7 +18,13 @@ import { DesignStatistics } from '../statistics/DesignStatistics';
 import { useProject } from '../project/ProjectProvider';
 import type { GroupId, TreeTarget } from '../project/tree';
 import { useAppState } from '../state';
-import { isViewable, useOpen3d, useOpenAssembly, useOpenDocument } from '../viewer/open-context';
+import {
+  isViewable,
+  useOpen3d,
+  useOpenAssembly,
+  useOpenCompare,
+  useOpenDocument,
+} from '../viewer/open-context';
 import { Icon } from './Icon';
 import { VariantsEditor } from '../project/VariantsEditor';
 
@@ -179,6 +185,7 @@ function DocumentHeader({ document }: { readonly document: DocumentSummary }): R
   const open = useOpenDocument();
   const open3d = useOpen3d();
   const openAssembly = useOpenAssembly();
+  const openCompare = useOpenCompare();
   return (
     <>
       {open !== null && isViewable(document) && (
@@ -205,6 +212,20 @@ function DocumentHeader({ document }: { readonly document: DocumentSummary }): R
             >
               <Icon name="cube" />
               <span>{t('view3d.open')}</span>
+            </button>
+          )}
+          {(document.kind === 'pcb' || document.kind === 'schematic') && openCompare !== null && (
+            <button
+              type="button"
+              className="button details__open"
+              title={t('exchange.compare.openTip')}
+              data-testid="details-compare"
+              onClick={() => {
+                openCompare(document);
+              }}
+            >
+              <Icon name="history" />
+              <span>{t('exchange.compare.open')}</span>
             </button>
           )}
           {document.kind === 'pcb' && openAssembly !== null && (

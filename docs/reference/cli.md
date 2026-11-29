@@ -50,6 +50,8 @@ macOS quarantines downloaded programs. Run
 | [`ewerk import library`](#ewerk-import-library)         | Add a KiCad library to a project library              |
 | [`ewerk import archive`](#ewerk-import-archive)         | Import a SnapEDA or Ultra Librarian download          |
 | [`ewerk import netlist`](#ewerk-import-netlist)         | Compare a netlist with a board, or apply it           |
+| [`ewerk import gerber`](#ewerk-import-gerber)           | Build a board from Gerber, drill and netlist files    |
+| [`ewerk diff`](#ewerk-diff)                             | Compare two versions of a sheet or board              |
 | [`ewerk outputs run`](#ewerk-outputs-run)               | Generate the manufacturing files of an output job     |
 | [`ewerk outputs list`](#ewerk-outputs-list)             | List the output jobs of a project                     |
 | [`ewerk outputs presets`](#ewerk-outputs-presets)       | List the presets for board makers                     |
@@ -567,6 +569,31 @@ Run with --apply to change 1 pads.
 
 With `--json`, the result of the engine method
 [`import.netlist`](./engine-api#import-netlist) is printed.
+
+## Comparing versions
+
+### `ewerk diff`
+
+```text
+ewerk diff <older> <newer> [--json]
+```
+
+Compares two versions of a document file (`.ewsch`, `.ewpcb`, `.ewlib`,
+`.ewrules`, `.ewout`, `.ewsys`) object by object and prints one line per
+difference: `+` added, `-` removed, `~` changed (with the changed fields),
+then the counts. The exit code is 1 if the files differ, 0 if not. A file
+without an extension — a Git revision given as `<(git show REV:path)` —
+takes the kind of the other file. `--json` prints the result of
+[`compare.files`](./engine-api#compare-files).
+
+```console
+$ ewerk diff <(git show HEAD~1:pcb/sensor-board.ewpcb) pcb/sensor-board.ewpcb
+~ footprint C3 (at)
++ track N00041
+14 added, 0 removed, 1 changed
+```
+
+See [Comparing versions](../guide/compare).
 
 ## Outputs
 

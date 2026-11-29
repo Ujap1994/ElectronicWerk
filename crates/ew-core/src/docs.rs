@@ -34,6 +34,14 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`calc.fusing {\"width\" (+ \"thickness\"?) | \"drill\" (+ \"plating\"?), \"time\"? (1 s), \"ambient\"?}` → `{\"current\", \"area\", \"notes\"}`: the current that melts a track or via barrel in that time (Onderdonk; no heat leaves, so for short pulses).",
     ),
     (
+        "compare.documents",
+        "`compare.documents {\"doc\", \"base\", \"target\"?}` → `{\"base\", \"target\", \"entries\", \"properties\", \"counts\"}`: two versions of a schematic, board or other document compared object by object. A version is `{\"kind\": \"current\"}` (default target), `{\"kind\": \"saved\"}`, `{\"kind\": \"file\", \"path\"}` or `{\"kind\": \"text\", \"text\", \"label\"?}` (a Git revision). Entries: `{status: added|removed|changed, kind, id, label, fields?, bounds?, baseBounds?}`.",
+    ),
+    (
+        "compare.files",
+        "`compare.files {\"base\", \"target\"}` → `{\"entries\", \"properties\", \"counts\"}`: two document files of one kind (`.ewsch`, `.ewpcb` …) compared without a project (no bounds).",
+    ),
+    (
         "datasheet.read",
         "`datasheet.read {\"path\"}` → `{\"title\", \"author\", \"subject\", \"encrypted\", \"bookmarks\", \"pages\": [{number, width, height, scanned}]}`: opens a PDF datasheet (no project needed).",
     ),

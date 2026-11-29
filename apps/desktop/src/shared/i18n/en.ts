@@ -120,6 +120,7 @@ export const en = {
     importKicad: 'Import KiCad project',
     importEagle: 'Import Eagle project',
     importGerber: 'Import Gerber files as a board',
+    compare: 'Compare versions of the open document',
     openLibrary: 'Open the library',
     calculators: 'Calculators: divider, regulator, E series, track and via current, fusing',
     picture: 'Board: add a logo or picture',
@@ -687,6 +688,8 @@ export const en = {
     gerberFilter: 'Gerber and drill files',
     gerberImportTitle: 'Import Gerber, drill and netlist files',
     gerberImportFilter: 'Gerber, drill, netlist and ZIP files',
+    compareTitle: 'Compare with a file',
+    documentFilter: 'Schematics and boards',
     allFiles: 'All files',
   },
   languages: {
