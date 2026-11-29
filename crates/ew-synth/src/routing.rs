@@ -162,23 +162,27 @@ pub fn generate(seed: u64) -> Project {
         })
     };
     let round = PadShape::Circle;
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "board coordinates in millimetres stay far below i64"
+    )]
     let mm = |v: f64| (v * 1e6).round() as i64;
 
     // U1: BGA, 6 × 6 balls at 1 mm, rows A–F (top to bottom), columns 1–6.
     let rows = ["A", "B", "C", "D", "E", "F"];
     let mut balls = Vec::new();
-    for (r, row) in rows.iter().enumerate() {
-        for c in 0..6_i32 {
-            let at = Point::new(mm(f64::from(c) - 2.5), mm(r as f64 - 2.5));
+    for (r, row) in (0_u8..).zip(rows.iter()) {
+        for c in 0..6_u8 {
+            let at = Point::new(mm(f64::from(c) - 2.5), mm(f64::from(r) - 2.5));
             let name = format!("{row}{}", c + 1);
             let net_name = match (r, c) {
                 (_, 5) => Some(format!("A{r}")),
                 (_, 0) => Some(format!("IO{r}")),
                 (0, 1) => Some("IO6".to_owned()),
                 (0, 2) => Some("IO7".to_owned()),
-                (0, 3) | (5, 2) | (5, 4) => Some("GND".to_owned()),
-                (0, 4) | (5, 1) | (5, 3) => Some("VCC".to_owned()),
-                (_, _) if (r + c as usize) % 2 == 0 => Some("GND".to_owned()),
+                (0, 3) | (5, 2 | 4) => Some("GND".to_owned()),
+                (0, 4) | (5, 1 | 3) => Some("VCC".to_owned()),
+                (_, _) if (r + c) % 2 == 0 => Some("GND".to_owned()),
                 _ => Some("VCC".to_owned()),
             };
             let mut ball = pad(
@@ -213,8 +217,8 @@ pub fn generate(seed: u64) -> Project {
         ["VCC", "GND", "", "", "", "VCC"],
     ];
     for (side, names) in side_nets.iter().enumerate() {
-        for (k, name) in names.iter().enumerate() {
-            let t = mm(k as f64 * 0.5 - 1.25);
+        for (k, name) in (0_u8..).zip(names.iter()) {
+            let t = mm(f64::from(k) * 0.5 - 1.25);
             let (at, size) = match side {
                 // Left, top to bottom.
                 0 => (Point::new(mm(-1.95), t), Size::new(um(750), um(250))),
@@ -225,7 +229,7 @@ pub fn generate(seed: u64) -> Project {
                 // Top, right to left.
                 _ => (Point::new(-t, mm(-1.95)), Size::new(um(250), um(750))),
             };
-            let number = (side * 6 + k + 1).to_string();
+            let number = (side * 6 + usize::from(k) + 1).to_string();
             let mut p = pad(
                 id(),
                 &number,
@@ -264,8 +268,8 @@ pub fn generate(seed: u64) -> Project {
     // right, top to bottom.
     let left = ["D0", "D1", "D2", "D3", "D4", "D5", "SCL", "SDA"];
     let mut header = Vec::new();
-    for column in 0..2 {
-        for row in 0..8 {
+    for column in 0..2_u8 {
+        for row in 0..8_u8 {
             let number = column * 8 + row + 1;
             let at = Point::new(
                 mm(f64::from(column) * 2.54 - 1.27),
@@ -285,7 +289,7 @@ pub fn generate(seed: u64) -> Project {
                 true,
             );
             let name = if column == 0 {
-                left[row as usize].to_owned()
+                left[usize::from(row)].to_owned()
             } else {
                 format!("IO{row}")
             };
@@ -305,7 +309,7 @@ pub fn generate(seed: u64) -> Project {
 
     // J2: power in.
     let mut power = Vec::new();
-    for (k, name) in ["VCC", "GND"].iter().enumerate() {
+    for (k, name) in (0_u8..).zip(["VCC", "GND"].iter()) {
         let shape = if k == 0 {
             PadShape::Rect
         } else {
@@ -314,7 +318,7 @@ pub fn generate(seed: u64) -> Project {
         let mut p = pad(
             id(),
             &(k + 1).to_string(),
-            Point::new(mm(k as f64 * 2.54 - 1.27), 0),
+            Point::new(mm(f64::from(k) * 2.54 - 1.27), 0),
             Size::new(um(1_700), um(1_700)),
             shape,
             true,
@@ -340,11 +344,11 @@ pub fn generate(seed: u64) -> Project {
         ("C4", 38.0, 15.0),
     ] {
         let mut pads = Vec::new();
-        for (k, name) in ["VCC", "GND"].iter().enumerate() {
+        for (k, name) in (0_u8..).zip(["VCC", "GND"].iter()) {
             let mut p = pad(
                 id(),
                 &(k + 1).to_string(),
-                Point::new(mm(k as f64 * 1.6 - 0.8), 0),
+                Point::new(mm(f64::from(k) * 1.6 - 0.8), 0),
                 Size::new(um(900), um(950)),
                 PadShape::RoundRect { ratio: 250 },
                 false,
