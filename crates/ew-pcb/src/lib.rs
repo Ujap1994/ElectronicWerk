@@ -30,6 +30,7 @@ pub mod creepage;
 pub mod drc;
 pub mod dxf;
 pub mod edit;
+pub mod fanout;
 pub mod fill;
 pub mod geom;
 pub mod impedance;

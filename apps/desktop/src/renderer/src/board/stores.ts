@@ -219,6 +219,7 @@ export interface BoardCommands {
   readonly qrCode: () => void;
   readonly roomsFromSheets: () => void;
   readonly roundCorners: () => void;
+  readonly fanout: () => void;
 }
 
 export const activeBoard = new Store<BoardCommands | null>(null);

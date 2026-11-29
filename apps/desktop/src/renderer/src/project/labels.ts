@@ -69,6 +69,7 @@ const HISTORY_LABELS: Readonly<Record<string, MessageKey>> = {
   teardrops: 'history.teardrops',
   'remove-teardrops': 'history.removeTeardrops',
   'round-corners': 'history.roundCorners',
+  fanout: 'history.fanout',
   'sharpen-corners': 'history.sharpenCorners',
   'stitch-vias': 'history.stitchVias',
   'remove-stitching': 'history.removeStitching',

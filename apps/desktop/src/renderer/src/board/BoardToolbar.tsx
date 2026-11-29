@@ -583,6 +583,13 @@ export function BoardActions({
         onClick={commands.teardrops}
       />
       <Button
+        icon="fanout"
+        label={t('board.actions.fanout')}
+        tip={t('board.actions.fanoutTip')}
+        testId="board-fanout"
+        onClick={commands.fanout}
+      />
+      <Button
         icon="roundCorners"
         label={t('board.actions.roundCorners')}
         tip={t('board.actions.roundCornersTip')}

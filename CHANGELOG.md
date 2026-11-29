@@ -13,6 +13,13 @@ project uses [Semantic Versioning](https://semver.org/).
   where the segments are short or other copper is close). **Round corners**
   rounds the corners of routed tracks — the selection, their nets or the
   whole board — and turns arcs back into corners.
+- **Fan-out** of BGA, QFN and other parts: a short track and a via at every
+  free pad of the selected parts — dog-bones diagonally out of every quarter
+  of a ball grid, rows along the edges leading outwards with staggered vias
+  where they do not fit side by side, vias in the pad (filled and capped,
+  IPC-4761 type VII) where nothing else fits, and thermal vias in an exposed
+  pad. Every via and track keeps the design rules; the summary lists what
+  each part gets and which pads are left out, and why.
 
 ## [0.22.0] - 2026-11-23
 

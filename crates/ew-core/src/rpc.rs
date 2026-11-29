@@ -196,6 +196,7 @@ pub const METHODS: &[&str] = &[
     "pcb.editPreview",
     "pcb.exclude",
     "pcb.exportSpecctra",
+    "pcb.fanout",
     "pcb.fillZones",
     "pcb.gerberPreview",
     "pcb.impedance",

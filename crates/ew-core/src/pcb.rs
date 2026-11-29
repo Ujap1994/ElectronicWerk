@@ -71,6 +71,8 @@ pub mod labels {
     pub const REMOVE_STITCH: &str = "remove-stitching";
     /// `pcb.copyChannel`.
     pub const COPY_CHANNEL: &str = "copy-channel";
+    /// `pcb.fanout`.
+    pub const FANOUT: &str = "fanout";
     /// `pcb.roundCorners`.
     pub const ROUND_CORNERS: &str = "round-corners";
     /// `pcb.roundCorners` with `sharpen`.
@@ -546,6 +548,28 @@ struct AddTracksParams {
     /// the rules leave room).
     #[serde(default)]
     arc_radius: Option<ew_model::units::Nm>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FanoutParams {
+    doc: Id,
+    footprints: Vec<Id>,
+    #[serde(default)]
+    style: ew_pcb::fanout::Style,
+    #[serde(default)]
+    via: ew_pcb::fanout::ViaKind,
+    #[serde(default)]
+    diameter: Option<ew_model::units::Nm>,
+    #[serde(default)]
+    drill: Option<ew_model::units::Nm>,
+    #[serde(default)]
+    width: Option<ew_model::units::Nm>,
+    /// Thermal vias in an exposed pad (default on).
+    #[serde(default = "yes")]
+    thermal: bool,
+    #[serde(default)]
+    apply: bool,
 }
 
 /// Which tracks `pcb.roundCorners` works on.
@@ -1825,6 +1849,91 @@ pub fn call(
                 } else {
                     labels::STITCH
                 },
+                requests,
+                reply,
+            })
+        }
+        "pcb.fanout" => {
+            let params: FanoutParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            if params.footprints.is_empty() {
+                return Err(EngineError::invalid_params("choose the parts to fan out"));
+            }
+            for id in &params.footprints {
+                if pcb.footprints.get(*id).is_none() {
+                    return Err(EngineError::not_found(format!("no footprint {id}")));
+                }
+            }
+            let positive = |value: Option<ew_model::units::Nm>, what: &str| match value {
+                Some(v) if v <= 0 => Err(EngineError::invalid_params(format!(
+                    "the {what} must be positive"
+                ))),
+                #[allow(clippy::cast_precision_loss, reason = "board lengths fit f64")]
+                other => Ok(other.map(|v| v as f64)),
+            };
+            let options = ew_pcb::fanout::Options {
+                style: params.style,
+                via: params.via,
+                diameter: positive(params.diameter, "via diameter")?,
+                drill: positive(params.drill, "drill")?,
+                width: positive(params.width, "track width")?,
+                thermal: params.thermal,
+            };
+            let result = ew_pcb::fanout::fanout(
+                pcb,
+                rules(project).map(|(_, r)| r),
+                &params.footprints,
+                &options,
+            )
+            .map_err(|error| EngineError::invalid_params(error.to_string()))?;
+            let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
+            for skip in &result.skipped {
+                let key = to_value(&skip.reason)?
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned();
+                *reasons.entry(key).or_default() += 1;
+            }
+            let mut reply = json!({
+                "parts": result.parts,
+                "skipped": result.skipped,
+                "reasons": reasons,
+                "tracks": result.tracks.len(),
+                "vias": result.vias.len(),
+            });
+            if !params.apply || (result.tracks.is_empty() && result.vias.is_empty()) {
+                if let Some(map) = reply.as_object_mut() {
+                    map.insert(
+                        "preview".into(),
+                        json!({
+                            "tracks": result.tracks.iter().map(|t| json!({"layer": t.layer, "width": t.width, "start": t.start, "end": t.end})).collect::<Vec<_>>(),
+                            "vias": result.vias.iter().map(|v| json!({"at": v.at, "diameter": v.diameter, "inPad": v.fill.is_some()})).collect::<Vec<_>>(),
+                        }),
+                    );
+                }
+                return Ok(Outcome::Read(reply));
+            }
+            let mut select = Vec::new();
+            let mut requests = Vec::new();
+            for track in result.tracks {
+                select.push(track.id);
+                requests.push(Request::Insert {
+                    doc: params.doc,
+                    object: Object::Track(track),
+                });
+            }
+            for via in result.vias {
+                select.push(via.id);
+                requests.push(Request::Insert {
+                    doc: params.doc,
+                    object: Object::Via(via),
+                });
+            }
+            if let Some(map) = reply.as_object_mut() {
+                map.insert("select".into(), json!(select));
+            }
+            Ok(Outcome::Commit {
+                label: labels::FANOUT,
                 requests,
                 reply,
             })

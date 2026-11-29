@@ -671,6 +671,10 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\"}` → `{\"airwires\": [...], \"unrouted\": 3}`: the unrouted connections without running the checks.",
     ),
     (
+        "pcb.fanout",
+        "`{\"doc\", \"footprints\", \"style\"?: \"auto\" | \"dogBone\" | \"viaInPad\", \"via\"?: \"through\" | \"micro\", \"diameter\"?, \"drill\"?, \"width\"?, \"thermal\"?, \"apply\"?}` (`fanout`) → `{\"parts\", \"skipped\", \"reasons\", \"tracks\", \"vias\"}`: a short track and a via at every pad of the parts (BGA grids: dog-bones diagonally out of every quarter; rows along the edges like QFN: outwards, staggered where the vias do not fit side by side; `viaInPad`: filled and capped vias in the pads; `auto`: a dog-bone where it fits, the pad otherwise). Sizes default to the design rules of each net; `thermal` (default on) puts a grid of vias into an exposed pad. Pads without a net, nets with one pad, connected and through-hole pads are skipped (`reasons`). Without `apply` only the preview (`preview`: `tracks`, `vias`).",
+    ),
+    (
         "pcb.roundCorners",
         "`{\"doc\", \"ids\", \"scope\"?: \"selection\" | \"nets\" | \"board\", \"radius\"?, \"sharpen\"?, \"apply\"?}` (`round-corners` / `sharpen-corners`) → `{\"rounded\", \"reduced\", \"kept\", \"sharpened\", \"removed\", \"added\"}`: rounds the corners of straight, unlocked tracks with tangent arcs of `radius` (smaller where the segments are short or other copper is close; `kept`: no arc keeps the rules); tracks join into one path where two of the same net, layer and width meet with no other track, via or pad there. `sharpen` turns arcs back into corners. `scope` takes the tracks `ids`, every track of their nets or the whole board. Without `apply` only the preview (`tracks`, `hidden`).",
     ),

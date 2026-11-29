@@ -20,6 +20,7 @@ import {
   type ZoneJson,
 } from './dialogs';
 import { AutorouterDialog } from './AutorouterDialog';
+import { FanoutDialog } from './FanoutDialog';
 import { GerberReferenceDialog } from './GerberReferenceDialog';
 import { LengthsDialog } from './LengthsDialog';
 import { ChannelsDialog } from './ChannelsDialog';
@@ -52,6 +53,7 @@ type Dialog =
   | { kind: 'lengths'; track: string | null }
   | { kind: 'teardrops' }
   | { kind: 'roundCorners'; tracks: string[] }
+  | { kind: 'fanout'; footprints: string[] }
   | { kind: 'channels' }
   | { kind: 'stitch'; zone: string | null; tracks: string[] }
   | { kind: 'picture'; tab: PictureTab; center: [number, number] }
@@ -249,6 +251,9 @@ export function useBoardEditor({
       teardrops: () => {
         setDialog({ kind: 'teardrops' });
       },
+      fanout: () => {
+        setDialog({ kind: 'fanout', footprints: selectedOfType(controller, 'footprint') });
+      },
       roundCorners: () => {
         setDialog({ kind: 'roundCorners', tracks: selectedOfType(controller, 'track') });
       },
@@ -358,6 +363,18 @@ export function useBoardEditor({
       />
     ) : dialog.kind === 'teardrops' ? (
       <TeardropDialog doc={doc} units={units} onClose={close} />
+    ) : dialog.kind === 'fanout' ? (
+      <FanoutDialog
+        doc={doc}
+        units={units}
+        footprints={dialog.footprints}
+        onApplied={(select) => {
+          if (select.length > 0) {
+            controller.selectAfterReload([...select]);
+          }
+        }}
+        onClose={close}
+      />
     ) : dialog.kind === 'roundCorners' ? (
       <RoundCornersDialog
         doc={doc}

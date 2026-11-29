@@ -1104,6 +1104,41 @@ test('routes with arc corners and rounds the corners of routed tracks', async ()
   expect(arcs()).toHaveLength(0);
 });
 
+test('fans out the free pads of a part with vias', async () => {
+  launched = await launchApp();
+  const { page, projectsDir } = launched;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await importAs(launched, 'Fanout');
+  const project = join(projectsDir, 'Fanout');
+  await openBoard(page, 'Fanout');
+  const board = readBoard(project);
+  const u1 = board.footprints.find((fp) => fp.designator === 'U1')?.at ?? [0, 0];
+  const viasBefore = (board.vias ?? []).length;
+  const canvas = viewerCanvas(page);
+
+  // Without a selection the dialog asks for the parts.
+  await page.getByTestId('board-fanout').click();
+  await expect(page.getByTestId('fanout-none')).toBeVisible();
+  await page.getByTestId('fanout-dialog').getByRole('button', { name: 'Cancel' }).click();
+
+  const [x, y] = await toScreen(canvas, u1);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  await expect(page.getByTestId('inspector-title')).toContainText('U1');
+  await page.getByTestId('board-fanout').click();
+  const row = page.getByTestId('fanout-part-U1');
+  await expect(row).toContainText('Rows');
+  await expect(page.getByTestId('fanout-summary')).toContainText('already connected');
+  const bones = Number(await row.locator('td').nth(2).textContent());
+  const inPad = Number(await row.locator('td').nth(3).textContent());
+  expect(bones + inPad).toBeGreaterThan(0);
+  await page.getByTestId('fanout-apply').click();
+  await expect(page.getByTestId('fanout-dialog')).toBeHidden();
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Fan out/u);
+  await save(page);
+  expect((readBoard(project).vias ?? []).length).toBe(viasBefore + bones + inPad);
+});
+
 test('routes tracks, draws zones, updates from the schematic and imports DXF', async () => {
   launched = await launchApp();
   const { app, page, projectsDir } = launched;
