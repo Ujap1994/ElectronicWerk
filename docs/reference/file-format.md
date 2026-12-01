@@ -289,13 +289,17 @@ connect:
 - **Rules** (`.ewrules`): `constraints` (minimum clearance, track width, via,
   drill, annular ring, hole-to-hole, copper-to-edge, silkscreen width,
   `minMicroViaDiameter`, `minMicroViaDrill`, `minMechanicalClearance` (to
-  the [enclosure](../guide/enclosure); older files get 0.5 mm), and
+  the [enclosure](../guide/enclosure); older files get 0.5 mm),
+  `maxTemperatureRise` (kelvin, for the
+  [current capacity](../guide/design-rules#current-capacity) of tracks;
+  older files get 10), and
   `allowBlindBuriedVias` and
   `allowMicroVias`, which are written only when switched on), `netClasses`
   (with `microViaDiameter` and `microViaDrill`; older files get the
   defaults 0.3 mm and 0.1 mm; `impedance`, the name of the impedance profile
   the class follows, only when it has one; `maxSkew`, the largest length
-  difference of its differential pairs, only when set) and pattern-based `assignments`
+  difference of its differential pairs, only when set; `current`, the
+  highest current of its nets in milliamperes, only when set) and pattern-based `assignments`
   (`GND*` → `Power`), optionally `impedanceProfiles`: the
   [impedance profiles](../guide/impedance#in-the-files) with `name`,
   `differential` (only when true), `target` (Ω), `tolerance` (%), `preset`
@@ -314,7 +318,8 @@ connect:
   with `name`, `enabled`, `condition` (query language) and `constraints`
   (`clearance`, `trackWidthMin`, `trackWidthMax`, `trackWidth`,
   `viaDiameterMin`, `viaDrillMin`, `annularRingMin`, `holeMin`,
-  `holeToHoleMin`, `edgeClearance`, all in nm), and `drc`: `severities` of
+  `holeToHoleMin`, `edgeClearance`, `creepage`, all in nm, and `current` in
+  milliamperes), and `drc`: `severities` of
   the [DRC checks](../guide/drc#what-is-checked) that differ from the
   defaults. Both are optional; older files read unchanged.
 - **Output job** (`.ewout`): `directory` and the ordered list of `outputs`,

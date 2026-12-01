@@ -34,6 +34,7 @@ Every net belongs to exactly one net class. A class sets:
 | Via diameter, via drill  | The size of new vias of the class.                                                                                                     |
 | Microvia diameter, drill | The size of new [microvias](./vias) of the class.                                                                                      |
 | Diff. pair width and gap | The sizes of a [differential pair](./routing#differential-pairs) of the class (from its impedance profile when it has one, see below). |
+| Current                  | The highest current a net of the class carries (amperes, empty: not checked). See [Current capacity](#current-capacity).               |
 
 The first class, `Default`, holds every net that no other class claims; it
 cannot be renamed or removed. **Add a net class** copies the `Default`
@@ -87,6 +88,31 @@ them):
 Vias of a type that is not allowed are reported by the DRC as `via-type`.
 See [Blind, buried and microvias](./vias).
 
+### Current capacity
+
+A track carrying current gets warm. Give a net class (column **Current**)
+or a custom rule (constraint **Current**) the highest current its nets
+carry, and the DRC checks every track of them: it computes the temperature
+rise of the track from its width, the copper thickness of its layer in the
+[stack-up](./board-setup#stack-up) and the current, after the fit of IPC-2152 (figure
+5-2, without modifiers — conservative for inner layers too). A track that
+gets warmer than **Max. temperature rise of tracks** (default 10 K) is
+reported as `track-current`, with its temperature rise and the width that
+would keep it within the limit:
+
+```text
+Track width 0.25 mm carries 2 A with a temperature rise of 72 K;
+0.62 mm keeps it within 10 K (net class Supply, IPC-2152)
+```
+
+A minimum width only says what the board maker can make; the current
+check says what the track needs. Short branches of a supply net to a
+capacitor or a protection diode carry far less than the main path: a custom
+rule with a smaller current for them (for example `A.width < 0.3mm` or
+`A.intersectsCourtyard('C12')`) keeps the check meaningful. The
+[track width calculator](./calculators) gives the same numbers for single
+values.
+
 The defaults suit common low-cost prototype services. A
 [board preset](./board-setup#presets) sets them for other kinds of boards.
 Net classes and custom rules never go below these values (except a custom
@@ -119,17 +145,18 @@ their values. Rules apply in order, and **later rules win** over earlier
 ones for the same constraint. Switch a rule off with **On** to try a design
 without it.
 
-| Constraint               | Applies to                                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
-| Clearance                | Pairs of copper items of different nets                                                        |
-| Min. / max. track width  | Tracks                                                                                         |
-| Track width for routing  | New tracks drawn with the router                                                               |
-| Min. via diameter, drill | Vias                                                                                           |
-| Min. annular ring        | Vias and plated pads                                                                           |
-| Min. hole                | Pad holes                                                                                      |
-| Min. hole to hole        | Pairs of holes                                                                                 |
-| Copper to edge           | Copper items near the board edge                                                               |
-| Min. creepage            | Pairs of copper items on the outer layers: the path along the surface ([creepage](./creepage)) |
+| Constraint               | Applies to                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| Clearance                | Pairs of copper items of different nets                                                          |
+| Min. / max. track width  | Tracks                                                                                           |
+| Track width for routing  | New tracks drawn with the router                                                                 |
+| Min. via diameter, drill | Vias                                                                                             |
+| Min. annular ring        | Vias and plated pads                                                                             |
+| Min. hole                | Pad holes                                                                                        |
+| Min. hole to hole        | Pairs of holes                                                                                   |
+| Copper to edge           | Copper items near the board edge                                                                 |
+| Min. creepage            | Pairs of copper items on the outer layers: the path along the surface ([creepage](./creepage))   |
+| Current                  | Tracks: the highest current, checked against their width ([current capacity](#current-capacity)) |
 
 The condition is checked as you type: a mistake shows the position and what
 is wrong, and the rule is skipped until it is fixed (the DRC also reports it

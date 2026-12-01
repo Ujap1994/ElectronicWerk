@@ -319,6 +319,7 @@ export const boardDe: Messages['board'] = {
       'via-in-pad': 'Via im Pad nicht gefüllt und überkupfert',
       unrouted: 'Offene Verbindung',
       'track-width': 'Leiterbahnbreite',
+      'track-current': 'Leiterbahn zu schmal für ihren Strom',
       'via-diameter': 'Via-Durchmesser',
       'via-drill': 'Via-Bohrung',
       'annular-ring': 'Restring',
@@ -363,6 +364,8 @@ export const boardDe: Messages['board'] = {
       creepage: 'Kriechstrecke {actual} zwischen {a} und {b} ist kleiner als {required} ({source})',
       'via-in-pad':
         'Via in {pad}: füllen und überkupfern (IPC-4761 Typ VII), damit kein Lot in die Bohrung läuft',
+      'track-current':
+        'Leiterbahnbreite {actual} trägt {current} mit {rise} Erwärmung; {required} hält sie unter {allowed} ({source}, IPC-2152)',
       unrouted: 'Netz {net}: {a} ist nicht mit {b} verbunden',
       'copper-to-edge':
         '{item} liegt {actual} vom Platinenrand entfernt, weniger als {required} ({source})',
@@ -596,6 +599,7 @@ export const boardDe: Messages['board'] = {
       diffPairWidth: 'Diff.-Paar-Breite',
       diffPairGap: 'Diff.-Paar-Abstand',
     },
+    current: 'Strom',
     nets: 'Netze',
     remove: 'Entfernen',
     addClass: 'Netzklasse hinzufügen',
@@ -620,6 +624,9 @@ export const boardDe: Messages['board'] = {
       minMicroViaDrill: 'Mikrovia-Bohrung',
       minMechanicalClearance: 'Abstand zum Gehäuse',
     },
+    maxTemperatureRise: 'Max. Erwärmung der Leiterbahnen',
+    currentHint:
+      'Gib einer Netzklasse oder einer eigenen Regel einen Strom: Die DRC prüft dann, ob jede Leiterbahn ihrer Netze ihn mit höchstens dieser Erwärmung trägt (IPC-2152, nach der Kupferdicke der Lage).',
     allowBlindBuriedVias: 'Sackloch- und vergrabene Vias erlauben',
     allowMicroVias: 'Mikrovias erlauben',
     viaTypesHint:
@@ -643,6 +650,7 @@ export const boardDe: Messages['board'] = {
       holeToHoleMin: 'Min. Bohrungsabstand',
       edgeClearance: 'Kupfer zum Rand',
       creepage: 'Min. Kriechstrecke (Außenlagen, um Schlitze herum)',
+      current: 'Strom',
     },
     impedance: {
       beginnerHint:

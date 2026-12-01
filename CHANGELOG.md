@@ -16,6 +16,12 @@ project uses [Semantic Versioning](https://semver.org/).
   constraints that have no counterpart are named in the import report.
 - **Rule language**: `A.intersectsCourtyard('U1')` is true for items that
   touch the courtyard of a part, as in KiCad.
+- **Current capacity of tracks**: net classes and custom rules take the
+  highest current of their nets, and the new DRC check `track-current`
+  reports every track that would get warmer than the allowed temperature
+  rise (default 10 K, IPC-2152, by the copper thickness of its layer), with
+  its temperature rise and the width it needs. The track width calculator
+  and the check share one implementation.
 
 ### Fixed
 

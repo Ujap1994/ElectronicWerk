@@ -11,7 +11,7 @@ import type { Units } from '@shared/project';
 
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
-import { CheckInput, LengthInput, TextInput } from '../libedit/fields';
+import { CheckInput, LengthInput, NumberInput, TextInput } from '../libedit/fields';
 import { useProject } from '../project/ProjectProvider';
 import { errorMessage } from '../project/labels';
 import { useAppState } from '../state';
@@ -27,7 +27,10 @@ import type {
 } from './rules-types';
 
 /** The board minimums that are lengths. */
-type LengthConstraint = Exclude<keyof Constraints, 'allowBlindBuriedVias' | 'allowMicroVias'>;
+type LengthConstraint = Exclude<
+  keyof Constraints,
+  'allowBlindBuriedVias' | 'allowMicroVias' | 'maxTemperatureRise'
+>;
 
 type Tab = 'classes' | 'constraints' | 'impedance' | 'lengths' | 'custom' | 'checks';
 
@@ -48,7 +51,7 @@ const CONSTRAINTS: readonly LengthConstraint[] = [
 
 const CLASS_FIELDS: readonly (keyof Omit<
   NetClass,
-  'name' | 'description' | 'impedance' | 'maxSkew'
+  'name' | 'description' | 'impedance' | 'maxSkew' | 'current'
 >)[] = [
   'clearance',
   'trackWidth',
@@ -60,7 +63,18 @@ const CLASS_FIELDS: readonly (keyof Omit<
   'diffPairGap',
 ];
 
-const RULE_FIELDS: readonly (keyof RuleConstraints)[] = [
+/** Milliamperes as amperes for the fields, and back. */
+const toAmperes = (milliamperes: number): number => milliamperes / 1000;
+const toMilliamperes = (amperes: number): number => Math.round(amperes * 1000);
+
+/** A copy without a current (the engine leaves out a missing current). */
+function withoutCurrent<T extends { current?: number }>(value: T): T {
+  const copy = { ...value };
+  delete copy.current;
+  return copy;
+}
+
+const RULE_FIELDS: readonly Exclude<keyof RuleConstraints, 'current'>[] = [
   'clearance',
   'trackWidthMin',
   'trackWidthMax',
@@ -246,6 +260,7 @@ export function RulesDialog({
                   {CLASS_FIELDS.map((field) => (
                     <th key={field}>{t(`board.rules.classFields.${field}`)}</th>
                   ))}
+                  <th>{t('board.rules.current')}</th>
                   <th>{t('board.rules.nets')}</th>
                   <th />
                 </tr>
@@ -284,6 +299,22 @@ export function RulesDialog({
                         />
                       </td>
                     ))}
+                    <td>
+                      <NumberInput
+                        bare
+                        label={t('board.rules.current')}
+                        value={toAmperes(cls.current ?? 0)}
+                        min={0}
+                        suffix="A"
+                        testId={`class-current-${index.toString()}`}
+                        onSave={(amperes) => {
+                          const next = [...classes];
+                          const current = toMilliamperes(amperes);
+                          next[index] = current > 0 ? { ...cls, current } : withoutCurrent(cls);
+                          patch({ netClasses: next });
+                        }}
+                      />
+                    </td>
                     <td
                       className="board-table__nets"
                       title={(reply.nets[cls.name] ?? []).join(', ')}
@@ -408,6 +439,19 @@ export function RulesDialog({
               }}
             />
           ))}
+          <NumberInput
+            label={t('board.rules.maxTemperatureRise')}
+            value={rules.constraints.maxTemperatureRise}
+            integer
+            min={1}
+            max={200}
+            suffix="K"
+            testId="constraint-maxTemperatureRise"
+            onSave={(maxTemperatureRise) => {
+              patch({ constraints: { ...rules.constraints, maxTemperatureRise } });
+            }}
+          />
+          <p className="field__hint">{t('board.rules.currentHint')}</p>
           <p className="field__hint">{t('board.rules.viaTypesHint')}</p>
           <CheckInput
             label={t('board.rules.allowBlindBuriedVias')}
@@ -527,6 +571,40 @@ export function RulesDialog({
                     </div>
                   );
                 })}
+                <div className="board-rule__field">
+                  <CheckInput
+                    label={t('board.rules.ruleFields.current')}
+                    checked={rule.constraints.current !== undefined}
+                    testId={`rule-current-${index.toString()}`}
+                    onSave={(on) => {
+                      const next = [...rules.custom];
+                      const rest = withoutCurrent(rule.constraints);
+                      next[index] = {
+                        ...rule,
+                        constraints: on ? { ...rest, current: 1000 } : rest,
+                      };
+                      patch({ custom: next });
+                    }}
+                  />
+                  {rule.constraints.current !== undefined && (
+                    <NumberInput
+                      bare
+                      label={t('board.rules.ruleFields.current')}
+                      value={toAmperes(rule.constraints.current)}
+                      min={0}
+                      suffix="A"
+                      testId={`rule-value-current-${index.toString()}`}
+                      onSave={(amperes) => {
+                        const next = [...rules.custom];
+                        next[index] = {
+                          ...rule,
+                          constraints: { ...rule.constraints, current: toMilliamperes(amperes) },
+                        };
+                        patch({ custom: next });
+                      }}
+                    />
+                  )}
+                </div>
               </div>
             </fieldset>
           ))}

@@ -44,6 +44,9 @@ pub struct Constraints {
     /// Minimum distance between the board or its parts and the mechanical
     /// bodies of its 3D assembly (enclosure, panels, screws).
     pub min_mechanical_clearance: Nm,
+    /// How much warmer than its surroundings a track carrying the current
+    /// of its net may get, in kelvin (IPC-2152).
+    pub max_temperature_rise: u32,
 }
 
 impl Default for Constraints {
@@ -64,6 +67,7 @@ impl Default for Constraints {
             min_micro_via_diameter: um(200),
             min_micro_via_drill: um(100),
             min_mechanical_clearance: um(500),
+            max_temperature_rise: 10,
         }
     }
 }
@@ -105,6 +109,10 @@ pub struct NetClass {
     /// pair in the class (0: not checked).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub max_skew: Nm,
+    /// The highest current a net of the class carries, in milliamperes:
+    /// its tracks must be wide enough for it (0: not checked).
+    #[serde(default, skip_serializing_if = "is_no_current")]
+    pub current: u32,
 }
 
 /// Nets whose routed lengths must match (the data lines of a parallel bus,
@@ -180,6 +188,14 @@ const fn is_zero(value: &Nm) -> bool {
     *value == 0
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if signature"
+)]
+const fn is_no_current(value: &u32) -> bool {
+    *value == 0
+}
+
 /// A target impedance for the tracks of net classes: their width (and the
 /// gap of pairs) on every copper layer follow from it and the stack-up.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -244,6 +260,7 @@ impl NetClass {
             diff_pair_gap: um(250),
             impedance: String::new(),
             max_skew: 0,
+            current: 0,
         }
     }
 
@@ -419,6 +436,7 @@ pub const DRC_CHECKS: &[(&str, ErcSeverity)] = &[
     ("creepage", ErcSeverity::Error),
     ("unrouted", ErcSeverity::Error),
     ("track-width", ErcSeverity::Error),
+    ("track-current", ErcSeverity::Error),
     ("via-diameter", ErcSeverity::Error),
     ("via-drill", ErcSeverity::Error),
     ("annular-ring", ErcSeverity::Error),
@@ -533,6 +551,10 @@ pub struct RuleConstraints {
     /// non-plated holes (high voltage insulation, IEC 60664-1).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub creepage: Option<Nm>,
+    /// The highest current of the item in milliamperes: tracks must be wide
+    /// enough for it (IPC-2152).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current: Option<u32>,
 }
 
 /// A custom design rule: constraints for the items that match a condition

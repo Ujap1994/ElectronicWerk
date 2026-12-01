@@ -21,6 +21,8 @@ export interface NetClass {
   impedance?: string;
   /** Largest length difference of the nets of a pair (missing: not checked). */
   maxSkew?: number;
+  /** Highest current of a net in mA (missing: not checked). */
+  current?: number;
 }
 
 /** Nets whose routed lengths must match. */
@@ -46,6 +48,8 @@ export interface Constraints {
   minMicroViaDrill: number;
   /** Between the board or its parts and the enclosure's bodies. */
   minMechanicalClearance: number;
+  /** Allowed temperature rise of tracks carrying their current (K). */
+  maxTemperatureRise: number;
   /** Missing when off. */
   allowBlindBuriedVias?: boolean;
   allowMicroVias?: boolean;
@@ -63,6 +67,8 @@ export type RuleConstraints = Partial<{
   holeToHoleMin: number;
   edgeClearance: number;
   creepage: number;
+  /** Highest current in mA (not a length). */
+  current: number;
 }>;
 
 export interface CustomRule {

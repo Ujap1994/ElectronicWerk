@@ -156,6 +156,7 @@ pub const LOCAL_CODES: &[&str] = &[
     "clearance",
     "creepage",
     "track-width",
+    "track-current",
     "via-diameter",
     "via-drill",
     "annular-ring",
@@ -1347,6 +1348,53 @@ fn via_types(ctx: &mut Context<'_>, in_region: &Region<'_>) {
     }
 }
 
+/// A track too narrow for the current of its net (IPC-2152): the message
+/// and the finding's arguments.
+fn current_capacity(
+    ctx: &Context<'_>,
+    props: &Props<'_>,
+    width: f64,
+    layer: Option<CopperLayer>,
+) -> Option<(String, Vec<(&'static str, String)>)> {
+    let (amperes, source) = ctx.rules.current(props, &ctx.zones)?;
+    let thickness = layer.map_or(ew_model::pcb::COPPER_1OZ, |layer| {
+        ctx.board.pcb.stackup.copper_thickness(layer)
+    }) as f64;
+    let allowed = f64::from(ctx.rules.constraints.max_temperature_rise.max(1));
+    let area = crate::current::area(width, thickness);
+    if crate::current::ipc2152_current(area, allowed) >= amperes {
+        return None;
+    }
+    let needed = crate::current::track_width(amperes, allowed, thickness);
+    let rise = crate::current::ipc2152_rise(amperes, area);
+    let rise = if rise >= 1000.0 {
+        "more than 1000 K".to_owned()
+    } else {
+        format!("{rise:.0} K")
+    };
+    let current = format!(
+        "{} A",
+        format!("{amperes:.3}")
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+    );
+    Some((
+        format!(
+            "Track width {} carries {current} with a temperature rise of {rise}; {} keeps it within {allowed} K ({source}, IPC-2152)",
+            mm(width),
+            mm(needed),
+        ),
+        vec![
+            ("actual", mm(width)),
+            ("required", mm(needed)),
+            ("current", current),
+            ("rise", rise),
+            ("allowed", format!("{allowed} K")),
+            ("source", source.to_string()),
+        ],
+    ))
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "the size checks of tracks, vias and pads share one pass"
@@ -1408,6 +1456,15 @@ fn widths_and_holes(ctx: &mut Context<'_>, in_region: &Region<'_>) {
                             ],
                             layer,
                         },
+                    ));
+                }
+                if let Some((message, args)) = current_capacity(ctx, &props, width, layer) {
+                    found.push((
+                        "track-current",
+                        message,
+                        center,
+                        item.item,
+                        Detail { args, layer },
                     ));
                 }
             }
@@ -2065,6 +2122,77 @@ mod tests {
         ));
         let report = check(&pcb, None, &Options::default());
         assert!(report.findings.is_empty(), "{:#?}", report.findings);
+    }
+
+    #[test]
+    fn tracks_must_carry_the_current_of_their_net() {
+        let mut pcb = board_with(Vec::new());
+        let (gnd, vcc) = nets(&mut pcb);
+        outline(&mut pcb, 40, 20);
+        // 2 A on VCC: 0.25 mm is far too narrow, 1.5 mm is enough.
+        let mut wide = track(vcc, Point::mm(0, 10), Point::mm(20, 10), CopperLayer::Top);
+        wide.width = um(1_500);
+        pcb.tracks.insert(wide);
+        pcb.tracks.insert(track(
+            vcc,
+            Point::mm(20, 10),
+            Point::mm(30, 10),
+            CopperLayer::Top,
+        ));
+        pcb.tracks.insert(track(
+            gnd,
+            Point::mm(0, 0),
+            Point::mm(30, 0),
+            CopperLayer::Top,
+        ));
+        for net in pcb
+            .nets
+            .iter()
+            .filter(|n| n.name == "VCC")
+            .map(|n| n.id)
+            .collect::<Vec<_>>()
+        {
+            let mut n = pcb.nets.get(net).unwrap().clone();
+            n.class = "Supply".into();
+            pcb.nets.insert(n);
+        }
+        let mut rules = Rules::new(Id::random(), "Rules");
+        rules.net_classes.push(ew_model::rules::NetClass {
+            name: "Supply".into(),
+            current: 2_000,
+            ..ew_model::rules::NetClass::power_class()
+        });
+        let report = check(&pcb, Some(&rules), &Options::default());
+        let hot: Vec<&Finding> = report
+            .findings
+            .iter()
+            .filter(|f| f.code == "track-current")
+            .collect();
+        assert_eq!(hot.len(), 1, "{:#?}", report.findings);
+        assert_eq!(hot[0].args["actual"], "0.25 mm");
+        assert_eq!(hot[0].args["current"], "2 A");
+        assert!(hot[0].message.contains("Supply"), "{}", hot[0].message);
+        // A custom rule for the short piece: 0.1 A is fine on 0.25 mm.
+        rules.custom.push(ew_model::rules::CustomRule {
+            name: "branch".into(),
+            enabled: true,
+            condition: "A.width < 0.3mm".into(),
+            constraints: ew_model::rules::RuleConstraints {
+                current: Some(100),
+                ..ew_model::rules::RuleConstraints::default()
+            },
+        });
+        let report = check(&pcb, Some(&rules), &Options::default());
+        assert!(
+            !codes(&report).contains(&"track-current"),
+            "{:?}",
+            codes(&report)
+        );
+        // A higher allowed temperature rise also lets it pass.
+        rules.custom.clear();
+        rules.constraints.max_temperature_rise = 200;
+        let report = check(&pcb, Some(&rules), &Options::default());
+        assert!(!codes(&report).contains(&"track-current"));
     }
 
     #[test]

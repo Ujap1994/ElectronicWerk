@@ -450,16 +450,9 @@ enum Placement {
 /// Cross-section (mil²) that carries `current` at a temperature rise.
 fn area_for(standard: Standard, placement: Placement, current: f64, rise: f64) -> f64 {
     match standard {
-        Standard::Ipc2152 => {
-            (117.555 * rise.powf(-0.913) + 1.15) * current.powf(0.84 * rise.powf(-0.108) + 1.159)
-        }
+        Standard::Ipc2152 => ew_pcb::current::ipc2152_area(current, rise),
         Standard::Ipc2221 => {
-            let k = if placement == Placement::External {
-                0.048
-            } else {
-                0.024
-            };
-            (current / (k * rise.powf(0.44))).powf(1.0 / 0.725)
+            ew_pcb::current::ipc2221_area(current, rise, placement == Placement::External)
         }
     }
 }
@@ -467,15 +460,9 @@ fn area_for(standard: Standard, placement: Placement, current: f64, rise: f64) -
 /// Current a cross-section (mil²) carries at a temperature rise.
 fn current_for(standard: Standard, placement: Placement, area: f64, rise: f64) -> f64 {
     match standard {
-        Standard::Ipc2152 => (area / (117.555 * rise.powf(-0.913) + 1.15))
-            .powf(1.0 / (0.84 * rise.powf(-0.108) + 1.159)),
+        Standard::Ipc2152 => ew_pcb::current::ipc2152_current(area, rise),
         Standard::Ipc2221 => {
-            let k = if placement == Placement::External {
-                0.048
-            } else {
-                0.024
-            };
-            k * rise.powf(0.44) * area.powf(0.725)
+            ew_pcb::current::ipc2221_current(area, rise, placement == Placement::External)
         }
     }
 }

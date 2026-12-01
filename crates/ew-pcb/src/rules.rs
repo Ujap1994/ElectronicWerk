@@ -814,6 +814,22 @@ impl RuleSet {
         })
     }
 
+    /// The highest current of an item in amperes and where it comes from: a
+    /// custom rule, else its net class (`None`: not checked).
+    #[must_use]
+    pub fn current(&self, a: &Props<'_>, zones: &dyn ZoneTest) -> Option<(f64, Source)> {
+        if let Some((value, name)) = self.rule_for(a, None, zones, |r| r.constraints.current) {
+            return (value > 0).then(|| (f64::from(value) / 1000.0, Source::Rule(name.to_owned())));
+        }
+        let class = self.class(a.netclass);
+        (class.current > 0).then(|| {
+            (
+                f64::from(class.current) / 1000.0,
+                Source::NetClass(class.name.clone()),
+            )
+        })
+    }
+
     /// The clearance between two copper items.
     #[must_use]
     pub fn clearance(&self, a: &Props<'_>, b: &Props<'_>, zones: &dyn ZoneTest) -> Limit {

@@ -55,6 +55,7 @@ objects far enough to change the finding, it comes back.
 | `creepage`             | Error   | The path along the board surface between two copper items on an outer layer — around slots, cut-outs and non-plated holes — is shorter than a [creepage rule](./creepage) asks. |
 | `unrouted`             | Error   | Pads of one net are not connected by copper. One finding per missing connection of the ratsnest.                                                                                |
 | `track-width`          | Error   | A track is thinner than its minimum, or wider than a custom maximum.                                                                                                            |
+| `track-current`        | Error   | A track gets warmer than the allowed temperature rise with the current of its net class or custom rule ([current capacity](./design-rules#current-capacity), IPC-2152).         |
 | `via-diameter`         | Error   | A via is smaller than the minimum diameter.                                                                                                                                     |
 | `via-drill`            | Error   | A via drill is smaller than the minimum.                                                                                                                                        |
 | `annular-ring`         | Error   | The copper ring around a via or plated hole is narrower than the minimum.                                                                                                       |

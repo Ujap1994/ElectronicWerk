@@ -145,6 +145,7 @@ pub fn settings(json: &Value) -> ProjectSettings {
             min_micro_via_diameter: get("min_microvia_diameter", defaults.min_micro_via_diameter),
             min_micro_via_drill: get("min_microvia_drill", defaults.min_micro_via_drill),
             min_mechanical_clearance: defaults.min_mechanical_clearance,
+            max_temperature_rise: defaults.max_temperature_rise,
         });
     }
     if let Some(classes) = json
@@ -176,6 +177,7 @@ pub fn settings(json: &Value) -> ProjectSettings {
                 diff_pair_gap: get("diff_pair_gap", defaults.diff_pair_gap),
                 impedance: String::new(),
                 max_skew: 0,
+                current: 0,
             });
         }
         out.net_classes

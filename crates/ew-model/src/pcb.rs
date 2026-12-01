@@ -179,6 +179,20 @@ impl Stackup {
         })
     }
 
+    /// The thickness of a copper layer (35 µm if the stack-up lacks it).
+    #[must_use]
+    pub fn copper_thickness(&self, copper: CopperLayer) -> Nm {
+        self.layers
+            .iter()
+            .find_map(|layer| match layer {
+                StackupLayer::Copper {
+                    layer, thickness, ..
+                } if *layer == copper && *thickness > 0 => Some(*thickness),
+                _ => None,
+            })
+            .unwrap_or(COPPER_1OZ)
+    }
+
     /// Number of copper layers.
     #[must_use]
     pub fn copper_count(&self) -> u8 {

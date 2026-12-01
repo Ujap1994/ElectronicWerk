@@ -306,6 +306,7 @@ export const boardEn = {
       'via-in-pad': 'Via in pad not filled and capped',
       unrouted: 'Unrouted connection',
       'track-width': 'Track width',
+      'track-current': 'Track too narrow for its current',
       'via-diameter': 'Via diameter',
       'via-drill': 'Via drill',
       'annular-ring': 'Annular ring',
@@ -350,6 +351,8 @@ export const boardEn = {
       creepage: 'Creepage {actual} between {a} and {b} is less than {required} ({source})',
       'via-in-pad':
         'Via in {pad}: fill and cap it (IPC-4761 type VII) so that no solder runs into the hole',
+      'track-current':
+        'Track width {actual} carries {current} with a temperature rise of {rise}; {required} keeps it within {allowed} ({source}, IPC-2152)',
       unrouted: 'Net {net}: {a} is not connected to {b}',
       'copper-to-edge': '{item} is {actual} from the board edge, less than {required} ({source})',
       'outside-board': '{item} lies outside the board',
@@ -579,6 +582,7 @@ export const boardEn = {
       diffPairWidth: 'Diff. pair width',
       diffPairGap: 'Diff. pair gap',
     },
+    current: 'Current',
     nets: 'Nets',
     remove: 'Remove',
     addClass: 'Add a net class',
@@ -603,6 +607,9 @@ export const boardEn = {
       minMicroViaDrill: 'Microvia drill',
       minMechanicalClearance: 'Clearance to the enclosure',
     },
+    maxTemperatureRise: 'Max. temperature rise of tracks',
+    currentHint:
+      'Give a net class or a custom rule a current: the DRC then checks that every track of its nets carries it within this temperature rise (IPC-2152, by the copper thickness of the layer).',
     allowBlindBuriedVias: 'Allow blind and buried vias',
     allowMicroVias: 'Allow microvias',
     viaTypesHint:
@@ -626,6 +633,7 @@ export const boardEn = {
       holeToHoleMin: 'Min. hole to hole',
       edgeClearance: 'Copper to edge',
       creepage: 'Min. creepage (outer layers, around slots)',
+      current: 'Current',
     },
     impedance: {
       beginnerHint:
