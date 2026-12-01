@@ -238,6 +238,20 @@ pub enum BoardCommand {
         #[arg(long)]
         board: Option<String>,
     },
+    /// Make tracks narrower than their net class width as wide as the
+    /// clearances allow (up to that width), then fill the zones again.
+    Widen {
+        #[command(flatten)]
+        target: Target,
+        /// Only these nets (name patterns with `*` and `?`; repeatable).
+        #[arg(long = "net")]
+        nets: Vec<String>,
+        /// Only list what would change.
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        board: Option<String>,
+    },
     /// Run the design rules check (exit code 1 if there are errors).
     Drc {
         #[command(flatten)]
@@ -755,6 +769,43 @@ pub fn board(command: BoardCommand, out: &mut impl Write) -> Outcome {
                     out,
                     "Filled the zones ({} areas)",
                     result["areas"].as_u64().unwrap_or(0)
+                )?;
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        BoardCommand::Widen {
+            target,
+            nets,
+            dry_run,
+            board,
+        } => {
+            let mut engine = open(&target.project)?;
+            let info = call(
+                &mut engine,
+                "design.board",
+                Value::Object(board_param(board)),
+            )?;
+            let result = call(
+                &mut engine,
+                "pcb.widenTracks",
+                json!({ "doc": info["id"], "nets": nets, "dryRun": dry_run }),
+            )?;
+            if !dry_run {
+                save_if_changed(&mut engine, &result)?;
+            }
+            if target.json {
+                print_json(out, &result)?;
+            } else {
+                #[allow(clippy::cast_precision_loss, reason = "lengths fit f64")]
+                let metres = result["length"].as_f64().unwrap_or(0.0) / 1e9;
+                writeln!(
+                    out,
+                    "{} {} tracks ({metres:.2} m){}",
+                    if dry_run { "Would widen" } else { "Widened" },
+                    result["tracks"].as_u64().unwrap_or(0),
+                    result["zones"]
+                        .as_u64()
+                        .map_or_else(String::new, |z| format!(", filled {z} zones again"))
                 )?;
             }
             Ok(ExitCode::SUCCESS)

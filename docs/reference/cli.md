@@ -409,6 +409,21 @@ warning silk-width       Silkscreen line width 0.12 mm is less than 0.15 mm (boa
 DRC: 0 errors, 3 warnings, 0 unrouted
 ```
 
+### `ewerk board widen`
+
+Makes every track narrower than the width of its net class (or custom rule)
+as wide as the clearances, the board edge, non-plated holes and keep-out
+areas allow, up to that width, and fills the zones again
+([widening tracks](../guide/routing#widening-tracks)). `--net PATTERN`
+(repeatable, `*` and `?`) limits it to some nets, `--dry-run` only lists
+what would change, `--json` prints the result of
+[`pcb.widenTracks`](./engine-api#pcb-widentracks).
+
+```console
+$ ewerk board widen "Status LED" --net "+*V*"
+Widened 12 tracks (0.18 m), filled 2 zones again
+```
+
 ### `ewerk board export-dsn` / `import-ses`
 
 ```text

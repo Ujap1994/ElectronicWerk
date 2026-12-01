@@ -213,6 +213,29 @@ status line while routing. To change the width of tracks afterwards, select
 them and edit the width in the [properties panel](./layout-editor#editing-in-the-properties-panel);
 the [design rules check](./drc) reports tracks thinner than the minimum.
 
+### Widening tracks
+
+Autorouters and tight spots leave tracks narrower than their class wants.
+**Widen tracks** in the command palette (`Ctrl+Shift+P` / `⌘⇧P`) makes every
+track narrower than the width of its net class (or of a custom rule's
+**track width for routing**) as wide as there is room, up to that width:
+
+- the clearance to the copper of other nets, non-plated holes, the board
+  edge and keep-out areas stays as the design rules ask;
+- pours of other nets do not count: the filled zones are filled again
+  afterwards and keep their clearance to the wider tracks;
+- tracks are widened one after the other, each against the new widths of
+  its neighbours, so two neighbours never take the same room twice;
+- locked tracks and arcs stay as they are; widths are multiples of 10 µm.
+
+With tracks selected, only their nets are widened. The whole change —
+tracks and zone fills — is one step to undo. A message says how many
+tracks got wider and how long they are together. On the command line,
+[`ewerk board widen`](../reference/cli#ewerk-board-widen) does the same
+(`--dry-run` only lists it). Together with the
+[current capacity check](./design-rules#current-capacity) this widens supply
+tracks wherever the layout leaves room and shows where it does not.
+
 ## Dragging tracks
 
 With the select tool, **drag a single straight track segment** to move it

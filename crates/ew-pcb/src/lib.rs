@@ -51,3 +51,4 @@ pub mod specctra;
 pub mod stitch;
 pub mod sync;
 pub mod teardrop;
+pub mod widen;

@@ -1179,6 +1179,19 @@ only removes them. `settings` (`pads`, `vias`, `lengthRatio` and
 used and kept in the design rules (`teardrops`); without them the rules'
 settings apply.
 
+### `pcb.widenTracks`
+
+`{"doc", "nets"?, "dryRun"?}` (`widen-tracks`) →
+`{"tracks", "length", "widened", "zones"}`: makes every track narrower than
+the width of its net class (or of a custom rule's `trackWidth`, never above
+a `trackWidthMax`) as wide as the clearance to the copper of other nets,
+non-plated holes, the board edge and keep-out areas allows, up to that
+width ([widening tracks](../guide/routing#widening-tracks)). Pours of other
+nets do not count; the filled zones are filled again in the same step.
+`nets` are name patterns (empty: every net); `dryRun` changes nothing.
+`widened` lists `{"track", "from", "to"}` (nm), `length` is their total
+length (nm), `zones` the number of zones filled again.
+
 ### `pcb.viaFits`
 
 `{"doc", "net"?, "at", "diameter", "layers"?: [first, last]}` → `{"fits"}`:

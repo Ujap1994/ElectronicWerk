@@ -255,6 +255,35 @@ export function useBoardEditor({
       teardrops: () => {
         setDialog({ kind: 'teardrops' });
       },
+      widenTracks: () => {
+        // The nets of the selected tracks, else every net.
+        const nets = controller
+          .snapshot()
+          .selection.filter((s) => s.type === 'track')
+          .map((s) => s.net)
+          .filter((net): net is string => net !== null && net !== '');
+        engine
+          .call<{ tracks: number; length: number }>('pcb.widenTracks', {
+            doc,
+            nets: [...new Set(nets)],
+          })
+          .then(
+            (reply) => {
+              notify(
+                reply.tracks === 0
+                  ? t('board.widen.none')
+                  : t('board.widen.done', {
+                      count: reply.tracks,
+                      length: (reply.length / 1e9).toFixed(2),
+                    }),
+                'info',
+              );
+            },
+            (error: unknown) => {
+              notify(errorMessage(t, error), 'error');
+            },
+          );
+      },
       fanout: () => {
         // A click on a pad selects the pad: its footprint counts. The
         // engine leaves out what is no footprint.

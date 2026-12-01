@@ -273,6 +273,11 @@ export function App(): ReactNode {
             { id: 'autorouter', label: 'commands.autorouter', run: boardCommands.autorouter },
             { id: 'lengths', label: 'commands.lengths', run: boardCommands.lengths },
             { id: 'teardrops', label: 'commands.teardrops', run: boardCommands.teardrops },
+            {
+              id: 'widen-tracks',
+              label: 'commands.widenTracks',
+              run: boardCommands.widenTracks,
+            },
             { id: 'fanout', label: 'commands.fanout', run: boardCommands.fanout },
             {
               id: 'round-corners',

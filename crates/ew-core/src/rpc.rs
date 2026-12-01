@@ -238,6 +238,7 @@ pub const METHODS: &[&str] = &[
     "pcb.unfillZones",
     "pcb.validateRule",
     "pcb.viaFits",
+    "pcb.widenTracks",
     "project.archive",
     "project.close",
     "project.create",

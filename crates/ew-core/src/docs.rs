@@ -771,6 +771,10 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\", \"net\"?, \"at\", \"diameter\", \"layers\"?: [first, last]}` → `{\"fits\"}`: whether a via of this diameter keeps the clearances at `at` on its layers (default: through the board).",
     ),
     (
+        "pcb.widenTracks",
+        "`{\"doc\", \"nets\"?, \"dryRun\"?}` (`widen-tracks`) → `{\"tracks\", \"length\", \"widened\", \"zones\"}`: makes every track narrower than the width of its net class (or custom rule) as wide as the clearance to other nets, the board edge, non-plated holes and keep-outs allows, up to that width, and fills the filled zones again. `nets`: name patterns; `dryRun`: only the list (`widened`: `track`, `from`, `to` in nm; `length` in nm).",
+    ),
+    (
         "project.archive",
         "`{\"path\": \"….zip\"}`. Writes a ZIP archive of the current state. Returns `path`, `files`, `bytes`.",
     ),

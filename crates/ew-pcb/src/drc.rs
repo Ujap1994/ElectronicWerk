@@ -260,7 +260,7 @@ pub(crate) fn item_props<'a>(
     props
 }
 
-struct Zones<'a> {
+pub(crate) struct Zones<'a> {
     pcb: &'a Pcb,
     shapes: HashMap<String, Vec<Shape>>,
     /// Courtyards by designator.
@@ -268,7 +268,7 @@ struct Zones<'a> {
 }
 
 impl<'a> Zones<'a> {
-    fn new(pcb: &'a Pcb, board: &Board<'_>) -> Self {
+    pub(crate) fn new(pcb: &'a Pcb, board: &Board<'_>) -> Self {
         let mut courtyards: HashMap<String, Vec<Shape>> = HashMap::new();
         for courtyard in &board.courtyards {
             if let Some(fp) = pcb.footprints.get(courtyard.footprint) {

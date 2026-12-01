@@ -222,6 +222,10 @@ export const boardEn = {
     noRoom: 'No room left for {parts}: make the room larger.',
     fromSheetsDone: '{count} rooms with the parts of their sheets',
   },
+  widen: {
+    done: '{count} tracks widened ({length} m); the zones were filled again',
+    none: 'No track can get wider: every track has its width or no room',
+  },
   dimensions: {
     kind: 'Dimension',
     kindTip: 'What the next dimension measures',

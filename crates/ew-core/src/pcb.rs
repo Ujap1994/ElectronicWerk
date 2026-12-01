@@ -65,6 +65,8 @@ pub mod labels {
     pub const TEARDROPS: &str = "teardrops";
     /// `pcb.teardrops` with `remove`.
     pub const REMOVE_TEARDROPS: &str = "remove-teardrops";
+    /// `pcb.widenTracks`.
+    pub const WIDEN: &str = "widen-tracks";
     /// `pcb.stitch`.
     pub const STITCH: &str = "stitch-vias";
     /// `pcb.stitch` with `remove`.
@@ -482,6 +484,18 @@ struct StitchParams {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WidenParams {
+    doc: Id,
+    /// Net name patterns (empty: every net).
+    #[serde(default)]
+    nets: Vec<String>,
+    /// Only report what would change.
+    #[serde(default)]
+    dry_run: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct TeardropParams {
     doc: Id,
     /// Remove the teardrops instead of making them.
@@ -2091,6 +2105,75 @@ pub fn call(
                 } else {
                     labels::ROUND_CORNERS
                 },
+                requests,
+                reply,
+            })
+        }
+        "pcb.widenTracks" => {
+            let params: WidenParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            let saved = rules(project).map(|(_, r)| r);
+            let widened = ew_pcb::widen::widen(
+                pcb,
+                saved,
+                &ew_pcb::widen::Options {
+                    nets: params.nets,
+                    ..ew_pcb::widen::Options::default()
+                },
+            );
+            let mut fresh = pcb.clone();
+            let mut length = 0.0;
+            for w in &widened {
+                if let Some(track) = fresh.tracks.get_mut(w.track) {
+                    length += V::of(track.start).sub(V::of(track.end)).len();
+                    track.width = w.to;
+                }
+            }
+            let mut reply = json!({
+                "tracks": widened.len(),
+                "length": length.round(),
+                "widened": widened,
+            });
+            if params.dry_run || widened.is_empty() {
+                return Ok(Outcome::Read(reply));
+            }
+            let mut requests: Vec<Request> = widened
+                .iter()
+                .filter_map(|w| fresh.tracks.get(w.track))
+                .map(|track| Request::Update {
+                    doc: params.doc,
+                    object: Object::Track(track.clone()),
+                })
+                .collect();
+            // The pours of other nets keep their clearance to the wider
+            // tracks: filled zones are filled again.
+            let filled: Vec<Id> = pcb
+                .zones
+                .iter()
+                .filter(|z| !z.filled.is_empty())
+                .map(|z| z.id)
+                .collect();
+            let mut zones = 0;
+            if !filled.is_empty() {
+                for fill in ew_pcb::fill::fill(&fresh, saved, Some(&filled)) {
+                    let Some(zone) = pcb.zones.get(fill.zone) else {
+                        continue;
+                    };
+                    if zone.filled == fill.areas {
+                        continue;
+                    }
+                    let mut zone = zone.clone();
+                    zone.filled = fill.areas;
+                    zones += 1;
+                    requests.push(Request::Update {
+                        doc: params.doc,
+                        object: Object::Zone(zone),
+                    });
+                }
+            }
+            reply["zones"] = json!(zones);
+            Ok(Outcome::Commit {
+                label: labels::WIDEN,
                 requests,
                 reply,
             })

@@ -149,6 +149,15 @@ test('checks, fills, rules and presets of a board', async () => {
   await page.getByTestId('drc-show-excluded').check();
   await expect(page.getByTestId('drc-finding-track-width')).toHaveCount(before);
 
+  // Tracks get as wide as the rule asks where there is room (5 mm is more
+  // than any room on the board), in one step that can be undone.
+  await page.keyboard.press('ControlOrMeta+Shift+P');
+  await page.getByTestId('command-input').fill('widen tracks');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('notice').last()).toContainText('tracks widened');
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Widen tracks/u);
+  await page.getByTestId('toolbar-undo').click();
+
   // A preset turns the four-layer board into a two-layer one.
   await page.getByTestId('board-setup').click();
   await expect(page.getByTestId('setup-dialog')).toBeVisible();
