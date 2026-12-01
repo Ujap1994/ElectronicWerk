@@ -9,18 +9,19 @@ schematic, symbol, footprint and layout editing, a live 3D view, ERC/DRC,
 manufacturing outputs, online part search, KiCad and Eagle exchange and a
 full CLI.
 
-> **Status:** early development. Version 0.15 opens ElectronicWerk to other
-> tools: **Eagle import**, **KiCad export**, **external autorouters**
-> (Specctra DSN/SES, Freerouting), **Gerber files as a reference drawing**
-> and **DXF drawings** of the outline and mechanical layers. The GitHub
-> integration stays switched off while its sign-in is reviewed: projects
-> live on your computer.
-> It builds on the assembly assistant, panels, statistics and documentation
-> (0.14), scripts and AI agents (0.13), GitHub (0.12), the online part
-> libraries (0.11), the 3D view (0.10), manufacturing outputs (0.9), the
-> layout editor (0.8), the library editors (0.7), the schematic editor (0.6),
-> the base library (0.5), the KiCad import (0.4), the fast 2D view (0.3) and
-> projects (0.2).
+> **Status:** on the way to version 1.0. Version 0.25 is hardened on real
+> designs: a four-layer board of almost 700 parts comes over from KiCad one
+> to one, the design rules check checks the **current capacity of tracks**,
+> tracks are **widened** where there is room and hidden **designators find
+> a place** on the silkscreen; large boards check five times faster, every
+> reader survives over a hundred thousand damaged files. It builds on
+> exchange — ODB++, Gerber to board, version comparison (0.24) —, layout
+> construction and routing (0.22, 0.23), everyday editing (0.21), the part
+> catalog (0.20), systems of several boards (0.19), enclosures (0.18), parts
+> from datasheets (0.17), advanced layout (0.16), KiCad export and Eagle
+> import (0.15) and everything before: the editors, the 3D view, outputs,
+> libraries and projects. The GitHub integration stays switched off while
+> its sign-in is reviewed: projects live on your computer.
 > See the [roadmap](ROADMAP.md) for milestones and progress.
 
 <p align="center">
@@ -66,7 +67,9 @@ full CLI.
   45° bends; **blind, buried and microvias**; **controlled impedance** with
   an impedance calculator (a beginner mode picks the interface, an advanced
   mode sets every value); **differential pairs** routed together;
-  **length matching** with exact meanders; **teardrops**; **stitching vias**
+  **length matching** with exact meanders; **teardrops**; **widening
+  tracks** to their class width wherever there is room; **placing
+  designators** on the silkscreen clear of pads and lines; **stitching vias**
   and via fences; **channels** that copy the layout of a repeated sheet;
   **assembly variants** for the outputs
 - **Parts from datasheets:** open a part's PDF datasheet and get its symbol,
@@ -116,8 +119,9 @@ full CLI.
 B.netclass != 'HV'`)
 - A **design rules check** that runs online while you edit (about 20 ms on a
   500-part board): clearances, shorts, unrouted connections, widths, vias,
-  annular rings, holes, board edge, keep-outs, courtyards, silkscreen and
-  parity with the schematic, with markers on the board and accepted findings
+  annular rings, holes, board edge, keep-outs, courtyards, silkscreen,
+  the **current capacity of tracks** (IPC-2152) and parity with the
+  schematic, with markers on the board and accepted findings
 - **Schematic ↔ board:** update the board from the schematic (new parts,
   footprint and value changes, nets, renamed nets), back annotation of
   designators, values and footprints, and **cross-probing** between sheets
@@ -162,9 +166,12 @@ B.netclass != 'HV'`)
 - **Exports:** KiCad and CSV netlists, a bill of materials, SVG and a PDF of
   all sheets
 - **KiCad import:** KiCad 6 to 10 projects with schematics, hierarchy,
-  symbols, board, footprints, zones, rules and project libraries become an
-  ElectronicWerk project in one step, with a detailed import report; KiCad
-  libraries can be added to a project at any time
+  symbols, board, footprints, zones, rules (custom `.kicad_dru` rules too)
+  and project libraries become an ElectronicWerk project in one step, with
+  a detailed import report; KiCad libraries can be added to a project at any
+  time. Checked on a real four-layer board of almost 700 parts: the ERC, all
+  510 net names, the DRC with schematic parity and the Gerber files come out
+  as in KiCad, and updating the board from the schematic changes nothing
 - **Eagle import:** Eagle 6 to 9 schematics, boards and libraries (XML)
   become native projects with an import report; nets are kept exactly,
   mirrored parts land on the bottom, `.lbr` libraries go through the
@@ -215,9 +222,8 @@ B.netclass != 'HV'`)
 
 ## Planned highlights
 
-- **Exchange:** ODB++, Gerber back to a board, comparing two versions
-- Hardening for version 1.0 on real designs: performance, stability,
-  a walkthrough of every workflow and acceptance on real boards
+- Version 1.0: a walkthrough of every workflow, the maintainer's own small
+  project as the last acceptance, the final documentation and screen videos
 
 ## License
 
