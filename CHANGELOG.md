@@ -35,6 +35,16 @@ project uses [Semantic Versioning](https://semver.org/).
   its temperature rise and the width it needs. The track width calculator
   and the check share one implementation.
 
+### Changed
+
+- **Large boards are faster and leaner**: the design rules check of a board
+  of 5,000 parts takes 0.65 s instead of 1.6 s, of 20,000 parts with
+  800,000 track segments 5 s instead of 25 s (a part was looked up by
+  walking through all of them). The copper model and the connectivity of
+  that board need 1.0 GB instead of 1.4 GB: connection points are kept
+  inline, the list of copper items is sized at once and filled in waves,
+  and touching pairs take 16 instead of 24 bytes.
+
 ### Fixed
 
 - **KiCad import, one to one**: the units of a part that sit on different
