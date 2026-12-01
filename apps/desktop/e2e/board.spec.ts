@@ -104,30 +104,42 @@ test('checks, fills, rules and presets of a board', async () => {
   await page.getByTestId('board-fill').click();
   await expect(page.getByTestId('drc-finding-zone-unfilled')).toHaveCount(0);
 
-  // A custom rule: every track at least 5 mm wide.
+  // A custom rule: every track at least 5 mm wide. The rule of the KiCad
+  // project (`.kicad_dru`) came along with the import and comes first.
   await page.getByTestId('board-rules').click();
   const rules = page.getByTestId('rules-dialog');
   await expect(rules).toBeVisible();
   await expect(page.getByTestId('class-name-0')).toHaveValue('Default');
   await page.getByTestId('rules-tab-custom').click();
+  await expect(page.getByTestId('rule-name-0')).toHaveValue('LED clearance');
   await page.getByTestId('rule-add').click();
-  const condition = page.getByTestId('rule-condition-0');
+  const condition = page.getByTestId('rule-condition-1');
   await condition.fill('A.net ==');
   await condition.press('Enter');
-  await expect(page.getByTestId('rule-error-0')).toBeVisible();
+  await expect(page.getByTestId('rule-error-1')).toBeVisible();
   await condition.fill("A.type == 'track'");
   await condition.press('Enter');
-  await expect(page.getByTestId('rule-error-0')).toHaveCount(0);
-  await page.getByTestId('rule-trackWidthMin-0').check();
-  const width = page.getByTestId('rule-value-trackWidthMin-0');
+  await expect(page.getByTestId('rule-error-1')).toHaveCount(0);
+  await page.getByTestId('rule-trackWidthMin-1').check();
+  const width = page.getByTestId('rule-value-trackWidthMin-1');
   await width.fill('5');
   await width.press('Enter');
+  // A current for a rule (amperes), switched on and off again, and the
+  // allowed temperature rise of tracks among the board minimums.
+  await page.getByTestId('rule-current-1').check();
+  await expect(page.getByTestId('rule-value-current-1')).toHaveValue('1');
+  await page.getByTestId('rule-current-1').uncheck();
+  await expect(page.getByTestId('rule-value-current-1')).toHaveCount(0);
+  await page.getByTestId('rules-tab-constraints').click();
+  await expect(page.getByTestId('constraint-maxTemperatureRise')).toHaveValue('10');
+  await page.getByTestId('rules-tab-classes').click();
+  await expect(page.getByTestId('class-current-0')).toHaveValue('0');
   await page.getByTestId('rules-tab-checks').click();
   await page.getByTestId('check-dangling-via').selectOption('ignore');
   await page.getByTestId('rules-save').click();
   await expect(rules).toBeHidden();
   await expect(page.getByTestId('drc-finding-track-width').first()).toBeVisible();
-  await expect(page.getByTestId('drc-finding-track-width').first()).toContainText('rule Rule 1');
+  await expect(page.getByTestId('drc-finding-track-width').first()).toContainText('rule Rule 2');
   await expect(page.getByTestId('drc-finding-dangling-via')).toHaveCount(0);
 
   // Accepting a finding hides it from the list.

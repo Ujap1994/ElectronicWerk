@@ -267,11 +267,15 @@ impl Filler<'_> {
         let mut result = poly::difference(&base, &knockouts);
         let min_width = zone.fill.min_width as f64;
         if min_width > 1.0 {
-            // Opening: shrink, then grow back. Shrinking by the chord error
-            // more keeps the result inside the original despite the
-            // approximated round corners.
-            let shrunk = poly::offset(&result, -(min_width / 2.0 + TOLERANCE), TOLERANCE);
-            result = poly::offset(&shrunk, min_width / 2.0, TOLERANCE);
+            // Opening: shrink, then grow back, so that parts narrower than
+            // the minimum width disappear. As in KiCad, a neck of just the
+            // minimum width stays (half the chord error less than half of
+            // it); the result is cut back to what was there, so the round
+            // corners never reach into a clearance.
+            let half = (min_width / 2.0 - TOLERANCE / 2.0).max(1.0);
+            let shrunk = poly::offset(&result, -half, TOLERANCE);
+            let grown = poly::offset(&shrunk, half, TOLERANCE);
+            result = poly::intersection(&grown, &result);
         }
         if !thermal.is_empty() {
             let spokes: Polygons = thermal.iter().flat_map(|&i| self.spokes(zone, i)).collect();

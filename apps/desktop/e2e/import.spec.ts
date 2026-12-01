@@ -39,7 +39,7 @@ test('imports a KiCad project, a netlist and a library', async () => {
   await expect(report).toBeVisible();
   await expect(page.getByTestId('import-counts')).toContainText('Footprints');
   await expect(page.getByTestId('import-summary')).toContainText('Errors: 0');
-  await expect(report).toContainText('Custom design rules are not imported');
+  await expect(report).toContainText('Custom design rules were imported into the design rules');
   await report.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(page.getByTestId('workspace')).toBeVisible();
   await expect(page.getByTestId('project-title')).toHaveText('Blinky Import');

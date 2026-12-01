@@ -34,6 +34,10 @@ project uses [Semantic Versioning](https://semver.org/).
   are linked to their parts, so **Update Board from Schematic** right after
   an import finds nothing to change. KiCad's `unconnected-(…)` nets on the
   board are no nets for the board check.
+- **Zone fill**: a neck of exactly the minimum width stays in the fill, as
+  in KiCad (it was cut off by the chord tolerance, which could leave a pad
+  of the zone's net unconnected after filling again); the fill never grows
+  beyond the area it may cover.
 - **Board check**: a non-plated hole without a copper ring is a hole only,
   so zones keep the hole clearance from it, not the copper clearance. A
   track end whose round end overlaps other copper is connected, as in

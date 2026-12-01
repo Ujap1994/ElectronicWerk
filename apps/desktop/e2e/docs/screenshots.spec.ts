@@ -1346,18 +1346,23 @@ test('layout editor', async () => {
   await page.getByTestId('rules-tab-constraints').click();
   await shoot(rules, 'layout-rules-minimums');
   await page.getByTestId('rules-tab-custom').click();
+  // Rules imported with the project come first.
+  const first = await rules.locator('[data-testid^="rule-name-"]').count();
+  const [hv, broken] = [String(first), String(first + 1)];
   await page.getByTestId('rule-add').click();
-  await page.getByTestId('rule-name-0').fill('HV spacing');
-  await page.getByTestId('rule-name-0').press('Enter');
-  await page.getByTestId('rule-condition-0').fill("A.netclass == 'Power' && B.netclass != 'Power'");
-  await page.getByTestId('rule-condition-0').press('Enter');
-  await page.getByTestId('rule-clearance-0').check();
-  await page.getByTestId('rule-value-clearance-0').fill('0.5');
-  await page.getByTestId('rule-value-clearance-0').press('Enter');
+  await page.getByTestId(`rule-name-${hv}`).fill('HV spacing');
+  await page.getByTestId(`rule-name-${hv}`).press('Enter');
+  await page
+    .getByTestId(`rule-condition-${hv}`)
+    .fill("A.netclass == 'Power' && B.netclass != 'Power'");
+  await page.getByTestId(`rule-condition-${hv}`).press('Enter');
+  await page.getByTestId(`rule-clearance-${hv}`).check();
+  await page.getByTestId(`rule-value-clearance-${hv}`).fill('0.5');
+  await page.getByTestId(`rule-value-clearance-${hv}`).press('Enter');
   await page.getByTestId('rule-add').click();
-  await page.getByTestId('rule-condition-1').fill("A.type == 'via' && A.layer = 'cu.top'");
-  await page.getByTestId('rule-condition-1').press('Enter');
-  await expect(page.getByTestId('rule-error-1')).toBeVisible();
+  await page.getByTestId(`rule-condition-${broken}`).fill("A.type == 'via' && A.layer = 'cu.top'");
+  await page.getByTestId(`rule-condition-${broken}`).press('Enter');
+  await expect(page.getByTestId(`rule-error-${broken}`)).toBeVisible();
   await shoot(rules, 'layout-rules-custom');
   await page.getByTestId('rules-tab-checks').click();
   await shoot(rules, 'layout-rules-checks');
@@ -1806,14 +1811,15 @@ test('layout construction', async () => {
   await page.getByTestId('board-rules').click();
   const rules = page.getByTestId('rules-dialog');
   await page.getByTestId('rules-tab-custom').click();
+  const mains = String(await rules.locator('[data-testid^="rule-name-"]').count());
   await page.getByTestId('rule-add').click();
-  await page.getByTestId('rule-name-0').fill('Mains creepage');
-  await page.getByTestId('rule-name-0').press('Enter');
-  await page.getByTestId('rule-condition-0').fill("A.net == 'VCC' && B.net == 'GND'");
-  await page.getByTestId('rule-condition-0').press('Enter');
-  await page.getByTestId('rule-creepage-0').check();
-  await page.getByTestId('rule-value-creepage-0').fill('8');
-  await page.getByTestId('rule-value-creepage-0').press('Enter');
+  await page.getByTestId(`rule-name-${mains}`).fill('Mains creepage');
+  await page.getByTestId(`rule-name-${mains}`).press('Enter');
+  await page.getByTestId(`rule-condition-${mains}`).fill("A.net == 'VCC' && B.net == 'GND'");
+  await page.getByTestId(`rule-condition-${mains}`).press('Enter');
+  await page.getByTestId(`rule-creepage-${mains}`).check();
+  await page.getByTestId(`rule-value-creepage-${mains}`).fill('8');
+  await page.getByTestId(`rule-value-creepage-${mains}`).press('Enter');
   await page.mouse.move(10, 10);
   await shoot(rules, 'creepage-rule');
   await page.getByTestId('rules-save').click();
