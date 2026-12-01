@@ -17,7 +17,7 @@ use ew_model::pcb::{FilledArea, IslandRemoval, PadConnection, Pcb, Zone};
 use ew_model::rules::Rules;
 use rayon::prelude::*;
 
-use crate::geom::{BBox, Shape, V};
+use crate::geom::{BBox, Core, Shape, V};
 use crate::items::{Board, CopperItem, ItemRef, footprint_xform};
 use crate::poly::{self, Polygons};
 use crate::rules::{Props, RuleSet, ZoneTest};
@@ -177,7 +177,7 @@ impl Filler<'_> {
         // Stay on the board, away from its edge.
         if let Some(edge) = &self.board.outline.area {
             let rings: Vec<Vec<V>> = match &edge.core {
-                crate::geom::Core::Poly(p) => p.rings().to_vec(),
+                Core::Poly(p) => p.rings().to_vec(),
                 _ => Vec::new(),
             };
             let props = self.props(zone.net, "zone", layer);
@@ -228,6 +228,23 @@ impl Filler<'_> {
                 continue;
             }
             let clearance = self.clearance(zone, layer, item);
+            if let (ItemRef::Zone { .. }, Core::Poly(poly)) = (item.item, &item.shape.core) {
+                // The fill of another zone covers much of the board: only
+                // the part near this zone matters.
+                let window = bbox.grow(reach + clearance + TOLERANCE);
+                let outline = clip_ring(poly.outline(), window);
+                if outline.len() >= 3 {
+                    let mut rings = vec![outline];
+                    rings.extend(
+                        poly.holes()
+                            .iter()
+                            .map(|hole| clip_ring(hole, window))
+                            .filter(|hole| hole.len() >= 3),
+                    );
+                    obstacles.extend(poly::offset(&[rings], clearance + TOLERANCE, TOLERANCE));
+                }
+                continue;
+            }
             obstacles.extend(item.shape.outlines(clearance, TOLERANCE));
         }
         // Fills of higher-priority zones of other nets.
@@ -238,7 +255,9 @@ impl Filler<'_> {
             if zone.net.is_some() && *net == zone.net {
                 continue;
             }
-            let clearance = zone.fill.clearance as f64;
+            // The round corners of the offset are chords inside the
+            // circle: the chord error more keeps the full clearance.
+            let clearance = zone.fill.clearance as f64 + TOLERANCE;
             obstacles.extend(poly::offset(polygons, clearance, TOLERANCE));
         }
         // Non-plated holes.
@@ -269,13 +288,13 @@ impl Filler<'_> {
         if min_width > 1.0 {
             // Opening: shrink, then grow back, so that parts narrower than
             // the minimum width disappear. As in KiCad, a neck of just the
-            // minimum width stays (half the chord error less than half of
-            // it); the result is cut back to what was there, so the round
-            // corners never reach into a clearance.
+            // minimum width stays (shrinking by half the chord error less
+            // than half of it). Growing back by the chord error less than
+            // that keeps the result inside what was there, round corners
+            // included, so it never reaches into a clearance.
             let half = (min_width / 2.0 - TOLERANCE / 2.0).max(1.0);
             let shrunk = poly::offset(&result, -half, TOLERANCE);
-            let grown = poly::offset(&shrunk, half, TOLERANCE);
-            result = poly::intersection(&grown, &result);
+            result = poly::offset(&shrunk, (half - TOLERANCE).max(0.0), TOLERANCE);
         }
         if !thermal.is_empty() {
             let spokes: Polygons = thermal.iter().flat_map(|&i| self.spokes(zone, i)).collect();
@@ -396,6 +415,49 @@ fn hatch(polygons: &Polygons, width: f64, gap: f64) -> Polygons {
     poly::union(&all)
 }
 
+/// A ring clipped to a box (Sutherland–Hodgman): the part of a large fill
+/// that matters near a zone. The cut edges run along the box; as an
+/// obstacle grown by the clearance that only adds copper-free room beyond
+/// the box, where the zone does not reach.
+fn clip_ring(ring: &[V], window: BBox) -> Vec<V> {
+    let inside = |p: V, edge: usize| match edge {
+        0 => p.x >= window.min.x,
+        1 => p.x <= window.max.x,
+        2 => p.y >= window.min.y,
+        _ => p.y <= window.max.y,
+    };
+    let cross = |a: V, b: V, edge: usize| -> V {
+        let t = match edge {
+            0 => (window.min.x - a.x) / (b.x - a.x),
+            1 => (window.max.x - a.x) / (b.x - a.x),
+            2 => (window.min.y - a.y) / (b.y - a.y),
+            _ => (window.max.y - a.y) / (b.y - a.y),
+        };
+        V::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    };
+    let mut out: Vec<V> = ring.to_vec();
+    for edge in 0..4 {
+        if out.is_empty() {
+            break;
+        }
+        let input = std::mem::take(&mut out);
+        let mut previous = input[input.len() - 1];
+        for &current in &input {
+            match (inside(previous, edge), inside(current, edge)) {
+                (true, true) => out.push(current),
+                (true, false) => out.push(cross(previous, current, edge)),
+                (false, true) => {
+                    out.push(cross(previous, current, edge));
+                    out.push(current);
+                }
+                (false, false) => {}
+            }
+            previous = current;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -454,6 +516,54 @@ mod tests {
             filled: false,
         });
         (pcb, gnd, vcc)
+    }
+
+    #[test]
+    fn a_pour_keeps_the_full_clearance_to_a_zone_of_higher_priority() {
+        let (mut pcb, gnd, vcc) = setup();
+        // A round-ish VCC zone of high priority in the GND pour: the pour's
+        // round corners around it must not come closer than the clearance.
+        let mut island = zone(Some(vcc), 1000);
+        island.name = String::new();
+        island.outline = (0..12)
+            .map(|i| {
+                let a = f64::from(i) * std::f64::consts::TAU / 12.0;
+                #[allow(clippy::cast_possible_truncation, reason = "test geometry")]
+                Point::new(
+                    15_000_000 + (2e6 * a.cos()) as i64,
+                    8_000_000 + (2e6 * a.sin()) as i64,
+                )
+            })
+            .collect();
+        pcb.zones.insert(island);
+        pcb.zones.insert(zone(Some(gnd), 0));
+        for filled in fill(&pcb, None, None) {
+            let mut z = pcb.zones.get(filled.zone).unwrap().clone();
+            z.filled = filled.areas;
+            pcb.zones.insert(z);
+        }
+        let report = crate::drc::check(&pcb, None, &crate::drc::Options::default());
+        assert!(
+            !report.findings.iter().any(|f| f.code == "clearance"),
+            "{:#?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn rings_are_clipped_to_a_window() {
+        let square = vec![
+            V::new(0.0, 0.0),
+            V::new(10.0, 0.0),
+            V::new(10.0, 10.0),
+            V::new(0.0, 10.0),
+        ];
+        let window = BBox::of(V::new(5.0, 5.0)).grow(2.0);
+        let clipped = clip_ring(&square, window);
+        let area = poly::area(&[vec![clipped]]);
+        assert!((area - 16.0).abs() < 1e-9, "{area}");
+        let outside = BBox::of(V::new(50.0, 50.0)).grow(1.0);
+        assert_eq!(clip_ring(&square, outside).len(), 0);
     }
 
     #[test]

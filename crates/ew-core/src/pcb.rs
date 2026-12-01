@@ -2211,7 +2211,32 @@ pub fn call(
                 for zone in zones {
                     fresh.zones.insert(zone);
                 }
-                let fills = ew_pcb::fill::fill(&fresh, saved.map(|(_, r)| r), Some(&ids));
+                // The pours of other nets are filled again with them: they
+                // make room for the teardrops (which have priority).
+                let pours: Vec<Id> = fresh
+                    .zones
+                    .iter()
+                    .filter(|z| !z.teardrop && !z.filled.is_empty())
+                    .map(|z| z.id)
+                    .collect();
+                let mut all = ids.clone();
+                all.extend(&pours);
+                let fills = ew_pcb::fill::fill(&fresh, saved.map(|(_, r)| r), Some(&all));
+                for id in &pours {
+                    let Some(mut zone) = fresh.zones.get(*id).cloned() else {
+                        continue;
+                    };
+                    let Some(fill) = fills.iter().find(|f| f.zone == *id) else {
+                        continue;
+                    };
+                    if zone.filled != fill.areas {
+                        zone.filled.clone_from(&fill.areas);
+                        requests.push(Request::Update {
+                            doc: params.doc,
+                            object: Object::Zone(zone),
+                        });
+                    }
+                }
                 for id in &ids {
                     let Some(mut zone) = fresh.zones.get(*id).cloned() else {
                         continue;

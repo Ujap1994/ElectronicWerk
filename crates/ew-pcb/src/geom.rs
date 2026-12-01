@@ -682,6 +682,9 @@ impl Shape {
                 if poly.holes().is_empty() && is_convex(poly.outline()) && r > 0.0 {
                     return vec![vec![grow_convex(poly.outline(), r, tolerance)]];
                 }
+                // The round corners of the offset are chords inside the
+                // circle: growing by the chord error more keeps them outside.
+                let r = if r > 0.0 { r + tolerance } else { r };
                 crate::poly::offset(&[rings], r, tolerance)
             }
         }

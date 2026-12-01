@@ -43,7 +43,13 @@ project uses [Semantic Versioning](https://semver.org/).
 - **Zone fill**: a neck of exactly the minimum width stays in the fill, as
   in KiCad (it was cut off by the chord tolerance, which could leave a pad
   of the zone's net unconnected after filling again); the fill never grows
-  beyond the area it may cover.
+  beyond the area it may cover, and round corners around other fills keep
+  the full clearance (they came up to 1 µm short).
+- **Teardrops**: the pours are filled again together with the teardrops,
+  so they make room for them (they used to trim the teardrops and then
+  touch them), and making them is about 100 times faster on large boards
+  (3,917 teardrops in 1.7 s instead of 170 s): the fill of a large pour is
+  cut to the surroundings of each zone before it counts as an obstacle.
 - **Board check**: a non-plated hole without a copper ring is a hole only,
   so zones keep the hole clearance from it, not the copper clearance. A
   track end whose round end overlaps other copper is connected, as in

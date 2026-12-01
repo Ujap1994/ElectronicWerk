@@ -78,7 +78,9 @@ fn teardrops_are_made_filled_replaced_and_removed() {
         assert!(!zone["filled"].as_array().unwrap().is_empty(), "{zone}");
         assert_eq!(zone["priority"], 1000);
     }
-    assert_eq!(problems(&mut engine, &board), before);
+    // No new problem: the pours are filled again with the teardrops and
+    // make room for them (which may even settle some of the fixture's).
+    assert!(problems(&mut engine, &board) <= before);
 
     // Again with straight sides and vias left out: the old ones are replaced
     // and the settings are kept in the rules.
