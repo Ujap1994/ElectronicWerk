@@ -154,6 +154,9 @@ fn length(text: &str) -> Result<Nm, String> {
         .trim()
         .parse()
         .map_err(|_| format!("the length {text} is not a number"))?;
+    if !value.is_finite() || (value * factor).abs() > crate::common::LIMIT_MM * 1e6 {
+        return Err(format!("the length {text} is out of range"));
+    }
     #[allow(clippy::cast_possible_truncation, reason = "board lengths fit i64")]
     Ok((value * factor).round() as Nm)
 }

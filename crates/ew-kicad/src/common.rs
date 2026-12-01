@@ -9,10 +9,20 @@ use ew_model::units::{Angle, Nm, Point};
 
 use crate::sexpr::Sexp;
 
-/// Millimetres (KiCad) to nanometres.
+/// The largest coordinate or size a damaged file may bring (100 m): far
+/// beyond any board, and far below the range where sums of coordinates
+/// overflow.
+pub const LIMIT_MM: f64 = 100_000.0;
+
+/// Millimetres (KiCad) to nanometres; values beyond ±100 m (damage) are
+/// cut to that, and what is not a number is 0.
 #[must_use]
 pub fn nm(mm: f64) -> Nm {
-    (mm * 1e6).round() as Nm
+    if mm.is_finite() {
+        (mm.clamp(-LIMIT_MM, LIMIT_MM) * 1e6).round() as Nm
+    } else {
+        0
+    }
 }
 
 /// A KiCad angle in degrees (normalized to `[0, 360)`).

@@ -365,7 +365,18 @@ fn macro_shapes(statements: &[MacroStatement], params: &[f64], scale: f64) -> Ve
                 vars.insert(*n, v);
             }
             MacroStatement::Primitive(code, args) => {
-                let a: Vec<f64> = args.iter().map(|e| e.eval(&vars)).collect();
+                // Values a board cannot have (damage) count as 0.
+                let a: Vec<f64> = args
+                    .iter()
+                    .map(|e| {
+                        let v = e.eval(&vars);
+                        if v.is_finite() && (v * scale).abs() <= SIZE_LIMIT {
+                            v
+                        } else {
+                            0.0
+                        }
+                    })
+                    .collect();
                 let get = |i: usize| a.get(i).copied().unwrap_or(0.0);
                 let on = get(0) != 0.0;
                 let pt = |x: f64, y: f64, rot: f64| rotate(V::new(x * scale, y * scale), rot);
@@ -579,8 +590,36 @@ impl Default for Format {
     }
 }
 
+/// Coordinates beyond 100 m and sizes beyond 1 m (in nm) are damage, not
+/// boards: they would make every later step (outlines, pours, the board
+/// model) slow or endless.
+const COORDINATE_LIMIT: f64 = 1e11;
+const SIZE_LIMIT: f64 = 1e9;
+
+/// A coordinate, or 0 if it is not a number a board can have.
+fn coordinate(value: f64) -> f64 {
+    if value.is_finite() {
+        value.clamp(-COORDINATE_LIMIT, COORDINATE_LIMIT)
+    } else {
+        0.0
+    }
+}
+
+/// A size, or 0 if it is not one a board can have.
+fn size(value: f64) -> f64 {
+    if value.is_finite() && value.abs() <= SIZE_LIMIT {
+        value
+    } else {
+        0.0
+    }
+}
+
 impl Format {
     fn value(self, text: &str, unit: f64) -> f64 {
+        coordinate(self.raw_value(text, unit))
+    }
+
+    fn raw_value(self, text: &str, unit: f64) -> f64 {
         if text.contains('.') {
             return text.parse::<f64>().unwrap_or(0.0) * unit;
         }
@@ -982,10 +1021,15 @@ fn extended(state: &mut GerberState, block: &str) {
             let u = state.unit;
             let get = |i: usize| values.get(i).copied().unwrap_or(0.0);
             let aperture = match name {
-                "C" => Aperture::Circle(get(0) * u),
-                "R" => Aperture::Rect(get(0) * u, get(1) * u),
-                "O" => Aperture::Obround(get(0) * u, get(1) * u),
-                "P" => Aperture::Polygon(get(0) * u, get(1).max(3.0) as usize, get(2)),
+                "C" => Aperture::Circle(size(get(0) * u)),
+                "R" => Aperture::Rect(size(get(0) * u), size(get(1) * u)),
+                "O" => Aperture::Obround(size(get(0) * u), size(get(1) * u)),
+                // The standard allows 3 to 12 vertices.
+                "P" => Aperture::Polygon(
+                    size(get(0) * u),
+                    get(1).clamp(3.0, 12.0) as usize,
+                    if get(2).is_finite() { get(2) } else { 0.0 },
+                ),
                 other => {
                     let Some(body) = state.macros.get(other) else {
                         state
@@ -1296,7 +1340,7 @@ pub fn excellon(text: &str) -> Image {
         } else {
             digits.parse::<f64>().unwrap_or(0.0) / 10f64.powi(decimals)
         };
-        if negative { -v * unit } else { v * unit }
+        coordinate(if negative { -v * unit } else { v * unit })
     };
     for raw in text.lines() {
         let line = raw.trim();
@@ -1349,7 +1393,7 @@ pub fn excellon(text: &str) -> Image {
                     .chars()
                     .take_while(|c| c.is_ascii_digit() || *c == '.')
                     .collect();
-                tools.insert(number, d.parse::<f64>().unwrap_or(0.0) * unit);
+                tools.insert(number, size(d.parse::<f64>().unwrap_or(0.0) * unit));
                 if let Some(function) = pending_function.take() {
                     tool_functions.insert(number, function);
                 }

@@ -56,6 +56,13 @@ project uses [Semantic Versioning](https://semver.org/).
   touch them), and making them is about 100 times faster on large boards
   (3,917 teardrops in 1.7 s instead of 170 s): the fill of a large pour is
   cut to the surroundings of each zone before it counts as an obstacle.
+- **Damaged files** (found by the extended fuzz test, which now also covers
+  Gerber to board, the IPC-D-356 reader, `.kicad_dru` rules, parts of
+  several units and the version comparison): Gerber apertures, macros and
+  drill tools of impossible size (beyond 1 m, or not a number) and
+  coordinates beyond 100 m count as damage and no longer make Gerber to
+  board hang; KiCad coordinates beyond 100 m are cut to that instead of
+  overflowing later.
 - **Board check**: a non-plated hole without a copper ring is a hole only,
   so zones keep the hole clearance from it, not the copper clearance. A
   track end whose round end overlaps other copper is connected, as in

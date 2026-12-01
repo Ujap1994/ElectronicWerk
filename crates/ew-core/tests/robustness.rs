@@ -289,6 +289,103 @@ fn every_reader_survives_damaged_files() {
         let _ = ew_output::read::read(&text(data));
     }));
 
+    // Gerber primitives (for Gerber to board), the IPC-D-356 netlist and the
+    // whole board built from the set with one damaged file.
+    failures.extend(fuzz("gerber-primitives", &gerber_inputs, &|data| {
+        let _ = ew_output::read::gerber_primitives(&text(data));
+    }));
+    let d356 = format!("{gerber_dir}/blinky.d356");
+    let d356_inputs = [(d356.as_str(), read(&d356))];
+    failures.extend(fuzz("ipc356", &d356_inputs, &|data| {
+        let text = text(data);
+        let _ = ew_output::ipc356::detect(&text);
+        let _ = ew_output::ipc356::read(&text);
+    }));
+    let originals: Vec<(String, String)> = gerber_files
+        .iter()
+        .chain(std::iter::once(&d356))
+        .map(|p| (p.clone(), text(&read(p))))
+        .collect();
+    // A whole board per input: copper, drill and outline are enough.
+    let board_inputs: Vec<(&str, Vec<u8>)> = gerber_inputs
+        .iter()
+        .filter(|(name, _)| {
+            ["F_Cu.gtl", "B_Cu.gbl", "blinky.drl", "Edge_Cuts.gm1"]
+                .iter()
+                .any(|end| name.ends_with(end))
+        })
+        .cloned()
+        .collect();
+    failures.extend(fuzz("gerber-board", &board_inputs, &|data| {
+        let damaged = text(data);
+        // The damaged file replaces the original it came from (the first
+        // whose role it still has), the others stay as they are.
+        let mut replaced = false;
+        let sources: Vec<ew_output::gerber_board::Source> = originals
+            .iter()
+            .map(|(name, original)| {
+                let role = ew_output::gerber_board::classify(name, original);
+                let text = if !replaced && ew_output::gerber_board::classify(name, &damaged) == role
+                {
+                    replaced = true;
+                    damaged.clone()
+                } else {
+                    original.clone()
+                };
+                ew_output::gerber_board::Source {
+                    name: name.clone(),
+                    role,
+                    text,
+                }
+            })
+            .collect();
+        let _ = ew_output::gerber_board::build(&sources, "blinky");
+    }));
+
+    // KiCad custom design rules.
+    let dru = [
+        (
+            "crates/ew-kicad/tests/fixtures/blinky/blinky.kicad_dru",
+            read("crates/ew-kicad/tests/fixtures/blinky/blinky.kicad_dru"),
+        ),
+        (
+            "rules",
+            br#"(version 1)
+# a comment
+(rule "Supply" (severity error) (layer outer)
+  (condition "(A.NetName == '*+12V' || A.Type == 'Via') && !A.intersectsCourtyard('D1')")
+  (constraint track_width (min 0.3mm) (opt 0.5mm) (max 2mm))
+  (constraint clearance (min 8mil)) (constraint hole_size (min 0.3mm)))"#
+                .to_vec(),
+        ),
+    ];
+    failures.extend(fuzz("kicad-dru", &dru, &|data| {
+        let _ = ew_kicad::dru::read(&text(data));
+    }));
+
+    // KiCad parts of several units on several sheets.
+    let units = repo().join("crates/ew-kicad/tests/fixtures/units");
+    let units_files = [
+        "crates/ew-kicad/tests/fixtures/units/a.kicad_sch",
+        "crates/ew-kicad/tests/fixtures/units/units.kicad_pcb",
+    ];
+    let units_inputs: Vec<(&str, Vec<u8>)> = units_files.iter().map(|p| (*p, read(p))).collect();
+    failures.extend(fuzz("kicad-units", &units_inputs, &|data| {
+        let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        copy_dir(&units, dir.path());
+        let name = if text(data).contains("kicad_pcb") {
+            "units.kicad_pcb"
+        } else {
+            "a.kicad_sch"
+        };
+        let _ = std::fs::write(dir.path().join(name), data);
+        if let Ok(mut imported) =
+            ew_kicad::import_project(&dir.path().join("units.kicad_pro"), None)
+        {
+            ew_core::import::link_footprints(&mut imported.project);
+        }
+    }));
+
     // Netlists.
     let netlists = [
         "crates/ew-kicad/tests/fixtures/blinky/blinky.net",
@@ -379,7 +476,23 @@ fn every_reader_survives_damaged_files() {
             let _ = ew_format::codec::decode_document(Path::new("x"), *kind, &text(data));
         }
     }));
+    // The version comparison of a document with a damaged version of it.
+    let originals_own: Vec<ew_model::document::Document> =
+        synthetic.documents.values().take(3).cloned().collect();
+    failures.extend(fuzz("compare", &own, &|data| {
+        for (kind, base) in kinds.iter().zip(&originals_own) {
+            if let Ok(version) =
+                ew_format::codec::decode_document(Path::new("x"), *kind, &text(data))
+            {
+                let _ = ew_core::compare::compare(base, &version.value);
+            }
+        }
+    }));
 
+    // The panic hook keeps panics quiet: the list goes to stderr first.
+    for failure in &failures {
+        eprintln!("FAILED: {failure}");
+    }
     assert!(
         failures.is_empty(),
         "{} failures:\n{}",
