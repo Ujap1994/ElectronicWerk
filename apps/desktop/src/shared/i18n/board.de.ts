@@ -9,9 +9,9 @@ export const boardDe: Messages['board'] = {
   routeStatus: 'Verlege {net} · {width} mm · {corners}°-Knicke',
   routeStatusArcs: 'Verlege {net} · {width} mm · {corners}°-Knicke mit {radius}-mm-Bögen gerundet',
   busStatus:
-    'Verlege einen Bus aus {count} Leiterbahnen · {width} mm, Abstand {spacing} mm · {corners}°-Knicke',
+    'Verlege einen Bus aus {count|Leiterbahn|Leiterbahnen} · {width} mm, Abstand {spacing} mm · {corners}°-Knicke',
   busCollect:
-    'Bus: {count} Anfänge · weitere Pads anklicken, dann in freien Bereich klicken zum Verlegen',
+    'Bus: {count|Anfang|Anfänge} · weitere Pads anklicken, dann in freien Bereich klicken zum Verlegen',
   pairStatus:
     'Verlege das Paar {net} / {partner} · {width} mm, Abstand {gap} mm · {corners}°-Knicke',
   layers: {
@@ -233,7 +233,7 @@ export const boardDe: Messages['board'] = {
       "Eigene Regeln treffen den Raum mit A.inRoom('Name'). Wird der Raum verschoben, wandern die Bauteile darin mit.",
     place: 'Die {count} ausgewählten Bauteile in den Raum setzen',
     noRoom: 'Kein Platz mehr für {parts}: Vergrößere den Raum.',
-    fromSheetsDone: '{count} Räume mit den Bauteilen ihrer Blätter',
+    fromSheetsDone: '{count|Raum|Räume} mit den Bauteilen ihrer Blätter',
   },
   designators: {
     done: '{count} Bezeichner auf den Bestückungsdruck gesetzt',
@@ -241,7 +241,7 @@ export const boardDe: Messages['board'] = {
     none: 'Kein Bezeichner zu setzen: Alle Bezeichner sind sichtbar',
   },
   widen: {
-    done: '{count} Leiterbahnen verbreitert ({length} m); die Flächen sind neu gefüllt',
+    done: '{count|Leiterbahn|Leiterbahnen} verbreitert ({length} m); die Flächen sind neu gefüllt',
     none: 'Keine Leiterbahn kann breiter werden: Jede hat ihre Breite oder keinen Platz',
   },
   dimensions: {
@@ -278,7 +278,7 @@ export const boardDe: Messages['board'] = {
     open: 'Netze',
     openTip: 'Der Netz-Inspektor: jedes Netz mit Klasse, Länge, Vias und offenen Verbindungen',
     title: 'Netze',
-    count: '{shown} von {total} Netzen',
+    count: '{shown} von {total|Netz|Netzen}',
     filter: 'Nach Name oder Klasse filtern',
     ticked: '{count} angekreuzt',
     setClass: 'Netzklasse',
@@ -299,7 +299,7 @@ export const boardDe: Messages['board'] = {
   },
   drc: {
     title: 'Designregelprüfung',
-    summary: '{errors} Fehler · {warnings} Warnungen · {unrouted} offen',
+    summary: '{errors} Fehler · {warnings|Warnung|Warnungen} · {unrouted} offen',
     errors: 'Fehler',
     warnings: 'Warnungen',
     excluded: 'Akzeptiert ({count})',
@@ -428,7 +428,7 @@ export const boardDe: Messages['board'] = {
     search: 'Footprints suchen',
     loading: 'Lade die Bibliotheken…',
     empty: 'Kein Footprint passt. Lege Footprints im Bibliothekseditor an.',
-    pads: '{count} Pads',
+    pads: '{count|Pad|Pads}',
   },
   zone: {
     title: 'Kupferzone',
@@ -473,7 +473,7 @@ export const boardDe: Messages['board'] = {
       'Übernimmt auf der Platine geänderte Bezeichner, Werte und Footprints in den Schaltplan.',
     loading: 'Vergleiche Schaltplan und Platine…',
     none: 'Schaltplan und Platine stimmen überein: nichts zu ändern.',
-    apply: '{count} Änderungen übernehmen',
+    apply: '{count|Änderung|Änderungen} übernehmen',
     problems: 'Nicht möglich',
     noNet: 'kein Netz',
     changes: {
@@ -501,7 +501,7 @@ export const boardDe: Messages['board'] = {
     title: 'DXF-Zeichnung importieren',
     choose: 'Datei wählen…',
     noFile: 'Keine Datei gewählt',
-    summary: '{count} Formen in {units}, {width} × {height} mm',
+    summary: '{count|Form|Formen} in {units}, {width} × {height} mm',
     skipped: 'Nicht importiert: {list}',
     layers: 'DXF-Layer',
     units: 'Einheiten der Zeichnung',
@@ -538,7 +538,7 @@ export const boardDe: Messages['board'] = {
     replace: 'Formen ersetzen, die schon auf diesen Lagen liegen',
     hint: 'Blende eine Referenzlage in der Lagenliste aus oder lösche ihre Formen, wenn du sie nicht mehr brauchst. Der Import lässt sich in einem Schritt rückgängig machen.',
     import: 'Importieren',
-    done: '{files} Dateien als {shapes} Referenzflächen importiert',
+    done: '{files|Datei|Dateien} als {shapes|Referenzfläche|Referenzflächen} importiert',
   },
   autoroute: {
     intro:
@@ -553,14 +553,15 @@ export const boardDe: Messages['board'] = {
     passes: 'Durchgänge zum Neuverlegen',
     start: 'Verlegen starten',
     stop: 'Anhalten',
-    progress: '{routed} von {total} Verbindungen verlegt · Durchgang {pass} von {passes}',
-    done: 'Fertig: {routed} von {total} Verbindungen mit {vias} Vias in {seconds} s verlegt.',
+    progress:
+      '{routed} von {total|Verbindung|Verbindungen} verlegt · Durchgang {pass} von {passes}',
+    done: 'Fertig: {routed} von {total|Verbindung|Verbindungen} mit {vias|Via|Vias} in {seconds} s verlegt.',
     stopped:
-      'Angehalten: {routed} von {total} Verbindungen mit {vias} Vias in {seconds} s verlegt.',
+      'Angehalten: {routed} von {total|Verbindung|Verbindungen} mit {vias|Via|Vias} in {seconds} s verlegt.',
     failed: 'Kein Weg gefunden für: {list}',
     apply: 'Übernehmen',
     discard: 'Verwerfen',
-    applied: 'Autorouter: {routed} von {total} Verbindungen verlegt',
+    applied: 'Autorouter: {routed} von {total|Verbindung|Verbindungen} verlegt',
     hint: 'Das Ergebnis kommt als ein rückgängig machbarer Schritt in die Platine. Fülle danach die Flächen und starte die Designregelprüfung. Sperre Leiterbahnen, die bleiben sollen (L).',
   },
   autorouter: {
@@ -577,9 +578,9 @@ export const boardDe: Messages['board'] = {
     step3:
       'Importiere die Sitzung: Die Leiterbahnen und Vias daraus ersetzen die nicht gesperrten Leiterbahnen der entflochtenen Netze.',
     import: 'Sitzungsdatei importieren…',
-    imported: '{tracks} Leiterbahnen und {vias} Vias vom Autorouter importiert',
+    imported: '{tracks|Leiterbahn|Leiterbahnen} und {vias|Via|Vias} vom Autorouter importiert',
     result:
-      '{tracks} Leiterbahnen und {vias} Vias importiert; {removedTracks} Leiterbahnen und {removedVias} Vias ersetzt.',
+      '{tracks|Leiterbahn|Leiterbahnen} und {vias|Via|Vias} importiert; {removedTracks|Leiterbahn|Leiterbahnen} und {removedVias|Via|Vias} ersetzt.',
     unknownNets: 'Nicht auf dieser Platine (übersprungen): {list}',
     unknownLayers: 'Lagen, die diese Platine nicht hat (übersprungen): {list}',
     hint: 'Sperre Leiterbahnen, die bleiben sollen (Umschalt+L entsperrt): Der Router ändert sie nicht. Der Import lässt sich in einem Schritt rückgängig machen. Fülle danach die Flächen und starte die Designregelprüfung.',
@@ -727,16 +728,16 @@ export const boardDe: Messages['board'] = {
     hint: 'Ein mehrfach verwendetes Schaltplanblatt ergibt auf der Platine eine Bauteilgruppe je Verwendung (einen Kanal). Platziere und verlege einen Kanal und übertrage dann sein Layout: Jedes Bauteil der anderen Kanäle kommt dorthin, wo dasselbe Bauteil der Quelle liegt, verschoben um den Abstand der Kanäle, und die Leiterbahnen und Vias zwischen seinen Bauteilen folgen mit den Netzen des jeweiligen Kanals.',
     none: 'Der Schaltplan verwendet kein Blatt mehrfach.',
     sheet: 'Mehrfach verwendetes Blatt',
-    sheetOption: '{name} ({count} Verwendungen)',
+    sheetOption: '{name} ({count|Verwendung|Verwendungen})',
     instance: 'Verwendung',
     parts: 'Bauteile',
     source: 'Übertragen von',
     target: 'Übertragen auf',
     routing: 'Leiterbahnen und Vias mit übertragen',
     copy: 'Layout übertragen',
-    copied: '{moved} Bauteile platziert, {tracks} Leiterbahnen übertragen',
+    copied: '{moved|Bauteil|Bauteile} platziert, {tracks|Leiterbahn|Leiterbahnen} übertragen',
     copiedSkipped:
-      '{moved} Bauteile platziert, {tracks} Leiterbahnen übertragen; unverändert: {skipped}',
+      '{moved|Bauteil|Bauteile} platziert, {tracks|Leiterbahn|Leiterbahnen} übertragen; unverändert: {skipped}',
   },
   stitch: {
     title: 'Stitching-Vias',
@@ -752,7 +753,7 @@ export const boardDe: Messages['board'] = {
     zoneOption: '{name} ({net}, {layers})',
     noZones: 'Die Platine hat keine Kupferzone mit Netz.',
     selectTracks: 'Wähle die einzuzäunenden Leiterbahnen aus, bevor du diesen Dialog öffnest.',
-    tracks: '{count} Leiterbahnen gewählt',
+    tracks: '{count|Leiterbahn|Leiterbahnen} gewählt',
     net: 'Netz der Vias',
     pitch: 'Raster',
     staggered: 'Versetzte Reihen',
@@ -763,8 +764,8 @@ export const boardDe: Messages['board'] = {
     drill: 'Via-Bohrung',
     add: 'Vias hinzufügen',
     remove: 'Vias entfernen',
-    added: '{count} Vias hinzugefügt',
-    removed: '{count} Vias entfernt',
+    added: '{count|Via|Vias} hinzugefügt',
+    removed: '{count|Via|Vias} entfernt',
     none: 'Dort passt kein Via',
   },
   fanout: {
@@ -799,7 +800,7 @@ export const boardDe: Messages['board'] = {
       throughHole: 'durchkontaktiert',
     },
     apply: 'Auffächern',
-    done: '{count} Vias gesetzt',
+    done: '{count|Via|Vias} gesetzt',
   },
   roundCorners: {
     title: 'Ecken runden',
@@ -812,19 +813,19 @@ export const boardDe: Messages['board'] = {
     },
     radius: 'Radius',
     summary:
-      '{rounded} Ecken bekommen den Radius, {reduced} einen kleineren, {kept} haben keinen Platz für einen Bogen',
+      '{rounded|Ecke|Ecken} bekommen den Radius, {reduced} einen kleineren, {kept} haben keinen Platz für einen Bogen',
     apply: 'Ecken runden',
     sharpen: 'Bögen in Ecken umwandeln',
-    done: '{count} Ecken gerundet',
-    sharpened: '{count} Bögen in Ecken umgewandelt',
+    done: '{count|Ecke|Ecken} gerundet',
+    sharpened: '{count|Bogen|Bögen} in Ecken umgewandelt',
   },
   teardrops: {
     title: 'Teardrops',
     hint: 'Ein Teardrop verbreitert eine Leiterbahn sanft dort, wo sie auf ein Pad oder Via trifft: Die Verbindung hält Wärme, Biegung und eine versetzte Bohrung besser aus. Teardrops hinzufügen setzt einen an jedes Ende einer geraden Leiterbahn in einem Pad oder Via ihres Netzes (und ersetzt die alten); sie halten den Abstand zu anderen Netzen.',
     add: 'Teardrops hinzufügen',
     remove: 'Teardrops entfernen',
-    added: '{count} Teardrops hinzugefügt',
-    removed: '{count} Teardrops entfernt',
+    added: '{count|Teardrop|Teardrops} hinzugefügt',
+    removed: '{count|Teardrop|Teardrops} entfernt',
     pads: 'An Pads',
     vias: 'An Vias',
     curved: 'Gebogene Seiten',
@@ -840,7 +841,7 @@ export const boardDe: Messages['board'] = {
     hint: 'Verlegte Längen (Leiterbahnen; Vias zählen nicht) der differenziellen Paare und Längengruppen, mit den Regeln aus den Designregeln (Reiter Längen). Längen angleichen macht jedes Netz, das eine Regel verletzt, so lang wie seinen Partner oder das längste Netz seiner Gruppe, mit Mäandern auf seinen längsten geraden Leiterbahnen.',
     close: 'Schließen',
     match: 'Längen angleichen',
-    matched: '{count} Netze verlängert',
+    matched: '{count|Netz|Netze} verlängert',
     notReached: 'Nicht genug Platz für Mäander: {nets}',
     pairs: 'Differenzielle Paare',
     noPairs: 'Keine differenziellen Paare auf dieser Platine (Netze wie USB_DP / USB_DN).',
@@ -879,7 +880,7 @@ export const boardDe: Messages['board'] = {
     },
     presetsHint:
       'Eine Vorlage setzt Lagenaufbau, Mindestwerte und die Netzklasse Default für eine Art von Platine.',
-    presetMeta: '{layers} Lagen · {thickness} mm',
+    presetMeta: '{layers|Lage|Lagen} · {thickness} mm',
     copperLayers: 'Kupferlagen',
     thickness: 'Platinendicke',
     finish: 'Oberfläche',
@@ -906,7 +907,7 @@ export const boardDe: Messages['board'] = {
       'Ein rechteckiger Platinenumriss ab dem Ursprung. Andere Umrisse zeichnest du mit dem Umriss-Werkzeug.',
     width: 'Breite',
     height: 'Höhe',
-    replaces: 'Ersetzt die {count} Formen des bisherigen Umrisses.',
+    replaces: 'Ersetzt die {count|Form|Formen} des bisherigen Umrisses.',
     saveOutline: 'Umriss setzen',
   },
   presets: {

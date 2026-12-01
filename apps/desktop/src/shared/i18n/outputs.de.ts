@@ -103,7 +103,7 @@ export const outputsDe: Messages['outputs'] = {
     includeDnp: 'Nicht bestückte Bauteile aufführen (als DNP markiert)',
     separator: 'CSV-Trennzeichen',
     preview: 'Vorschau',
-    previewCount: '{lines} Zeilen · {parts} Bauteile',
+    previewCount: '{lines|Zeile|Zeilen} · {parts|Bauteil|Bauteile}',
     fields: {
       item: 'Position',
       quantity: 'Menge',
@@ -181,7 +181,7 @@ export const outputsDe: Messages['outputs'] = {
     fiducials: 'Drei Passmarken auf den Rändern (für Bestückungsautomaten)',
     toolingHoles: 'Fixierbohrung in jeder Randecke',
     preview: 'Vorschau',
-    size: 'Nutzengröße {width} × {height} · {boards} Platinen',
+    size: 'Nutzengröße {width} × {height} · {boards|Platine|Platinen}',
     warning: {
       toolingHolesNeedRails:
         'Fixierbohrungen brauchen Ränder von mindestens 3 mm Breite; sie fehlen deshalb.',
@@ -229,10 +229,10 @@ export const outputsDe: Messages['outputs'] = {
     skipped: 'Übersprungen',
     failed: 'Fehlgeschlagen',
   },
-  files: '{count} Dateien',
+  files: '{count|Datei|Dateien}',
   open: 'Öffnen',
-  failedToast: '{count} Ausgaben fehlgeschlagen',
-  doneToast: '{count} Dateien erzeugt',
+  failedToast: '{count|Ausgabe|Ausgaben} fehlgeschlagen',
+  doneToast: '{count|Datei|Dateien} erzeugt',
   viewer: {
     title: 'Gerber-Viewer',
     tab: 'Gerber: {name}',

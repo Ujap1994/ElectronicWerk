@@ -132,7 +132,7 @@ test('imports a part downloaded in the provider window', async () => {
   await expect(importer.getByTestId('import-model')).toContainText('NE555-DEMO.step');
   await page.getByTestId('download-import-start').click();
   await expect(importer).toBeHidden();
-  await expect(page.getByTestId('notice').last()).toContainText('Imported 1 symbols');
+  await expect(page.getByTestId('notice').last()).toContainText('Imported 1 symbol');
   expect(existsSync(join(projectsDir, 'Online Parts', '3d', 'SnapEDA', 'NE555-DEMO.step'))).toBe(
     true,
   );

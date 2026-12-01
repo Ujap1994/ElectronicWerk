@@ -9,7 +9,7 @@ export const assemblyDe: Messages['assembly'] = {
   windowTitle: '{name} – Bestückungsassistent',
   closed: 'Das Projekt wurde geschlossen. Schließe dieses Fenster.',
   canvas: 'Bestückungsansicht von {name}',
-  progress: '{done} von {total} Bauteilen bestückt',
+  progress: '{done} von {total|Bauteil|Bauteilen} bestückt',
   build: 'Platine {number}',
   buildsDone: 'Fertige Platinen: {count}',
   order: 'Reihenfolge',

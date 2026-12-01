@@ -50,8 +50,8 @@ export const partsEn = {
     footprints: 'Footprints',
     models: '3D models',
     modelsHint: 'Copied into {folder} in the project folder.',
-    pins: '{count} pins',
-    pads: '{count} pads',
+    pins: '{count|pin|pins}',
+    pads: '{count|pad|pads}',
     exists: 'already in the library (skipped)',
     duplicate: {
       exact: 'identical to {name} in the base library',
@@ -67,6 +67,6 @@ export const partsEn = {
     import: 'Import',
     cancel: 'Cancel',
     imported:
-      'Imported {symbols} symbols, {footprints} footprints and {models} 3D models into {library}',
+      'Imported {symbols|symbol|symbols}, {footprints|footprint|footprints} and {models} 3D models into {library}',
   },
 } as const;

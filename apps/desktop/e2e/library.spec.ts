@@ -124,7 +124,7 @@ test('builds the library from KiCad folders, searches, previews and reviews dupl
   await page.getByTestId('library-search').fill('LM_B');
   await row(page, 'Demo:LM_B').click();
   await page.getByTestId('library-add').click();
-  await expect(page.getByTestId('notice').last()).toContainText('Added 1 symbols');
+  await expect(page.getByTestId('notice').last()).toContainText('Added 1 symbol');
   await page.getByTestId('library-add').click();
   await expect(page.getByTestId('notice').last()).toContainText('already has Demo:LM_B');
   await page.getByTestId('library-close').click();

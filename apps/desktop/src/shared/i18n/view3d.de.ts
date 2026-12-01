@@ -59,11 +59,11 @@ export const view3dDe: Messages['view3d'] = {
   exportMechanical: 'Mit dem Gehäuse (sichtbare Teile)',
   exportVrml: 'VRML-Modell…',
   exporting: 'Wird exportiert…',
-  exported: '{path} exportiert: {parts} Bauteile',
+  exported: '{path} exportiert: {parts|Bauteil|Bauteile}',
   exportMissing: '{count} Modelle wurden nicht gefunden',
   detach: 'In eigenem Fenster öffnen',
   detachTip: 'Die 3D-Ansicht in einem eigenen Fenster zeigen (für einen zweiten Monitor)',
-  models: '{loaded} von {total} Modellen',
+  models: '{loaded} von {total|Modell|Modellen}',
   modelsLoading: 'Modelle werden geladen: {loaded} von {total}…',
   modelsMissing: '{count} nicht gefunden',
   missingTitle: 'Nicht gefundene Modelle',
@@ -113,9 +113,11 @@ export const view3dDe: Messages['view3d'] = {
     run: 'Jetzt prüfen',
     checking: 'Prüfe…',
     clean: 'Keine Kollisionen; alle Abstände sind mindestens {clearance} mm.',
-    summary: '{errors} Fehler, {warnings} Warnungen · Mindestabstand {clearance} mm',
-    standIns: '{count} Bauteile ohne 3D-Modell wurden als Quader aus Courtyard und Höhe geprüft.',
-    unchecked: '{count} Teile konnten nicht geprüft werden (Datei fehlt oder ist nicht lesbar).',
+    summary: '{errors} Fehler, {warnings|Warnung|Warnungen} · Mindestabstand {clearance} mm',
+    standIns:
+      '{count|Bauteil|Bauteile} ohne 3D-Modell wurden als Quader aus Courtyard und Höhe geprüft.',
+    unchecked:
+      '{count|Teil|Teile} konnten nicht geprüft werden (Datei fehlt oder ist nicht lesbar).',
     rules: 'Mindestabstand in den Designregeln ändern',
     added: '{path} hinzugefügt',
     made: 'Kastengehäuse hinzugefügt, innen {width} × {depth} × {height} mm',
@@ -127,6 +129,6 @@ export const view3dDe: Messages['view3d'] = {
     areas: 'Sperr- und Höhenbereiche',
     areasTip:
       'Legt Sperrflächen an, wo das Gehäuse die Platine durchdringt, und Höhenbereiche, die die Bauteilhöhe unter dem Deckel und über dem Boden begrenzen (ersetzt früher erzeugte Bereiche)',
-    areasDone: '{keepouts} Sperrflächen und {heights} Höhenstufen angelegt',
+    areasDone: '{keepouts|Sperrfläche|Sperrflächen} und {heights|Höhenstufe|Höhenstufen} angelegt',
   },
 };

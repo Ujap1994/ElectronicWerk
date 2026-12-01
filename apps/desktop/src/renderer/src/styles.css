@@ -6031,8 +6031,11 @@ textarea.field__control {
   width: 64px;
 }
 
+/* The function takes the room that is left (and shortens with an
+   ellipsis), so the buttons at the end of a row stay in view. */
 .partgen-pins__function {
-  max-width: 180px;
+  width: 100%;
+  max-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--font-size-s);
@@ -6042,6 +6045,10 @@ textarea.field__control {
 
 .partgen-pins__actions {
   white-space: nowrap;
+}
+
+.partgen-pins select {
+  max-width: 170px;
 }
 
 .partgen-previews {

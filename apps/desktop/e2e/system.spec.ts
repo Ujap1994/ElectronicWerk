@@ -87,8 +87,8 @@ test('checks the connections of a system of boards', async () => {
   await expect(page.getByTestId('system-findings')).toContainText('SDA and SCL are swapped');
   await shot(page, 'check');
   await page.getByTestId('system-rename').click();
-  await expect(page.getByTestId('system-message')).toContainText('Renamed on 1 boards');
-  await expect(page.getByTestId('system-summary')).toContainText('1 errors', { timeout: 60_000 });
+  await expect(page.getByTestId('system-message')).toContainText('Renamed on 1 board');
+  await expect(page.getByTestId('system-summary')).toContainText('1 error', { timeout: 60_000 });
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Rename signal/u);
 
   // Accepting the open A0.

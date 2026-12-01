@@ -508,7 +508,7 @@ test('fences a selected track with ground vias', async () => {
   const dialog = page.getByTestId('stitch-dialog');
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('stitch-mode-fence')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('stitch-tracks')).toHaveText('1 tracks selected');
+  await expect(page.getByTestId('stitch-tracks')).toHaveText('1 track selected');
   await expect(page.getByTestId('stitch-net').locator('option:checked')).toHaveText('GND');
   await page.getByTestId('stitch-add').click();
   await expect(dialog).toBeHidden();
@@ -1407,7 +1407,7 @@ test('routes tracks, draws zones, updates from the schematic and imports DXF', a
   await queueDialogAnswer(app, dxf);
   await page.getByTestId('board-dxf').click();
   await page.getByTestId('dxf-choose').click();
-  await expect(page.getByTestId('dxf-summary')).toContainText('1 shapes');
+  await expect(page.getByTestId('dxf-summary')).toContainText('1 shape');
   await expect(page.getByTestId('dxf-summary')).toContainText('70 × 50');
   await page.getByTestId('dxf-import').click();
   await expect(page.getByTestId('dxf-dialog')).toBeHidden();
@@ -1440,7 +1440,7 @@ test('routes tracks, draws zones, updates from the schematic and imports DXF', a
   const before = readBoard(project);
   await queueDialogAnswer(app, ses);
   await page.getByTestId('autorouter-import').click();
-  await expect(page.getByTestId('autorouter-result')).toContainText('2 tracks and 1 vias imported');
+  await expect(page.getByTestId('autorouter-result')).toContainText('2 tracks and 1 via imported');
   await expect(page.getByTestId('autorouter-unknown-nets')).toContainText('NOWHERE');
   await page.getByTestId('autorouter-close').click();
   await expect(router).toBeHidden();

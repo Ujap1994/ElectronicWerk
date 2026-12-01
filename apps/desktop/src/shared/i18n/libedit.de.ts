@@ -30,12 +30,12 @@ export const libeditDe: Messages['libedit'] = {
     emptyComponents:
       'Diese Bibliothek hat noch keine Bauteile. Ein Bauteil verbindet ein Symbol, einen Footprint und Bestelldaten.',
     noMatch: 'Nichts passt zu „{query}“.',
-    pins: '{count} Pins',
-    units: '{count} Einheiten',
-    pads: '{count} Pads',
+    pins: '{count|Pin|Pins}',
+    units: '{count|Einheit|Einheiten}',
+    pads: '{count|Pad|Pads}',
     alternate: 'De Morgan',
     power: 'Versorgung',
-    findings: '{errors} Fehler, {warnings} Warnungen',
+    findings: '{errors} Fehler, {warnings|Warnung|Warnungen}',
     new: 'Neu',
     duplicate: 'Duplizieren',
     rename: 'Umbenennen',
@@ -167,7 +167,7 @@ export const libeditDe: Messages['libedit'] = {
     text: 'Pinliste',
     preview: '{count} Pins werden links in einer Spalte im Abstand von 2,54 mm angelegt.',
     unknownKind: 'Zeile {line}: unbekannter Typ „{kind}“, der Standard wird verwendet.',
-    add: '{count} Pins hinzufügen',
+    add: '{count|Pin|Pins} hinzufügen',
   },
   array: {
     title: 'Pad-Raster hinzufügen',
@@ -178,7 +178,7 @@ export const libeditDe: Messages['libedit'] = {
     pitchY: 'Zeilenabstand',
     start: 'Erste Nummer',
     at: 'Erstes Pad bei X / Y',
-    add: '{count} Pads hinzufügen',
+    add: '{count|Pad|Pads} hinzufügen',
   },
   props: {
     title: 'Eigenschaften',
@@ -212,7 +212,7 @@ export const libeditDe: Messages['libedit'] = {
     addField: 'Feld hinzufügen',
     removeField: 'Feld {name} entfernen',
     selection: 'Ausgewählt',
-    multiple: '{count} Elemente ausgewählt. Die Tabellen ändern mehrere auf einmal.',
+    multiple: '{count|Element|Elemente} ausgewählt. Die Tabellen ändern mehrere auf einmal.',
     nothing:
       'Nichts ausgewählt. Klicke ein Element in der Zeichnung oder eine Zeile in einer Tabelle an.',
     pin: 'Pin {number}',
@@ -279,7 +279,7 @@ export const libeditDe: Messages['libedit'] = {
     title: 'Bibliotheksprüfung',
     run: 'Ganze Bibliothek prüfen',
     none: 'Keine Befunde. Alles sieht gut aus.',
-    summary: '{errors} Fehler · {warnings} Warnungen · {infos} Hinweise',
+    summary: '{errors} Fehler · {warnings|Warnung|Warnungen} · {infos|Hinweis|Hinweise}',
     severity: {
       error: 'Fehler',
       warning: 'Warnung',
@@ -376,7 +376,7 @@ export const libeditDe: Messages['libedit'] = {
     name: 'Footprint-Name',
     create: 'Footprint anlegen',
     preview: 'Vorschau',
-    pads: '{count} Pads',
+    pads: '{count|Pad|Pads}',
     courtyard: 'Sperrfläche {size}',
     invalid: 'Aus diesen Werten entsteht kein Footprint: {message}',
   },
@@ -390,7 +390,7 @@ export const libeditDe: Messages['libedit'] = {
     renameTitle: '{name} umbenennen',
     renameHint:
       'Alle Verweise im Projekt (platzierte Bauteile, Symbole, Bauteile) folgen dem neuen Namen.',
-    renamed: 'In {name} umbenannt; {changes} Elemente geändert.',
+    renamed: 'In {name} umbenannt; {changes|Element|Elemente} geändert.',
     deleteTitle: '{name} löschen?',
     deleteText: 'Das Element wird aus der Bibliothek entfernt. Rückgängig holt es zurück.',
     deleteUsed:

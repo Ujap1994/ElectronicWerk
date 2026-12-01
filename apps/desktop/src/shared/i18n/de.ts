@@ -45,7 +45,7 @@ export const de: Messages = {
   },
   engine: {
     starting: 'Engine startet …',
-    running: 'Engine {version} · {threads} Threads',
+    running: 'Engine {version} · {threads|Thread|Threads}',
     restarting: 'Engine wird neu gestartet …',
     failed: 'Engine angehalten: {error}',
     stopped: 'Engine angehalten',
@@ -194,8 +194,8 @@ export const de: Messages = {
     saved: 'Projekt gespeichert.',
     copySaved: 'Kopie gespeichert unter {path}',
     savedAs: 'Das Projekt liegt jetzt unter {path}',
-    archived: 'Archiv geschrieben: {path} ({files} Dateien)',
-    exportedKicad: 'KiCad-Projekt geschrieben: {path} ({files} Dateien)',
+    archived: 'Archiv geschrieben: {path} ({files|Datei|Dateien})',
+    exportedKicad: 'KiCad-Projekt geschrieben: {path} ({files|Datei|Dateien})',
     exportKicadNotes: 'Nicht nach KiCad übernommen: {list}',
     opening: 'Projekt wird geöffnet …',
     creating: 'Projekt wird angelegt …',
@@ -583,8 +583,8 @@ export const de: Messages = {
   validation: {
     title: 'Projektprüfung',
     running: 'Projekt wird geprüft …',
-    ok: 'Keine Probleme in {documents} Dokumenten gefunden.',
-    summary: '{errors} Fehler und {warnings} Warnungen in {documents} Dokumenten.',
+    ok: 'Keine Probleme in {documents|Dokument|Dokumenten} gefunden.',
+    summary: '{errors} Fehler und {warnings|Warnung|Warnungen} in {documents|Dokument|Dokumenten}.',
     error: 'Fehler',
     warning: 'Warnung',
     info: 'Hinweis',
@@ -799,7 +799,7 @@ export const de: Messages = {
     cursor: 'X {x}   Y {y}',
     zoom: 'Zoom {percent} %',
     grid: 'Raster {size}',
-    objects: '{count} Objekte',
+    objects: '{count|Objekt|Objekte}',
     layers: 'Lagen',
     display: 'Darstellung',
     showAll: 'Alle zeigen',
@@ -1018,7 +1018,7 @@ export const de: Messages = {
     title: 'Eigenschaften',
     empty:
       'Klicke auf ein Objekt, um seine Eigenschaften zu sehen. Ziehe, um mehrere Objekte auszuwählen.',
-    multiple: '{count} Objekte ausgewählt',
+    multiple: '{count|Objekt|Objekte} ausgewählt',
     similar: {
       open: 'Ähnliche auswählen …',
       hint: 'Wählt alle Objekte dieses Typs aus, die die angekreuzten Eigenschaften teilen.',
@@ -1274,7 +1274,7 @@ export const de: Messages = {
       xml: 'XML-Netzliste',
       csv: 'CSV-Netzliste',
     },
-    contents: '{nets} Netze, {components} Bauteile',
+    contents: '{nets|Netz|Netze}, {components|Bauteil|Bauteile}',
     matching:
       '{matching} von {nets} verbundenen Netzen stimmen mit der Platine überein ({same} mit gleichem Namen).',
     equivalent: 'Die Platine ist genau so verbunden wie die Netzliste.',
@@ -1287,17 +1287,18 @@ export const de: Messages = {
     missingFootprints: 'Nicht auf der Platine: {list}',
     extraFootprints: 'Nicht in der Netzliste: {list}',
     changes:
-      'Beim Übernehmen ändert sich das Netz von {pads} Pads, und {nets} Netze werden angelegt.',
+      'Beim Übernehmen ändert sich das Netz von {pads|Pad|Pads}, und {nets} Netze werden angelegt.',
     noChanges: 'Das Übernehmen der Netzliste würde nichts ändern.',
     apply: 'Auf die Platine übernehmen',
-    applied: 'Netzliste übernommen: {pads} Pads geändert, {nets} Netze angelegt.',
+    applied: 'Netzliste übernommen: {pads|Pad|Pads} geändert, {nets|Netz|Netze} angelegt.',
     more: '… und {count} weitere',
   },
   libraryImport: {
     file: 'KiCad-Bibliotheksdatei importieren …',
     folder: 'KiCad-Bibliotheksordner importieren …',
     importing: 'Die Bibliothek wird importiert …',
-    added: '{symbols} Symbole und {footprints} Footprints zur Projektbibliothek hinzugefügt.',
+    added:
+      '{symbols|Symbol|Symbole} und {footprints|Footprint|Footprints} zur Projektbibliothek hinzugefügt.',
     skipped: '{count} waren bereits in der Bibliothek.',
   },
   library: {
@@ -1421,7 +1422,8 @@ export const de: Messages = {
     sizeValue3: '{w} × {d} × {h} mm',
     mergedInto: 'Zusammengeführt mit {name}',
     addToProject: 'Zur Projektbibliothek hinzufügen',
-    added: '{symbols} Symbole und {footprints} Footprints zur Projektbibliothek hinzugefügt.',
+    added:
+      '{symbols|Symbol|Symbole} und {footprints|Footprint|Footprints} zur Projektbibliothek hinzugefügt.',
     nothingAdded: 'Nichts hinzugefügt: Die Projektbibliothek enthält {name} bereits.',
     copyName: 'Namen kopieren',
     copied: 'Name kopiert',
@@ -1441,7 +1443,7 @@ export const de: Messages = {
         'Die Basisbibliothek enthält die Symbole, Footprints und 3D-Modelle der KiCad-Bibliotheken, an einem Ort durchsuchbar und auf Dubletten geprüft.',
       download: 'KiCad-Bibliothek herunterladen',
       downloadHint:
-        '{name}: {symbols} Symbole, {footprints} Footprints, {models} 3D-Modelle. Jetzt {size} herunterladen; 3D-Modelle werden geladen, wenn du sie zum ersten Mal ansiehst.',
+        '{name}: {symbols|Symbol|Symbole}, {footprints|Footprint|Footprints}, {models} 3D-Modelle. Jetzt {size} herunterladen; 3D-Modelle werden geladen, wenn du sie zum ersten Mal ansiehst.',
       checking: 'Bibliothek wird auf GitHub gesucht…',
       noRelease:
         'Es ist noch keine Bibliotheksversion verfügbar. Verwende stattdessen die KiCad-Bibliotheken dieses Computers.',
@@ -1458,7 +1460,7 @@ export const de: Messages = {
       building: 'Bibliothek wird gebaut: {stage} ({done} von {total})',
       buildFailed: 'Die Bibliothek konnte nicht gebaut werden: {message}',
       built:
-        'Die Bibliothek ist bereit: {symbols} Symbole, {footprints} Footprints, {models} 3D-Modelle.',
+        'Die Bibliothek ist bereit: {symbols|Symbol|Symbole}, {footprints|Footprint|Footprints}, {models} 3D-Modelle.',
       stages: {
         start: 'Start',
         symbols: 'Symbole',
@@ -1471,7 +1473,7 @@ export const de: Messages = {
     },
     info: {
       title: 'Über diese Bibliothek',
-      stats: '{symbols} Symbole · {footprints} Footprints · {models} 3D-Modelle',
+      stats: '{symbols|Symbol|Symbole} · {footprints|Footprint|Footprints} · {models} 3D-Modelle',
       source: 'Quelle: {name} {version} ({license})',
       groups: 'Dubletten: {exact} exakt, {near} ähnlich ({pending} zu prüfen), {alias} Aliase',
       update: 'Nach neuerer Bibliothek suchen',
@@ -1490,11 +1492,11 @@ export const de: Messages = {
       allClasses: 'Alle Klassen',
       allDecisions: 'Alle Entscheidungen',
       decisions: { merge: 'Zusammengeführt', separate: 'Getrennt', pending: 'Zu prüfen' },
-      groups: '{count} Gruppen',
+      groups: '{count|Gruppe|Gruppen}',
       groupsOne: '1 Gruppe',
       empty: 'Keine Dublettengruppe passt zu den Filtern.',
       select: 'Eine Gruppe auswählen, um ihre Einträge zu vergleichen.',
-      members: '{count} Einträge',
+      members: '{count|Eintrag|Einträge}',
       merge: 'Zusammenführen',
       separate: 'Getrennt lassen',
       shown: 'Angezeigt',

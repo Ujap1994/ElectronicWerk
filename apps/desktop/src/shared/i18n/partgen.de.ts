@@ -73,7 +73,7 @@ export const partgenDe: Messages['partgen'] = {
     noPins:
       'Noch kein Pin hat ein Pad in diesem Gehäuse. Ergänze die Pins im nächsten Schritt oder wähle ein anderes Gehäuse.',
     other: 'Wähle die Gehäusefamilie, damit der Footprint erzeugt werden kann.',
-    fromTable: '{count} Maße aus dem Datenblatt, {standard} Standardwerte.',
+    fromTable: '{count|Maß|Maße} aus dem Datenblatt, {standard|Standardwert|Standardwerte}.',
   },
   dims: {
     e: 'Rastermaß',
@@ -118,7 +118,7 @@ export const partgenDe: Messages['partgen'] = {
     remove: 'Pin {name} entfernen',
     missing:
       'Pads ohne Pin: {pads}. Sie werden zu nicht verbundenen Pins (NC), wenn du sie nicht ergänzt.',
-    count: '{count} Pins in {package}',
+    count: '{count|Pin|Pins} in {package}',
   },
   types: {
     input: 'Eingang',

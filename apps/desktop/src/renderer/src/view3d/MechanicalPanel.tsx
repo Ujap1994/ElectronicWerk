@@ -52,7 +52,7 @@ export function NumberField({
     <input
       type="text"
       inputMode="decimal"
-      className="input mech__number"
+      className="field__control mech__number"
       value={draft ?? String(value)}
       aria-label={label}
       title={label}
@@ -355,7 +355,7 @@ export function MechanicalPanel({
             <span>{t('view3d.mechanical.name')}</span>
             <input
               key={`${body.id}:${body.name}`}
-              className="input"
+              className="field__control"
               defaultValue={body.name}
               data-testid="mech-name"
               onBlur={(event) => {
@@ -374,7 +374,7 @@ export function MechanicalPanel({
           <label className="mech__field">
             <span>{t('view3d.mechanical.kind')}</span>
             <select
-              className="input"
+              className="field__control"
               value={body.kind}
               data-testid="mech-kind"
               onChange={(event) => {

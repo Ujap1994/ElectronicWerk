@@ -53,8 +53,8 @@ export const partsDe: Messages['parts'] = {
     footprints: 'Footprints',
     models: '3D-Modelle',
     modelsHint: 'Werden nach {folder} im Projektordner kopiert.',
-    pins: '{count} Pins',
-    pads: '{count} Pads',
+    pins: '{count|Pin|Pins}',
+    pads: '{count|Pad|Pads}',
     exists: 'schon in der Bibliothek (übersprungen)',
     duplicate: {
       exact: 'identisch mit {name} in der Basisbibliothek',
@@ -70,6 +70,6 @@ export const partsDe: Messages['parts'] = {
     import: 'Importieren',
     cancel: 'Abbrechen',
     imported:
-      '{symbols} Symbole, {footprints} Footprints und {models} 3D-Modelle in {library} importiert',
+      '{symbols|Symbol|Symbole}, {footprints|Footprint|Footprints} und {models} 3D-Modelle in {library} importiert',
   },
 };

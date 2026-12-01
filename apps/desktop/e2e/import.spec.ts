@@ -70,7 +70,7 @@ test('imports a KiCad project, a netlist and a library', async () => {
   await board.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Import netlist…' }).click();
   await expect(page.getByTestId('netlist-differences')).toContainText('D1-2');
-  await expect(page.getByTestId('netlist-changes')).toContainText('1 pads');
+  await expect(page.getByTestId('netlist-changes')).toContainText('1 pad');
   await page.getByTestId('netlist-apply').click();
   await expect(page.getByTestId('notice').last()).toContainText('Netlist applied');
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Import netlist/u);

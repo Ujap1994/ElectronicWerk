@@ -62,9 +62,9 @@ export const exchangeEn = {
       noOutline: 'No outline file: the outline is a rectangle 1 mm around the copper.',
       emptyOutline:
         'The outline file has no lines: the outline is a rectangle 1 mm around the copper.',
-      oddDraws: '{0} draws with non-round apertures became copper areas.',
+      oddDraws: '{0|draw|draws} with non-round apertures became copper areas.',
       shorts:
-        '{0} groups of copper join nets of different names (shorts in the files): {1}. Check them with the design rules check.',
+        '{0|group|groups} of copper join nets of different names (shorts in the files): {1}. Check them with the design rules check.',
       generatedNets: 'The files name no nets: {0} nets are named after their first pad.',
       loosePads:
         '{0} pads belong to no part in the files and became parts of one pad (P1, P2, …). An IPC-D-356 netlist or Gerber X2 files name the parts.',

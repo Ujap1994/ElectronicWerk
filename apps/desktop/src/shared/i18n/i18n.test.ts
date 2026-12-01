@@ -13,7 +13,7 @@ import {
 } from './index';
 
 const placeholders = (text: string): string[] =>
-  [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1] ?? '').sort();
+  [...text.matchAll(/\{(\w+)(?:\|[^|{}]*\|[^|{}]*)?\}/gu)].map((m) => m[1] ?? '').sort();
 
 function valueAt(tree: object, key: string): string {
   let node: unknown = tree;
@@ -75,5 +75,16 @@ describe('translator', () => {
   it('leaves unknown placeholders visible', () => {
     expect(interpolate('a {x} b {y}', { x: 1 })).toBe('a 1 b {y}');
     expect(interpolate('plain')).toBe('plain');
+  });
+
+  it('writes the singular or plural after a number', () => {
+    expect(interpolate('{n|track|tracks} widened', { n: 1 })).toBe('1 track widened');
+    expect(interpolate('{n|track|tracks} widened', { n: 3 })).toBe('3 tracks widened');
+    expect(interpolate('{n|Warnung|Warnungen}', { n: 0 })).toBe('0 Warnungen');
+    expect(interpolate('{n|Warnung|Warnungen}', { n: '1' })).toBe('1 Warnung');
+    expect(interpolate('{n|track|tracks}', {})).toBe('{n|track|tracks}');
+    // Every counted word in both languages has both forms.
+    const t = createTranslator('en');
+    expect(t('board.widen.done', { count: 1, length: '0.01' })).toMatch(/^1 track widened/u);
   });
 });

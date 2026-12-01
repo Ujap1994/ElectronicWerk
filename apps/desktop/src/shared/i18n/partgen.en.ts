@@ -70,7 +70,7 @@ export const partgenEn = {
     noPins:
       'No pin has a pad in this package yet. Add the pins in the next step, or choose another package.',
     other: 'Choose the package family, so the footprint can be made.',
-    fromTable: '{count} dimensions from the datasheet, {standard} standard values.',
+    fromTable: '{count|dimension|dimensions} from the datasheet, {standard} standard values.',
   },
   dims: {
     e: 'Pitch',
@@ -114,7 +114,7 @@ export const partgenEn = {
     newName: 'NEW',
     remove: 'Remove pin {name}',
     missing: 'Pads without a pin: {pads}. They become not connected pins (NC) unless you add them.',
-    count: '{count} pins in {package}',
+    count: '{count|pin|pins} in {package}',
   },
   types: {
     input: 'Input',

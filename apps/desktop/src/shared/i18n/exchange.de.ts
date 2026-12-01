@@ -64,9 +64,9 @@ export const exchangeDe: Messages['exchange'] = {
       noOutline: 'Keine Umrissdatei: Der Umriss ist ein Rechteck 1 mm um das Kupfer.',
       emptyOutline:
         'Die Umrissdatei enthält keine Linien: Der Umriss ist ein Rechteck 1 mm um das Kupfer.',
-      oddDraws: '{0} Züge mit nicht runden Blenden wurden zu Kupferflächen.',
+      oddDraws: '{0|Zug|Züge} mit nicht runden Blenden wurden zu Kupferflächen.',
       shorts:
-        '{0} Kupfergruppen verbinden Netze verschiedener Namen (Kurzschlüsse in den Dateien): {1}. Prüfe sie mit der Design-Rule-Prüfung.',
+        '{0|Kupfergruppe|Kupfergruppen} verbinden Netze verschiedener Namen (Kurzschlüsse in den Dateien): {1}. Prüfe sie mit der Design-Rule-Prüfung.',
       generatedNets:
         'Die Dateien benennen keine Netze: {0} Netze sind nach ihrem ersten Pad benannt.',
       loosePads:

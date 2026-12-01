@@ -75,6 +75,12 @@ project uses [Semantic Versioning](https://semver.org/).
   in German; keys in the project tree start from the row that has the
   focus, and a fast key no longer acts on the row before (Enter could fold
   a group instead of opening a sheet).
+- **Singular and plural**: counts in about 130 English and German texts
+  now take the right form — "1 warning", "1 track widened", "1 Warnung"
+  instead of "1 warnings". The number fields of the enclosure panel and the
+  cable length of systems look like every other field, and the pin table
+  of the part generator keeps its buttons in view (the function column
+  shortens instead).
 - **Keyboard shortcuts**: the keys of every menu and window command — the
   command palette (also <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>),
   settings, zoom, full screen, hide, minimize, close and quit — can no

@@ -45,7 +45,7 @@ export const statisticsDe: Messages['statistics'] = {
   padDensity: 'Pads pro cm²',
   routing: 'Routing',
   completion: '{percent} % geroutet',
-  unrouted: '{count} von {total} Verbindungen ungeroutet',
+  unrouted: '{count} von {total|Verbindung|Verbindungen} ungeroutet',
   drillTable: 'Bohrungen nach Durchmesser',
   diameter: 'Durchmesser',
   layerTable: 'Leiterbahnlänge je Lage',

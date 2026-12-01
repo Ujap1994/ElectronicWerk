@@ -55,15 +55,28 @@ function lookup(messages: Messages, key: MessageKey): string | undefined {
   return typeof node === 'string' ? node : undefined;
 }
 
-/** Replaces `{name}` placeholders. Unknown placeholders stay visible. */
+/**
+ * Replaces `{name}` placeholders. `{name|one|other}` writes a number with
+ * the singular or plural of a word: `{count|track|tracks}` gives "1 track"
+ * and "3 tracks". Unknown placeholders stay visible.
+ */
 export function interpolate(template: string, vars?: MessageVars): string {
   if (vars === undefined) {
     return template;
   }
-  return template.replace(/\{(\w+)\}/gu, (match, name: string) => {
-    const value = vars[name];
-    return value === undefined ? match : String(value);
-  });
+  return template.replace(
+    /\{(\w+)(?:\|([^|{}]*)\|([^|{}]*))?\}/gu,
+    (match, name: string, one: string | undefined, other: string | undefined) => {
+      const value = vars[name];
+      if (value === undefined) {
+        return match;
+      }
+      if (one === undefined || other === undefined) {
+        return String(value);
+      }
+      return `${String(value)} ${Number(value) === 1 ? one : other}`;
+    },
+  );
 }
 
 /** A translate function bound to one language. */

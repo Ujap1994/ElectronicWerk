@@ -101,7 +101,7 @@ export const outputsEn = {
     includeDnp: 'List parts that are not placed (marked DNP)',
     separator: 'CSV separator',
     preview: 'Preview',
-    previewCount: '{lines} lines · {parts} parts',
+    previewCount: '{lines|line|lines} · {parts|part|parts}',
     fields: {
       item: 'Item',
       quantity: 'Quantity',
@@ -179,7 +179,7 @@ export const outputsEn = {
     fiducials: 'Three fiducials on the rails (for pick-and-place machines)',
     toolingHoles: 'Tooling hole in each rail corner',
     preview: 'Preview',
-    size: 'Panel size {width} × {height} · {boards} boards',
+    size: 'Panel size {width} × {height} · {boards|board|boards}',
     warning: {
       toolingHolesNeedRails: 'Tooling holes need rails at least 3 mm wide; they are left out.',
       fiducialsNeedRails: 'Fiducials need rails at least 3 mm wide; they are left out.',
@@ -224,10 +224,10 @@ export const outputsEn = {
     skipped: 'Skipped',
     failed: 'Failed',
   },
-  files: '{count} files',
+  files: '{count|file|files}',
   open: 'Open',
-  failedToast: '{count} outputs failed',
-  doneToast: 'Generated {count} files',
+  failedToast: '{count|output|outputs} failed',
+  doneToast: 'Generated {count|file|files}',
   viewer: {
     title: 'Gerber viewer',
     tab: 'Gerber: {name}',

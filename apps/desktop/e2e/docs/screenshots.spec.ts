@@ -817,7 +817,7 @@ test('library manager', async () => {
   await page.locator('.library-row[data-name="Demo:LM_B"]').click();
   await expect(page.getByTestId('library-preview')).toHaveAttribute('data-state', 'ready');
   await page.getByTestId('library-add').click();
-  await expect(page.getByTestId('notice').last()).toContainText('Added 1 symbols');
+  await expect(page.getByTestId('notice').last()).toContainText('Added 1 symbol');
   await page.waitForTimeout(300);
   await shoot(page, 'library-add');
   await close();

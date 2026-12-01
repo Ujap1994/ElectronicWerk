@@ -11,7 +11,7 @@ export const systemDe: Messages['system'] = {
     check: 'Prüfung',
     view3d: '3D',
   },
-  summary: '{errors} Fehler · {warnings} Warnungen',
+  summary: '{errors} Fehler · {warnings|Warnung|Warnungen}',
   summaryClean: 'Alle Verbindungen passen',
   checking: 'Prüfe…',
   addBoard: 'Leiterplatte hinzufügen',
@@ -27,7 +27,7 @@ export const systemDe: Messages['system'] = {
   outputs: 'Ausgaben',
   outputsTip:
     'Stückliste, Verbindungsbericht, Verdrahtungslisten, Kabelbaum-Zeichnungen und 3D-Baugruppe nach outputs/{folder}/ schreiben',
-  outputsDone: '{count} Dateien nach {path} geschrieben',
+  outputsDone: '{count|Datei|Dateien} nach {path} geschrieben',
   showFolder: 'Ordner zeigen',
   board: {
     name: 'Name',
@@ -117,7 +117,7 @@ export const systemDe: Messages['system'] = {
     rename: '{signal} auf {board} verwenden',
     renameTip:
       'Das Signal auf {board} umbenennen (und auf den anderen Leiterplatten dieses Projekts, die es erreicht)',
-    renamed: 'Auf {count} Leiterplatten umbenannt',
+    renamed: 'Auf {count|Leiterplatte|Leiterplatten} umbenannt',
     renameOthers: 'In den anderen Projekten ebenfalls umbenennen: {boards}',
     aliases: 'Signale mit verschiedenen Namen',
     aliasesHint: 'Eine Gruppe pro Zeile, Namen durch „=“ getrennt, zum Beispiel SDA = I2C_SDA.',
@@ -127,10 +127,10 @@ export const systemDe: Messages['system'] = {
   messages: {
     'system-mismatch-pin': '{a} führt {signalA}, aber {b} führt {signalB}',
     'system-mismatch-swapped':
-      '{signalA} und {signalB} sind vertauscht: {a} Pins {pinsA} treffen {b} Pins {pinsB}',
+      '{signalA} und {signalB} sind vertauscht: {a|Pin|Pins} {pinsA} treffen {b|Pin|Pins} {pinsB}',
     'system-power': '{a} ({signalA}) trifft {b} ({signalB})',
     'system-missing': '{with} führt {signal}, aber {without} ist nicht angeschlossen',
-    'system-pins-count': '{a} hat {countA} Pins, aber {b} hat {countB}',
+    'system-pins-count': '{a} hat {countA|Pin|Pins}, aber {b} hat {countB}',
     'system-pins-unmated': '{pin} ({signal}) hat keinen Partner am anderen Steckverbinder',
     'system-connector-board': 'Die Leiterplatte {board} ist nicht lesbar: {error}',
     'system-connector-missing':

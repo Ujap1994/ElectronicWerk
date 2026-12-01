@@ -43,7 +43,7 @@ export const statisticsEn = {
   padDensity: 'Pads per cm²',
   routing: 'Routing',
   completion: '{percent} % routed',
-  unrouted: '{count} of {total} connections unrouted',
+  unrouted: '{count} of {total|connection|connections} unrouted',
   drillTable: 'Holes by diameter',
   diameter: 'Diameter',
   layerTable: 'Track length per layer',

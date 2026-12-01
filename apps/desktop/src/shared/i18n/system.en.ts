@@ -9,7 +9,7 @@ export const systemEn = {
     check: 'Check',
     view3d: '3D',
   },
-  summary: '{errors} errors · {warnings} warnings',
+  summary: '{errors|error|errors} · {warnings|warning|warnings}',
   summaryClean: 'All connections fit',
   checking: 'Checking…',
   addBoard: 'Add board',
@@ -24,7 +24,7 @@ export const systemEn = {
   outputs: 'Outputs',
   outputsTip:
     'Write the bill of materials, the connection report, the wiring lists, the harness drawings and the 3D assembly into outputs/{folder}/',
-  outputsDone: '{count} files written to {path}',
+  outputsDone: '{count|file|files} written to {path}',
   showFolder: 'Show folder',
   board: {
     name: 'Name',
@@ -112,7 +112,7 @@ export const systemEn = {
     showAccepted: 'Show accepted findings',
     rename: 'Use {signal} on {board}',
     renameTip: 'Rename the signal on {board} (and on the other boards of this project it reaches)',
-    renamed: 'Renamed on {count} boards',
+    renamed: 'Renamed on {count|board|boards}',
     renameOthers: 'Rename it in the other projects too: {boards}',
     aliases: 'Signals with different names',
     aliasesHint: 'One group per line, names separated by “=”, for example SDA = I2C_SDA.',
@@ -122,10 +122,10 @@ export const systemEn = {
   messages: {
     'system-mismatch-pin': '{a} carries {signalA} but {b} carries {signalB}',
     'system-mismatch-swapped':
-      '{signalA} and {signalB} are swapped: {a} pins {pinsA} meet {b} pins {pinsB}',
+      '{signalA} and {signalB} are swapped: {a|pin|pins} {pinsA} meet {b|pin|pins} {pinsB}',
     'system-power': '{a} ({signalA}) meets {b} ({signalB})',
     'system-missing': '{with} carries {signal} but {without} is not connected',
-    'system-pins-count': '{a} has {countA} pins but {b} has {countB}',
+    'system-pins-count': '{a} has {countA|pin|pins} but {b} has {countB}',
     'system-pins-unmated': '{pin} ({signal}) has no partner on the other connector',
     'system-connector-board': 'The board {board} cannot be read: {error}',
     'system-connector-missing':

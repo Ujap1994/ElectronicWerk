@@ -7,7 +7,7 @@ export const assemblyEn = {
   windowTitle: '{name} – Assembly assistant',
   closed: 'The project was closed. Close this window.',
   canvas: 'Assembly view of {name}',
-  progress: '{done} of {total} parts placed',
+  progress: '{done} of {total|part|parts} placed',
   build: 'Board {number}',
   buildsDone: 'Finished boards: {count}',
   order: 'Order',
