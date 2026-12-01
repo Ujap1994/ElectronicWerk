@@ -3288,7 +3288,7 @@ test('enclosure', async () => {
   const lidZ = await z.inputValue();
   await z.fill(String(Number(lidZ) - 5));
   await z.press('Enter');
-  await expect(summary).toContainText(/[1-9]\d* errors/u, { timeout: 60_000 });
+  await expect(summary).toContainText(/[1-9]\d* errors?\b/u, { timeout: 60_000 });
   await still();
   await shoot(page, 'enclosure-collision');
   await page.getByTestId('mech-finding').first().click();

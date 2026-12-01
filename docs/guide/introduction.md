@@ -9,6 +9,14 @@ DipTrace and Eagle, but it is written from scratch and released under the
 
 ## What you can do today
 
+Version 0.25 hardens ElectronicWerk on real designs on the way to 1.0: a
+four-layer board of almost 700 parts comes over from KiCad one to one, the
+design rules check knows the **current capacity of tracks**, tracks are
+**widened** wherever there is room and hidden **designators find a place**
+on the silkscreen; large boards check five times faster. Versions 0.16 to
+0.24 added advanced layout, parts from datasheets, enclosures, systems of
+several boards, the part catalog, everyday editing, layout construction and
+routing, and exchange (ODB++, Gerber to board, version comparison).
 Version 0.15 opens ElectronicWerk to other tools: **Eagle projects** come
 in, every project goes out as a **KiCad project**, boards travel to
 **external autorouters** such as Freerouting and back (Specctra), Gerber
@@ -40,45 +48,47 @@ routing, zones and the design rules check (0.8), the **schematic editor**
 they take a design from the first symbol to the files a board maker needs
 and the model the enclosure is designed around.
 
-| Feature                                          | Status    | Page                                                   |
-| ------------------------------------------------ | --------- | ------------------------------------------------------ |
-| Installation on Windows, macOS and Linux         | Available | [Installation](./installation)                         |
-| Start screen and status bar                      | Available | [First start](./getting-started)                       |
-| Language (German/English) and appearance         | Available | [Settings](./settings)                                 |
-| Command palette                                  | Available | [Command palette](./command-palette)                   |
-| Update notice with release notes                 | Available | [Updates](./updates)                                   |
-| Command-line tool `ewerk`                        | Available | [Command-line tool](../reference/cli)                  |
-| Projects, project tree, properties               | Available | [Projects](./projects), [Project tree](./project-tree) |
-| Undo, autosave and crash recovery                | Available | [Undo and recovery](./undo-and-recovery)               |
-| Native, git-friendly file format                 | Available | [File format](../reference/file-format)                |
-| 2D viewer for schematics and boards              | Available | [Viewing sheets and boards](./viewer)                  |
-| KiCad import (projects and libraries)            | Available | [Importing KiCad projects](./import-kicad)             |
-| Eagle import (projects and libraries)            | Available | [Importing Eagle projects](./import-eagle)             |
-| KiCad export                                     | Available | [Exporting to KiCad](./export-kicad)                   |
-| External autorouters (Specctra DSN/SES)          | Available | [External autorouters](./autorouter)                   |
-| Gerber files as a reference drawing              | Available | [Gerber files as a reference](./gerber-reference)      |
-| Gerber files to an editable board                | Available | [Gerber files to a board](./gerber-import)             |
-| ODB++ export                                     | Available | [ODB++](./gerber-drill#odb)                            |
-| Version comparison (files, Git revisions)        | Available | [Comparing versions](./compare)                        |
-| DXF export of outline and mechanical layers      | Available | [DXF drawings](./dxf-export)                           |
-| Netlist comparison and import                    | Available | [Netlists](./netlists)                                 |
-| Base library with search and 3D previews         | Available | [The base library](./library)                          |
-| Duplicate detection and review                   | Available | [Duplicates](./duplicates)                             |
-| Schematic editor and ERC                         | Available | [Drawing schematics](./schematic-editor), [ERC](./erc) |
-| Symbol, footprint and component editors          | Available | [The library editor](./library-editor)                 |
-| Layout editor, routing, zones                    | Available | [The layout editor](./layout-editor)                   |
-| Design rules and DRC                             | Available | [Design rules](./design-rules), [DRC](./drc)           |
-| Schematic ↔ board updates, cross-probing         | Available | [Schematic and board](./schematic-to-board)            |
-| Output jobs: Gerber, drill, BOM, prints          | Available | [Output jobs](./outputs), [Ordering](./ordering)       |
-| Gerber viewer                                    | Available | [The Gerber viewer](./gerber-viewer)                   |
-| Live 3D view, STEP/GLB/VRML export               | Available | [The 3D view](./view-3d), [3D models](./export-3d)     |
-| Online part libraries (SnapEDA, Ultra Librarian) | Available | [Online part libraries](./online-parts)                |
-| GitHub: commit, push, pull, branches, clone      | Off       | [GitHub and source control](./github)                  |
-| Scripts, CI checks and AI agents (MCP)           | Available | [Scripts and AI agents](./automation)                  |
-| Panels (mouse bites, V-score, rails, fiducials)  | Available | [Panels](./panels)                                     |
-| Project documentation (HTML)                     | Available | [Project documentation](./documentation)               |
-| Assembly assistant                               | Available | [The assembly assistant](./assembly)                   |
-| Design statistics                                | Available | [Design statistics](./statistics)                      |
+| Feature                                          | Status    | Page                                                                                                     |
+| ------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------- |
+| Installation on Windows, macOS and Linux         | Available | [Installation](./installation)                                                                           |
+| Start screen and status bar                      | Available | [First start](./getting-started)                                                                         |
+| Language (German/English) and appearance         | Available | [Settings](./settings)                                                                                   |
+| Command palette                                  | Available | [Command palette](./command-palette)                                                                     |
+| Update notice with release notes                 | Available | [Updates](./updates)                                                                                     |
+| Command-line tool `ewerk`                        | Available | [Command-line tool](../reference/cli)                                                                    |
+| Projects, project tree, properties               | Available | [Projects](./projects), [Project tree](./project-tree)                                                   |
+| Undo, autosave and crash recovery                | Available | [Undo and recovery](./undo-and-recovery)                                                                 |
+| Native, git-friendly file format                 | Available | [File format](../reference/file-format)                                                                  |
+| 2D viewer for schematics and boards              | Available | [Viewing sheets and boards](./viewer)                                                                    |
+| KiCad import (projects and libraries)            | Available | [Importing KiCad projects](./import-kicad)                                                               |
+| Eagle import (projects and libraries)            | Available | [Importing Eagle projects](./import-eagle)                                                               |
+| KiCad export                                     | Available | [Exporting to KiCad](./export-kicad)                                                                     |
+| External autorouters (Specctra DSN/SES)          | Available | [External autorouters](./autorouter)                                                                     |
+| Gerber files as a reference drawing              | Available | [Gerber files as a reference](./gerber-reference)                                                        |
+| Gerber files to an editable board                | Available | [Gerber files to a board](./gerber-import)                                                               |
+| ODB++ export                                     | Available | [ODB++](./gerber-drill#odb)                                                                              |
+| Version comparison (files, Git revisions)        | Available | [Comparing versions](./compare)                                                                          |
+| DXF export of outline and mechanical layers      | Available | [DXF drawings](./dxf-export)                                                                             |
+| Netlist comparison and import                    | Available | [Netlists](./netlists)                                                                                   |
+| Base library with search and 3D previews         | Available | [The base library](./library)                                                                            |
+| Duplicate detection and review                   | Available | [Duplicates](./duplicates)                                                                               |
+| Schematic editor and ERC                         | Available | [Drawing schematics](./schematic-editor), [ERC](./erc)                                                   |
+| Symbol, footprint and component editors          | Available | [The library editor](./library-editor)                                                                   |
+| Layout editor, routing, zones                    | Available | [The layout editor](./layout-editor)                                                                     |
+| Design rules and DRC                             | Available | [Design rules](./design-rules), [DRC](./drc)                                                             |
+| Current capacity of tracks (IPC-2152)            | Available | [Current capacity](./design-rules#current-capacity)                                                      |
+| Widening tracks, placing designators             | Available | [Widening tracks](./routing#widening-tracks), [Placing designators](./layout-editor#placing-designators) |
+| Schematic ↔ board updates, cross-probing         | Available | [Schematic and board](./schematic-to-board)                                                              |
+| Output jobs: Gerber, drill, BOM, prints          | Available | [Output jobs](./outputs), [Ordering](./ordering)                                                         |
+| Gerber viewer                                    | Available | [The Gerber viewer](./gerber-viewer)                                                                     |
+| Live 3D view, STEP/GLB/VRML export               | Available | [The 3D view](./view-3d), [3D models](./export-3d)                                                       |
+| Online part libraries (SnapEDA, Ultra Librarian) | Available | [Online part libraries](./online-parts)                                                                  |
+| GitHub: commit, push, pull, branches, clone      | Off       | [GitHub and source control](./github)                                                                    |
+| Scripts, CI checks and AI agents (MCP)           | Available | [Scripts and AI agents](./automation)                                                                    |
+| Panels (mouse bites, V-score, rails, fiducials)  | Available | [Panels](./panels)                                                                                       |
+| Project documentation (HTML)                     | Available | [Project documentation](./documentation)                                                                 |
+| Assembly assistant                               | Available | [The assembly assistant](./assembly)                                                                     |
+| Design statistics                                | Available | [Design statistics](./statistics)                                                                        |
 
 The [roadmap](https://github.com/Ujap1994/ElectronicWerk/blob/main/ROADMAP.md)
 lists every milestone with its scope and status. It is updated with every

@@ -6,6 +6,16 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-02
+
+Hardening on real designs, on the way to 1.0: a four-layer board of almost
+700 parts comes over from KiCad one to one, and four new tools improve it —
+the current capacity of tracks in the design rules check, widening tracks
+where there is room, placing hidden designators and teardrops a hundred
+times faster. Large boards check five times faster with a third less
+memory, every reader survived 126,000 damaged files, and a walkthrough of
+every workflow brought better contrast, keyboard use and wording.
+
 ### Added
 
 - **KiCad custom rules**: the rules of a project's `.kicad_dru` file are
@@ -1837,7 +1847,8 @@ quality gates and the delivery pipeline that every later feature builds on.
   process ([ujap1994.github.io/ElectronicWerk](https://ujap1994.github.io/ElectronicWerk/)).
   **Help → Documentation** opens it.
 
-[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.21.0...v0.22.0
