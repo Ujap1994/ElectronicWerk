@@ -44,6 +44,7 @@ function rules(classes: NetClass[], profiles: RulesProps['impedanceProfiles'] = 
       minMicroViaDiameter: 200_000,
       minMicroViaDrill: 100_000,
       minMechanicalClearance: 500_000,
+      maxTemperatureRise: 10,
     },
     netClasses: classes,
     assignments: [],
