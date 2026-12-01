@@ -141,6 +141,8 @@ which you can change in the properties panel.
 
 ### Placing designators
 
+![Hidden designators placed beside their parts, with the message](/screenshots/place-designators.png)
+
 On a dense board not every designator fits on the silkscreen; imported
 boards often keep many of them hidden (only in the assembly drawing).
 **Place designators** in the command palette gives every hidden designator a

@@ -90,6 +90,8 @@ See [Blind, buried and microvias](./vias).
 
 ### Current capacity
 
+![The Current column of the net classes](/screenshots/current-capacity-classes.png)
+
 A track carrying current gets warm. Give a net class (column **Current**)
 or a custom rule (constraint **Current**) the highest current its nets
 carry, and the DRC checks every track of them: it computes the temperature
@@ -99,6 +101,8 @@ rise of the track from its width, the copper thickness of its layer in the
 gets warmer than **Max. temperature rise of tracks** (default 10 K) is
 reported as `track-current`, with its temperature rise and the width that
 would keep it within the limit:
+
+![Tracks of the power class too narrow for 2 A](/screenshots/current-capacity-findings.png)
 
 ```text
 Track width 0.25 mm carries 2 A with a temperature rise of 72 K;

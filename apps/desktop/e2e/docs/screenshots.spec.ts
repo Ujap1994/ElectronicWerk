@@ -2542,6 +2542,90 @@ test('teardrops', async () => {
   await close();
 });
 
+test('board improvements', async () => {
+  test.setTimeout(180_000);
+  freshProjects();
+  const kicad = '/tmp/ElectronicWerk/KiCad/blinky';
+  rmSync(kicad, { recursive: true, force: true });
+  cpSync(KICAD_FIXTURE, kicad, { recursive: true });
+  // Narrow tracks and hidden designators, as an autorouter and a crowded
+  // board leave them.
+  const pcbFile = join(kicad, 'blinky.kicad_pcb');
+  const text = readFileSync(pcbFile, 'utf8')
+    .replace(/\(width 0\.25\)/gu, '(width 0.15)')
+    .replace(
+      /(\(property "Reference" "(?:R1|R2|C1|R3)" \(at [^)]*\) \(layer "F\.SilkS"\))/gu,
+      '$1 (hide yes)',
+    );
+  writeFileSync(pcbFile, text);
+  const { app, page, close } = await start({ settings: { theme: 'light', workMode: 'advanced' } });
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await queueDialogAnswer(app, join(kicad, 'blinky.kicad_pro'));
+  await page.getByTestId('import-kicad').click();
+  await page.getByTestId('kicad-import-name').fill('Blinky');
+  await page.getByTestId('kicad-import-start').click();
+  await page
+    .getByTestId('import-report')
+    .getByRole('button', { name: 'Close', exact: true })
+    .last()
+    .click();
+  const board = readBoardJson('Blinky');
+  await page
+    .locator('[data-testid^="tree-doc:"]')
+    .filter({ hasText: /^Blinky$/u })
+    .dblclick();
+  await settle(page);
+  await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
+  const command = async (name: string): Promise<void> => {
+    await page.keyboard.press('ControlOrMeta+Shift+P');
+    await page.getByTestId('command-input').fill(name);
+    await page.keyboard.press('Enter');
+  };
+
+  // Placing the hidden designators beside their parts.
+  const r1 = board.footprints.find((f) => f.designator === 'R1');
+  if (r1 === undefined) {
+    throw new Error('no R1 in the blinky board');
+  }
+  await zoomAt(page, [r1.at[0] + 3 * MM, r1.at[1] - 2 * MM], 3);
+  await command('place designators');
+  await expect(page.getByTestId('notice').last()).toContainText('designators placed');
+  await viewerCanvas(page).focus();
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'place-designators');
+  await closeToasts(page);
+
+  // Widening the narrow tracks to their class width.
+  await command('widen tracks');
+  await expect(page.getByTestId('notice').last()).toContainText('widened');
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'widen-tracks');
+  await closeToasts(page);
+
+  // The current capacity: 2 A for the power class.
+  await page.getByTestId('board-rules').click();
+  const rules = page.getByTestId('rules-dialog');
+  await expect(page.getByTestId('class-name-1')).toHaveValue('Power');
+  await page.getByTestId('class-current-1').fill('2');
+  await page.getByTestId('class-current-1').press('Enter');
+  await page.mouse.move(10, 10);
+  await shoot(rules, 'current-capacity-classes');
+  await page.getByTestId('rules-save').click();
+  await expect(rules).toBeHidden();
+  await page.getByTestId('board-drc').click();
+  const hot = page.getByTestId('drc-finding-track-current').first();
+  await expect(hot).toBeVisible();
+  // The demo board has shorts on purpose: the current findings to the top.
+  await hot.evaluate((element) => {
+    element.scrollIntoView({ block: 'start' });
+  });
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('drc-panel'), 'current-capacity-findings');
+  await close();
+});
+
 test('stitching vias', async () => {
   test.setTimeout(180_000);
   freshProjects();

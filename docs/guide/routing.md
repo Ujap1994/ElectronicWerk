@@ -215,6 +215,8 @@ the [design rules check](./drc) reports tracks thinner than the minimum.
 
 ### Widening tracks
 
+![Tracks widened to their class width, with the message](/screenshots/widen-tracks.png)
+
 Autorouters and tight spots leave tracks narrower than their class wants.
 **Widen tracks** in the command palette (`Ctrl+Shift+P` / `⌘⇧P`) makes every
 track narrower than the width of its net class (or of a custom rule's
