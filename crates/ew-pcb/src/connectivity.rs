@@ -104,7 +104,14 @@ impl Connectivity {
 
 /// A touching pair: two items (`a < b`), a layer they share, and whether
 /// they are different board objects (pieces of one arc track are not).
-type Pair = (u32, u32, u64, bool);
+/// Two touching items and the copper layers they share; the top bit of the
+/// layers marks two distinct items (not two pieces of one arc track). 16
+/// bytes: a large board has millions of pairs.
+type Pair = (u32, u32, u64);
+
+/// The bit of a pair that marks distinct items (no board has 64 copper
+/// layers).
+const DISTINCT: u64 = 1 << 63;
 
 /// What an analysis keeps for the next one of the same board: every item
 /// with a fingerprint of its copper, and the touching pairs. Items whose
@@ -201,11 +208,11 @@ fn pairs_of(board: &Board<'_>, i: usize, skip: &dyn Fn(usize) -> bool) -> Vec<Pa
             let (a, b) = (i.min(j) as u32, i.max(j) as u32);
             if item.item == other.item {
                 // Pieces of one arc track.
-                return Some((a, b, shared, false));
+                return Some((a, b, shared));
             }
             item.shape
                 .touches(&other.shape)
-                .then_some((a, b, shared, true))
+                .then_some((a, b, shared | DISTINCT))
         })
         .collect()
 }
@@ -266,10 +273,10 @@ pub fn analyze_with(board: &Board<'_>, previous: Option<&Memory>) -> (Connectivi
                 new_of_old[*o as usize] = i as u32;
             }
         }
-        for &(a, b, shared, distinct) in &memory.pairs {
+        for &(a, b, shared) in &memory.pairs {
             let (na, nb) = (new_of_old[a as usize], new_of_old[b as usize]);
             if na != u32::MAX && nb != u32::MAX {
-                pairs.push((na.min(nb), na.max(nb), shared, distinct));
+                pairs.push((na.min(nb), na.max(nb), shared));
             }
         }
     }
@@ -281,14 +288,19 @@ pub fn analyze_with(board: &Board<'_>, previous: Option<&Memory>) -> (Connectivi
         .par_iter()
         .flat_map_iter(|&i| pairs_of(board, i, &|j| is_changed(j) && j < i))
         .collect();
-    pairs.extend(fresh);
+    if pairs.is_empty() {
+        pairs = fresh;
+    } else {
+        pairs.extend(fresh);
+    }
 
     let mut sets = Sets::new(n);
     let mut degree = vec![0_u32; n + 1];
     let mut shorts = Vec::new();
-    for &(i, j, shared, distinct) in &pairs {
+    for &(i, j, bits) in &pairs {
         let (i, j) = (i as usize, j as usize);
-        if !distinct {
+        let shared = bits & !DISTINCT;
+        if bits & DISTINCT == 0 {
             sets.join(i, j);
             continue;
         }
@@ -311,8 +323,8 @@ pub fn analyze_with(board: &Board<'_>, previous: Option<&Memory>) -> (Connectivi
     }
     let mut fill = starts.clone();
     let mut items = vec![0_u32; starts[n] as usize];
-    for &(i, j, _, distinct) in &pairs {
-        if !distinct {
+    for &(i, j, bits) in &pairs {
+        if bits & DISTINCT == 0 {
             continue;
         }
         items[fill[i as usize] as usize] = j;
