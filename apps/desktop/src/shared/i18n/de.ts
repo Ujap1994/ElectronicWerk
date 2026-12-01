@@ -1231,7 +1231,9 @@ export const de: Messages = {
       'custom-pad': 'Eigene Pad-Formen werden vereinfacht',
       'padstack-shape': 'Eigene Formen auf einzelnen Padstack-Lagen werden zu Rechtecken',
       'padstack-inner': 'Padstacks mit einer Form je Innenlage behalten die erste Innenform',
-      'custom-rules': 'Eigene Designregeln werden nicht übernommen',
+      'custom-rules': 'Eigene Designregeln wurden in die Designregeln übernommen',
+      'custom-rule':
+        'Eine eigene Designregel (oder eine ihrer Vorgaben) hat keine Entsprechung und fehlt',
       'erc-exclusions': 'Ausgeschlossene ERC-Meldungen werden neu geprüft',
       'external-library': 'Bibliothek außerhalb des Projekts',
       'footprint-zone': 'Zonen in Footprints werden nicht übernommen',

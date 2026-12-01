@@ -237,6 +237,7 @@ export const IMPORT_CODES: ReadonlySet<string> = new Set([
   'padstack-shape',
   'padstack-inner',
   'custom-rules',
+  'custom-rule',
   'eagle-bus',
   'eagle-frame',
   'eagle-layer',

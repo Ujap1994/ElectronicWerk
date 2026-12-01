@@ -1223,7 +1223,9 @@ export const en = {
       'custom-pad': 'Custom pad shapes are simplified',
       'padstack-shape': 'Custom shapes on single padstack layers become rectangles',
       'padstack-inner': 'Padstacks with a shape per inner layer keep the first inner shape',
-      'custom-rules': 'Custom design rules are not imported',
+      'custom-rules': 'Custom design rules were imported into the design rules',
+      'custom-rule':
+        'A custom design rule (or one of its constraints) has no counterpart and is left out',
       'erc-exclusions': 'Excluded ERC findings are checked again',
       'external-library': 'Library outside the project',
       'footprint-zone': 'Zones in footprints are not imported',
