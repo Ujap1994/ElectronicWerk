@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { sanitizeSettings } from './settings';
 import {
+  APP_ACCELERATORS,
   SHORTCUT_COMMANDS,
+  acceleratorKey,
   assignable,
   conflictOf,
   displayKey,
@@ -56,10 +58,25 @@ describe('keyboard shortcuts', () => {
     }
   });
 
+  it('keeps every key of the menus and the window from the editors', () => {
+    for (const [name, accelerator] of Object.entries(APP_ACCELERATORS)) {
+      const key = acceleratorKey(accelerator);
+      expect(key, name).not.toBeNull();
+      expect(assignable(key ?? ''), `${name}: ${accelerator}`).toBe(false);
+    }
+    // ⌘H hides the app on macOS, Ctrl+Shift+P opens the palette.
+    expect(assignable('ctrl+h')).toBe(false);
+    expect(assignable('ctrl+shift+p')).toBe(false);
+    for (const command of SHORTCUT_COMMANDS) {
+      const clash = Object.values(APP_ACCELERATORS).some((a) => acceleratorKey(a) === command.key);
+      expect(clash, command.id).toBe(false);
+    }
+  });
+
   it('refuses reserved keys and keys of other commands', () => {
     expect(assignable('ctrl+z')).toBe(false);
     expect(assignable('escape')).toBe(false);
-    expect(assignable('ctrl+h')).toBe(true);
+    expect(assignable('ctrl+j')).toBe(true);
     expect(conflictOf({}, 'board.route', 'v')).toBe('board.via');
     // The schematic uses "v" for nothing: no conflict across editors.
     expect(conflictOf({}, 'schematic.wire', 'x')).toBe('schematic.mirrorX');

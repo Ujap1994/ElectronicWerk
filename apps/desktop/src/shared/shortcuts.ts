@@ -91,6 +91,46 @@ const NAMED_KEYS: ReadonlySet<string> = new Set([
   ...Array.from({ length: 12 }, (_, i) => `f${String(i + 1)}`),
 ]);
 
+/**
+ * The keys of the app's menus and window, as Electron accelerators: one
+ * place for the menu and for the check that no editor command takes them.
+ */
+export const APP_ACCELERATORS = {
+  settings: 'CmdOrCtrl+,',
+  newProject: 'CmdOrCtrl+N',
+  openProject: 'CmdOrCtrl+O',
+  save: 'CmdOrCtrl+S',
+  saveAs: 'CmdOrCtrl+Shift+S',
+  undo: 'CmdOrCtrl+Z',
+  redo: 'CmdOrCtrl+Y',
+  redoMac: 'Shift+CmdOrCtrl+Z',
+  commandPalette: 'CmdOrCtrl+K',
+  library: 'CmdOrCtrl+Shift+L',
+  /** Also opens the command palette (as in code editors). */
+  paletteAlias: 'CmdOrCtrl+Shift+P',
+  /** The standard roles: zoom, full screen, hide, minimize, close, quit. */
+  resetZoom: 'CmdOrCtrl+0',
+  zoomIn: 'CmdOrCtrl+=',
+  zoomOut: 'CmdOrCtrl+-',
+  fullScreen: 'F11',
+  hide: 'CmdOrCtrl+H',
+  minimize: 'CmdOrCtrl+M',
+  close: 'CmdOrCtrl+W',
+  quit: 'CmdOrCtrl+Q',
+} as const;
+
+/** An Electron accelerator as a key in normal form (`CmdOrCtrl+Shift+S` → `ctrl+shift+s`). */
+export function acceleratorKey(accelerator: string): string | null {
+  return normalizeKey(
+    accelerator
+      .split('+')
+      .map((part) =>
+        ['cmdorctrl', 'cmd', 'command', 'control'].includes(part.toLowerCase()) ? 'ctrl' : part,
+      )
+      .join('+'),
+  );
+}
+
 /** Keys that keep their meaning (editing, clipboard, history, the app). */
 const RESERVED: ReadonlySet<string> = new Set([
   'escape',
@@ -105,6 +145,10 @@ const RESERVED: ReadonlySet<string> = new Set([
   'ctrl+shift+z',
   'ctrl+shift+l',
   'ctrl+shift+s',
+  // Everything the menus and the window use.
+  ...Object.values(APP_ACCELERATORS)
+    .map((accelerator) => acceleratorKey(accelerator))
+    .filter((key): key is string => key !== null),
 ]);
 
 /**

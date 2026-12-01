@@ -217,7 +217,13 @@ one.
 - Reserved keys keep their meaning: <kbd>Esc</kbd>, <kbd>Enter</kbd>,
   <kbd>Delete</kbd>, <kbd>Backspace</kbd>, <kbd>Tab</kbd>, <kbd>Space</kbd>
   and the <kbd>Ctrl</kbd>/<kbd>⌘</kbd> keys of the clipboard, undo, saving,
-  finding and the other menu commands.
+  finding and every other menu or window command — the command palette
+  (<kbd>Ctrl</kbd>+<kbd>K</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>),
+  settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>), zoom
+  (<kbd>Ctrl</kbd>+<kbd>0</kbd>/<kbd>=</kbd>/<kbd>-</kbd>), full screen
+  (<kbd>F11</kbd>), hide, minimize, close and quit
+  (<kbd>⌘</kbd>+<kbd>H</kbd>/<kbd>M</kbd>/<kbd>W</kbd>/<kbd>Q</kbd>). Keys
+  saved earlier that are reserved now are dropped when the settings load.
 - Signs that need <kbd>Shift</kbd> on some keyboards and not on others (the
   `/` is <kbd>Shift</kbd>+<kbd>7</kbd> on a German keyboard) work either
   way.

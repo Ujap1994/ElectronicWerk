@@ -66,6 +66,11 @@ project uses [Semantic Versioning](https://semver.org/).
   touch them), and making them is about 100 times faster on large boards
   (3,917 teardrops in 1.7 s instead of 170 s): the fill of a large pour is
   cut to the surroundings of each zone before it counts as an obstacle.
+- **Keyboard shortcuts**: the keys of every menu and window command — the
+  command palette (also <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>),
+  settings, zoom, full screen, hide, minimize, close and quit — can no
+  longer be given to an editor command, where they clashed; the menu and
+  the check take them from one list.
 - **Damaged files** (found by the extended fuzz test, which now also covers
   Gerber to board, the IPC-D-356 reader, `.kicad_dru` rules, parts of
   several units and the version comparison): Gerber apertures, macros and

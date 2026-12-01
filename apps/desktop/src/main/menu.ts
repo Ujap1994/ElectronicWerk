@@ -4,6 +4,7 @@ import type { MenuAction, WindowState } from '@shared/api';
 import { DOCS_URL, PROJECT_URL } from '@shared/links';
 import type { Translate } from '@shared/i18n';
 import type { RecentProject } from '@shared/recent';
+import { APP_ACCELERATORS } from '@shared/shortcuts';
 
 import { openExternalSafely } from './security';
 
@@ -52,7 +53,7 @@ export function buildMenu({
 
   const settingsItem: MenuItemConstructorOptions = {
     label: t('menu.settings'),
-    accelerator: 'CmdOrCtrl+,',
+    accelerator: APP_ACCELERATORS.settings,
     click: () => {
       onAction('settings');
     },
@@ -97,15 +98,18 @@ export function buildMenu({
   const fileMenu: MenuItemConstructorOptions = {
     label: t('menu.file'),
     submenu: [
-      action(t('menu.newProject'), 'new-project', { accelerator: 'CmdOrCtrl+N' }),
-      action(t('menu.openProject'), 'open-project', { accelerator: 'CmdOrCtrl+O' }),
+      action(t('menu.newProject'), 'new-project', { accelerator: APP_ACCELERATORS.newProject }),
+      action(t('menu.openProject'), 'open-project', { accelerator: APP_ACCELERATORS.openProject }),
       { label: t('menu.openRecent'), submenu: recentItems },
       action(t('menu.importKicad'), 'import-kicad'),
       action(t('menu.importEagle'), 'import-eagle'),
       action(t('menu.importGerber'), 'import-gerber'),
       { type: 'separator' },
-      action(t('menu.save'), 'save', { accelerator: 'CmdOrCtrl+S', enabled: open }),
-      action(t('menu.saveAs'), 'save-as', { accelerator: 'CmdOrCtrl+Shift+S', enabled: open }),
+      action(t('menu.save'), 'save', { accelerator: APP_ACCELERATORS.save, enabled: open }),
+      action(t('menu.saveAs'), 'save-as', {
+        accelerator: APP_ACCELERATORS.saveAs,
+        enabled: open,
+      }),
       action(t('menu.saveCopy'), 'save-copy', { enabled: open }),
       action(t('menu.archiveProject'), 'archive', { enabled: open }),
       action(t('menu.exportKicad'), 'export-kicad', { enabled: open }),
@@ -130,9 +134,9 @@ export function buildMenu({
     submenu: [
       // Undo/redo go to the renderer: text fields use their own undo, the
       // project uses the engine history.
-      action(t('menu.undo'), 'undo', { accelerator: 'CmdOrCtrl+Z' }),
+      action(t('menu.undo'), 'undo', { accelerator: APP_ACCELERATORS.undo }),
       action(t('menu.redo'), 'redo', {
-        accelerator: isMac ? 'Shift+CmdOrCtrl+Z' : 'CmdOrCtrl+Y',
+        accelerator: isMac ? APP_ACCELERATORS.redoMac : APP_ACCELERATORS.redo,
       }),
       { type: 'separator' },
       { label: t('menu.cut'), role: 'cut' },
@@ -154,14 +158,14 @@ export function buildMenu({
           ] satisfies MenuItemConstructorOptions[])),
       {
         label: t('menu.commandPalette'),
-        accelerator: 'CmdOrCtrl+K',
+        accelerator: APP_ACCELERATORS.commandPalette,
         click: () => {
           onAction('command-palette');
         },
       },
       {
         label: t('menu.library'),
-        accelerator: 'CmdOrCtrl+Shift+L',
+        accelerator: APP_ACCELERATORS.library,
         click: () => {
           onAction('library');
         },
