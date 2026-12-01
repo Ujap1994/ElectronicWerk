@@ -8,12 +8,17 @@
  * - `select`: the chosen entry of a drop-down list is wider than the list;
  * - `placeholder` / `value`: the hint or the value of a short field does not
  *   fit;
- * - `text`: the text of a button, tab, label or table header is cut off.
+ * - `text`: the text of a button, tab, label or table header is cut off;
+ * - `name`: a control has no accessible name (no text, label, `aria-label`
+ *   or `title`), so a screen reader cannot say what it does;
+ * - `contrast`: a text is below the WCAG AA contrast against its background
+ *   (4.5:1, or 3:1 for large text); `missing` is the ratio's shortfall in
+ *   hundredths.
  */
 import type { Page } from '@playwright/test';
 
 export interface AuditFinding {
-  readonly kind: 'outside' | 'select' | 'placeholder' | 'value' | 'text';
+  readonly kind: 'outside' | 'select' | 'placeholder' | 'value' | 'text' | 'name' | 'contrast';
   /** Test id, else tag and class. */
   readonly element: string;
   /** The text concerned. */
@@ -94,6 +99,11 @@ function audit(): AuditFinding[] {
           missing: parent.scrollWidth - parent.clientWidth,
         });
       }
+      // The scrolling container brings the control into view: the frames
+      // around it do not cut it off.
+      if (scrolls) {
+        break;
+      }
     }
     add({
       kind: 'outside',
@@ -167,6 +177,108 @@ function audit(): AuditFinding[] {
       text: text.slice(0, 80),
       missing: element.scrollWidth - element.clientWidth,
     });
+  }
+
+  // Controls without an accessible name.
+  for (const control of document.querySelectorAll<HTMLElement>(
+    'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="checkbox"], [role="menuitem"]',
+  )) {
+    if (!shown(control)) {
+      continue;
+    }
+    const labelled =
+      (control.getAttribute('aria-label') ?? '').trim() !== '' ||
+      (control.getAttribute('title') ?? '').trim() !== '' ||
+      (control.getAttribute('aria-labelledby') ?? '') !== '' ||
+      ((control as HTMLInputElement).labels?.length ?? 0) > 0 ||
+      control.closest('label') !== null ||
+      (control.tagName === 'INPUT' &&
+        ['button', 'submit'].includes((control as HTMLInputElement).type) &&
+        (control as HTMLInputElement).value !== '') ||
+      control.textContent.trim() !== '';
+    if (!labelled) {
+      findings.push({ kind: 'name', element: describe(control), text: '', missing: 1 });
+    }
+  }
+
+  // Texts with too little contrast against their background.
+  const rgba = (color: string): [number, number, number, number] | null => {
+    const match = /rgba?\(([^)]+)\)/u.exec(color);
+    if (match === null) {
+      return null;
+    }
+    const parts = (match[1] ?? '')
+      .split(/[\s,/]+/u)
+      .filter((p) => p !== '')
+      .map(Number);
+    return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
+  };
+  const luminance = ([r, g, b]: [number, number, number, number]): number => {
+    const channel = (c: number): number => {
+      const v = c / 255;
+      return v <= 0.039_28 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const background = (element: Element): [number, number, number, number] | null => {
+    for (let node: Element | null = element; node !== null; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      // Images, gradients and canvases behind a text: no judgement.
+      if (style.backgroundImage !== 'none') {
+        return null;
+      }
+      const color = rgba(style.backgroundColor);
+      if (color !== null && color[3] >= 0.99) {
+        return color;
+      }
+      if (color !== null && color[3] > 0.01) {
+        return null;
+      }
+    }
+    return rgba(getComputedStyle(document.body).backgroundColor);
+  };
+  const seen = new Set<string>();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const element = node.parentElement;
+    const text = (node.textContent ?? '').trim();
+    if (element === null || text === '' || !shown(element) || element.closest('svg') !== null) {
+      continue;
+    }
+    const style = getComputedStyle(element);
+    const color = rgba(style.color);
+    const back = background(element);
+    // Disabled controls are exempt (WCAG 1.4.3).
+    if (
+      color === null ||
+      back === null ||
+      element.closest(':disabled, [aria-disabled="true"]') !== null
+    ) {
+      continue;
+    }
+    const opacity = parseFloat(style.opacity);
+    const alpha = color[3] * (Number.isNaN(opacity) ? 1 : opacity);
+    const mixed: [number, number, number, number] = [
+      color[0] * alpha + back[0] * (1 - alpha),
+      color[1] * alpha + back[1] * (1 - alpha),
+      color[2] * alpha + back[2] * (1 - alpha),
+      1,
+    ];
+    const [hi, lo] = [luminance(mixed), luminance(back)].sort((a, b) => b - a) as [number, number];
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    const size = parseFloat(style.fontSize);
+    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+    const needed = large ? 3 : 4.5;
+    const key = `${describe(element)}|${style.color}|${String(back)}`;
+    if (ratio < needed && !seen.has(key)) {
+      seen.add(key);
+      findings.push({
+        kind: 'contrast',
+        element: describe(element),
+        text: `${text.slice(0, 40)} (${ratio.toFixed(2)}:1 < ${String(needed)}:1)`,
+        missing: Math.round((needed - ratio) * 100),
+      });
+    }
   }
   return findings;
 }

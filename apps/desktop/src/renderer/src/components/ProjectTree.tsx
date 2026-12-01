@@ -351,14 +351,30 @@ export function ProjectTree({ selected, onSelect }: ProjectTreeProps): ReactNode
     const row = rows[index];
     if (row !== undefined) {
       onSelect(row.node.target);
-      requestAnimationFrame(() => {
-        treeRef.current?.querySelector<HTMLElement>(`[data-row="${String(index)}"]`)?.focus();
-      });
+      const find = (): HTMLElement | null | undefined =>
+        treeRef.current?.querySelector<HTMLElement>(`[data-row="${String(index)}"]`);
+      // At once when the row is there (a key that follows fast must start
+      // from it), else once it is drawn (after opening a group).
+      const element = find();
+      if (element === null || element === undefined) {
+        requestAnimationFrame(() => {
+          find()?.focus();
+        });
+      } else {
+        element.focus();
+      }
     }
   };
 
   const onKeyDown = (event: ReactKeyboardEvent): void => {
-    const row = rows[selectedIndex];
+    // The row with the focus (the selection may not have caught up with
+    // fast keys yet).
+    const focusedRow = (event.target as HTMLElement)
+      .closest('[data-row]')
+      ?.getAttribute('data-row');
+    const current =
+      focusedRow === null || focusedRow === undefined ? selectedIndex : Number(focusedRow);
+    const row = rows[current];
     if (row === undefined || renaming !== null) {
       return;
     }
@@ -366,10 +382,10 @@ export function ProjectTree({ selected, onSelect }: ProjectTreeProps): ReactNode
     const hasChildren = node.children.length > 0;
     switch (event.key) {
       case 'ArrowDown':
-        focusRow(Math.min(selectedIndex + 1, rows.length - 1));
+        focusRow(Math.min(current + 1, rows.length - 1));
         break;
       case 'ArrowUp':
-        focusRow(Math.max(selectedIndex - 1, 0));
+        focusRow(Math.max(current - 1, 0));
         break;
       case 'Home':
         focusRow(0);
@@ -381,7 +397,7 @@ export function ProjectTree({ selected, onSelect }: ProjectTreeProps): ReactNode
         if (hasChildren && !expanded.has(node.key)) {
           toggle(node.key);
         } else if (hasChildren) {
-          focusRow(selectedIndex + 1);
+          focusRow(current + 1);
         }
         break;
       case 'ArrowLeft':
@@ -410,7 +426,7 @@ export function ProjectTree({ selected, onSelect }: ProjectTreeProps): ReactNode
         }
         break;
       case 'ContextMenu': {
-        const element = treeRef.current?.querySelector(`[data-row="${String(selectedIndex)}"]`);
+        const element = treeRef.current?.querySelector(`[data-row="${String(current)}"]`);
         const rect = element?.getBoundingClientRect();
         setMenu({ key: node.key, x: (rect?.left ?? 0) + 24, y: rect?.bottom ?? 0 });
         break;
@@ -458,6 +474,14 @@ export function ProjectTree({ selected, onSelect }: ProjectTreeProps): ReactNode
               style={{ paddingLeft: `${String(4 + depth * 14)}px` }}
               onClick={() => {
                 onSelect(node.target);
+              }}
+              onFocus={(event) => {
+                // A row that gets the focus (a screen reader, a click on
+                // its label) becomes the selected one, so the keys start
+                // from there.
+                if (event.target === event.currentTarget && !isSelected) {
+                  onSelect(node.target);
+                }
               }}
               onDoubleClick={() => {
                 if (

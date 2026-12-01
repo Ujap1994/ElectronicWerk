@@ -48,6 +48,8 @@ const PROJECTS = '/tmp/ElectronicWerk/Projects';
 
 /** `EW_UI_AUDIT=<folder>`: check every screen for cut-off controls instead. */
 const AUDIT = process.env['EW_UI_AUDIT'] ?? '';
+/** `EW_UI_SCALE=1.25`: the audit also checks every screen with display scaling. */
+const SCALE = Number(process.env['EW_UI_SCALE'] ?? '0');
 const OUT =
   AUDIT === '' ? resolve(import.meta.dirname, '../../../../docs/public/screenshots') : AUDIT;
 mkdirSync(OUT, { recursive: true });
@@ -98,6 +100,29 @@ async function auditScreen(page: Page, name: string): Promise<void> {
     await page.waitForTimeout(250);
   };
   const english = await auditPage(page);
+  if (SCALE > 1) {
+    // Display scaling: the same window shows fewer CSS pixels.
+    const cdp = await page.context().newCDPSession(page);
+    const size = await page.evaluate(() => [window.innerWidth, window.innerHeight]);
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: Math.round((size[0] ?? 1280) / SCALE),
+      height: Math.round((size[1] ?? 800) / SCALE),
+      deviceScaleFactor: SCALE,
+      mobile: false,
+    });
+    await page.waitForTimeout(300);
+    const scaled = await auditPage(page);
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
+    await cdp.detach();
+    await page.waitForTimeout(150);
+    appendFileSync(
+      join(OUT, 'audit.jsonl'),
+      scaled
+        .filter((f) => f.kind !== 'contrast' && f.kind !== 'name')
+        .map((f) => `${JSON.stringify({ shot: name, language: `en@${String(SCALE)}`, ...f })}\n`)
+        .join(''),
+    );
+  }
   // Switching the language ends a placement or a drag in progress.
   if (/place|drag|route|draw|move/u.test(name)) {
     appendFileSync(

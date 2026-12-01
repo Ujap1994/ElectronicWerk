@@ -259,6 +259,7 @@ export function LibraryBrowser({
             <input
               className="field__control"
               placeholder={t('library.filterLibraries')}
+              aria-label={t('library.filterLibraries')}
               value={libraryFilter}
               data-testid="library-facet-filter"
               onChange={(event) => {

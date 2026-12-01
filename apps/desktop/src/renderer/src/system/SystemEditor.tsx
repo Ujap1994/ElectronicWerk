@@ -1265,6 +1265,7 @@ function Aliases({ info, call }: { readonly info: SystemInfo; readonly call: Cal
       <textarea
         className="field__control"
         rows={3}
+        aria-label={t('system.findings.aliases')}
         value={draft ?? current}
         data-testid="system-aliases"
         onChange={(event) => {

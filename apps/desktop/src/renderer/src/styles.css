@@ -13,9 +13,14 @@
   --color-accent-soft: #e3f3ed;
   --color-copper: #b8692c;
   --color-focus: #2f6fdf;
-  --color-ok: #1e9e5a;
-  --color-warn: #c98a00;
-  --color-error: #d23c3c;
+
+  /* Dark enough for text on every background (WCAG AA 4.5:1). */
+  --color-ok: #147a45;
+  --color-warn: #8f5e00;
+  --color-error: #b42d2d;
+
+  /* Text on the accent and status colours. */
+  --color-on-status: #fff;
   --shadow-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
   --radius-s: 6px;
   --radius-m: 10px;
@@ -43,6 +48,10 @@
     --color-accent-soft: #19362d;
     --color-copper: #e09456;
     --color-focus: #6fa0ff;
+    --color-ok: #3ec47c;
+    --color-warn: #e2a52a;
+    --color-error: #f0716c;
+    --color-on-status: #10161c;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 40%);
   }
 }
@@ -400,7 +409,7 @@ select {
 .button--primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-status);
 }
 
 .button--primary:hover {
@@ -630,7 +639,7 @@ select {
 .button--danger {
   border-color: var(--color-error);
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-on-status);
 }
 
 .button--danger:hover {
@@ -1245,7 +1254,7 @@ textarea.field__control {
 .steps__item[aria-current='step'] .steps__number,
 .steps__item[data-done='true'] .steps__number {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-status);
 }
 
 .wizard__page {
@@ -1868,7 +1877,7 @@ textarea.field__control {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-status);
   font-size: 10px;
 }
 
@@ -2036,7 +2045,7 @@ textarea.field__control {
   padding: 0 6px;
   border-radius: 9px;
   background: var(--color-warn);
-  color: #fff;
+  color: var(--color-on-status);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -2866,7 +2875,7 @@ textarea.field__control {
 .guide__step[data-done='true'] .guide__check {
   border-color: var(--color-ok);
   background: var(--color-ok);
-  color: #fff;
+  color: var(--color-on-status);
 }
 
 .guide__done {
@@ -4282,11 +4291,15 @@ textarea.field__control {
   color: var(--color-text-muted);
   font-weight: 500;
   text-align: start;
-  white-space: nowrap;
+  vertical-align: bottom;
+
+  /* Long headers (Mikrovia-Durchmesser) wrap instead of widening the table. */
+  overflow-wrap: normal;
+  white-space: normal;
 }
 
 .board-table .length-input__control {
-  min-width: 70px;
+  min-width: 56px;
 }
 
 .board-table__nets {
@@ -5104,7 +5117,7 @@ textarea.field__control {
   padding: 0 5px;
   border-radius: 9px;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-status);
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;
@@ -5897,13 +5910,14 @@ textarea.field__control {
   height: 20px;
   border-radius: 50%;
   background: var(--color-border);
+  color: var(--color-text);
   font-size: var(--font-size-s);
   place-items: center;
 }
 
 .partgen__step[aria-current='step'] .partgen__step-number {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-status);
 }
 
 .partgen__content {
@@ -6253,7 +6267,7 @@ textarea.field__control {
   padding: 0 6px;
   border-radius: 8px;
   background: var(--color-warn);
-  color: #fff;
+  color: var(--color-on-status);
   font-size: var(--font-size-s);
 }
 

@@ -66,6 +66,15 @@ project uses [Semantic Versioning](https://semver.org/).
   touch them), and making them is about 100 times faster on large boards
   (3,917 teardrops in 1.7 s instead of 170 s): the fill of a large pour is
   cut to the surroundings of each zone before it counts as an obstacle.
+- **Accessibility** (from a walkthrough of every documented workflow in
+  English and German, also with display scaling): status colours (saved,
+  generated, OK, warnings, errors) and the text on coloured badges and
+  buttons reach the WCAG AA contrast in the light and the dark theme; the
+  command palette, the library filter and the system aliases have
+  accessible names; the net class table no longer hides its last columns
+  in German; keys in the project tree start from the row that has the
+  focus, and a fast key no longer acts on the row before (Enter could fold
+  a group instead of opening a sheet).
 - **Keyboard shortcuts**: the keys of every menu and window command — the
   command palette (also <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>),
   settings, zoom, full screen, hide, minimize, close and quit — can no

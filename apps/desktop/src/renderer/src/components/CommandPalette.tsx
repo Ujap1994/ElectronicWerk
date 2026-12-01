@@ -70,6 +70,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps): Reac
         aria-controls={listId}
         aria-activedescendant={matches.length > 0 ? `${listId}-${String(activeIndex)}` : undefined}
         placeholder={t('commands.placeholder')}
+        aria-label={t('commands.placeholder')}
         value={query}
         data-testid="command-input"
         onChange={(event) => {
