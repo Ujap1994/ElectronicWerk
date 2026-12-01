@@ -639,6 +639,10 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\", \"name\", \"outline\": [[x, y], …]}` (`add-room`) → `{\"id\", \"select\"}`: a room, a named area for placing parts and for rules (`A.inRoom('name')`). Names are unique on a board; moving a room moves the unlocked parts inside it.",
     ),
     (
+        "pcb.placeDesignators",
+        "`{\"doc\", \"footprints\"?, \"dryRun\"?}` (`place-designators`) → `{\"placed\", \"noRoom\"}`: places the designators of the given parts (default: every part whose designator is hidden) on the silkscreen beside the part or inside a large one, upright or turned by 90°, never on a pad, a hole, a silkscreen line or text or the board edge, and shows them. `noRoom` names the parts without a free place.",
+    ),
+    (
         "pcb.placeInRoom",
         "`{\"doc\", \"room\", \"ids\", \"gap\"?}` (`place-in-room`) → `{\"placed\", \"noRoom\", \"select\"}`: packs the given footprints (unlocked ones, in designator order) in rows into the room, `gap` apart (1 mm); `noRoom` lists the designators that do not fit.",
     ),

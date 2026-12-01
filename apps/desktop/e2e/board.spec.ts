@@ -158,6 +158,12 @@ test('checks, fills, rules and presets of a board', async () => {
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Widen tracks/u);
   await page.getByTestId('toolbar-undo').click();
 
+  // Every designator of the demo board is shown: nothing to place.
+  await page.keyboard.press('ControlOrMeta+Shift+P');
+  await page.getByTestId('command-input').fill('place designators');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('notice').last()).toContainText('No designator to place');
+
   // A preset turns the four-layer board into a two-layer one.
   await page.getByTestId('board-setup').click();
   await expect(page.getByTestId('setup-dialog')).toBeVisible();

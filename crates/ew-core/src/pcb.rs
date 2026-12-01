@@ -67,6 +67,8 @@ pub mod labels {
     pub const REMOVE_TEARDROPS: &str = "remove-teardrops";
     /// `pcb.widenTracks`.
     pub const WIDEN: &str = "widen-tracks";
+    /// `pcb.placeDesignators`.
+    pub const DESIGNATORS: &str = "place-designators";
     /// `pcb.stitch`.
     pub const STITCH: &str = "stitch-vias";
     /// `pcb.stitch` with `remove`.
@@ -484,6 +486,18 @@ struct StitchParams {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DesignatorParams {
+    doc: Id,
+    /// Only these footprints (empty: every part with a hidden designator).
+    #[serde(default)]
+    footprints: Vec<Id>,
+    /// Only report what would change.
+    #[serde(default)]
+    dry_run: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct WidenParams {
     doc: Id,
     /// Net name patterns (empty: every net).
@@ -2105,6 +2119,45 @@ pub fn call(
                 } else {
                     labels::ROUND_CORNERS
                 },
+                requests,
+                reply,
+            })
+        }
+        "pcb.placeDesignators" => {
+            let params: DesignatorParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            let outcome = ew_pcb::designators::place(
+                pcb,
+                &ew_pcb::designators::Options {
+                    footprints: params.footprints,
+                    ..ew_pcb::designators::Options::default()
+                },
+                &ew_output::font::extent,
+            );
+            let reply = json!({
+                "placed": outcome.placed.len(),
+                "noRoom": outcome.no_room,
+            });
+            if params.dry_run || outcome.placed.is_empty() {
+                return Ok(Outcome::Read(reply));
+            }
+            let mut changed: BTreeMap<Id, FootprintInstance> = BTreeMap::new();
+            for placed in &outcome.placed {
+                let Some(fp) = pcb.footprints.get(placed.footprint) else {
+                    continue;
+                };
+                let fp = changed.entry(fp.id).or_insert_with(|| fp.clone());
+                ew_pcb::designators::apply(fp, placed);
+            }
+            let requests = changed
+                .into_values()
+                .map(|fp| Request::Update {
+                    doc: params.doc,
+                    object: Object::Footprint(fp),
+                })
+                .collect();
+            Ok(Outcome::Commit {
+                label: labels::DESIGNATORS,
                 requests,
                 reply,
             })

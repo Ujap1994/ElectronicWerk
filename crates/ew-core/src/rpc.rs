@@ -218,6 +218,7 @@ pub const METHODS: &[&str] = &[
     "pcb.nets",
     "pcb.pairs",
     "pcb.place",
+    "pcb.placeDesignators",
     "pcb.placeInRoom",
     "pcb.presets",
     "pcb.qrCode",

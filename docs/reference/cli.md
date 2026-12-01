@@ -409,6 +409,20 @@ warning silk-width       Silkscreen line width 0.12 mm is less than 0.15 mm (boa
 DRC: 0 errors, 3 warnings, 0 unrouted
 ```
 
+### `ewerk board designators`
+
+Places the hidden designators of the board on the silkscreen beside their
+parts (or inside large ones), clear of pad openings, holes, silkscreen lines
+and texts and the board edge, and shows them
+([placing designators](../guide/layout-editor#placing-designators)).
+`--dry-run` only counts, `--json` prints the result of
+[`pcb.placeDesignators`](./engine-api#pcb-placedesignators).
+
+```console
+$ ewerk board designators "Status LED"
+Placed 12 designators; no room for 1: R7
+```
+
 ### `ewerk board widen`
 
 Makes every track narrower than the width of its net class (or custom rule)

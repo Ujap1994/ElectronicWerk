@@ -222,6 +222,11 @@ export const boardEn = {
     noRoom: 'No room left for {parts}: make the room larger.',
     fromSheetsDone: '{count} rooms with the parts of their sheets',
   },
+  designators: {
+    done: '{count} designators placed on the silkscreen',
+    noRoom: '{count} designators placed; no free place for {parts}',
+    none: 'No designator to place: every designator is shown',
+  },
   widen: {
     done: '{count} tracks widened ({length} m); the zones were filled again',
     none: 'No track can get wider: every track has its width or no room',

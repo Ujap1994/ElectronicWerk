@@ -30,6 +30,7 @@ pub mod channels;
 pub mod connectivity;
 pub mod creepage;
 pub mod current;
+pub mod designators;
 pub mod drc;
 pub mod dxf;
 pub mod edit;

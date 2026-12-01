@@ -255,6 +255,32 @@ export function useBoardEditor({
       teardrops: () => {
         setDialog({ kind: 'teardrops' });
       },
+      placeDesignators: () => {
+        // The selected parts, else every part with a hidden designator.
+        engine
+          .call<{ placed: number; noRoom: string[] }>('pcb.placeDesignators', {
+            doc,
+            footprints: selectedOfType(controller, 'footprint'),
+          })
+          .then(
+            (reply) => {
+              notify(
+                reply.placed === 0 && reply.noRoom.length === 0
+                  ? t('board.designators.none')
+                  : reply.noRoom.length === 0
+                    ? t('board.designators.done', { count: reply.placed })
+                    : t('board.designators.noRoom', {
+                        count: reply.placed,
+                        parts: reply.noRoom.join(', '),
+                      }),
+                'info',
+              );
+            },
+            (error: unknown) => {
+              notify(errorMessage(t, error), 'error');
+            },
+          );
+      },
       widenTracks: () => {
         // The nets of the selected tracks, else every net.
         const nets = controller

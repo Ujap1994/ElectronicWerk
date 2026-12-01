@@ -238,6 +238,17 @@ pub enum BoardCommand {
         #[arg(long)]
         board: Option<String>,
     },
+    /// Place the hidden designators on the silkscreen beside their parts,
+    /// clear of pads, holes, lines, texts and the board edge.
+    Designators {
+        #[command(flatten)]
+        target: Target,
+        /// Only list how many would get a place.
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        board: Option<String>,
+    },
     /// Make tracks narrower than their net class width as wide as the
     /// clearances allow (up to that width), then fill the zones again.
     Widen {
@@ -769,6 +780,47 @@ pub fn board(command: BoardCommand, out: &mut impl Write) -> Outcome {
                     out,
                     "Filled the zones ({} areas)",
                     result["areas"].as_u64().unwrap_or(0)
+                )?;
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        BoardCommand::Designators {
+            target,
+            dry_run,
+            board,
+        } => {
+            let mut engine = open(&target.project)?;
+            let info = call(
+                &mut engine,
+                "design.board",
+                Value::Object(board_param(board)),
+            )?;
+            let result = call(
+                &mut engine,
+                "pcb.placeDesignators",
+                json!({ "doc": info["id"], "dryRun": dry_run }),
+            )?;
+            if !dry_run {
+                save_if_changed(&mut engine, &result)?;
+            }
+            if target.json {
+                print_json(out, &result)?;
+            } else {
+                let missing: Vec<&str> = result["noRoom"]
+                    .as_array()
+                    .map(|list| list.iter().filter_map(Value::as_str).collect())
+                    .unwrap_or_default();
+                writeln!(
+                    out,
+                    "{} {} designators; no room for {}{}",
+                    if dry_run { "Would place" } else { "Placed" },
+                    result["placed"].as_u64().unwrap_or(0),
+                    missing.len(),
+                    if missing.is_empty() {
+                        String::new()
+                    } else {
+                        format!(": {}", missing.join(", "))
+                    }
                 )?;
             }
             Ok(ExitCode::SUCCESS)

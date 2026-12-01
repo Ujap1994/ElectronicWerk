@@ -216,6 +216,7 @@ export interface BoardCommands {
   readonly lengths: () => void;
   readonly teardrops: () => void;
   readonly widenTracks: () => void;
+  readonly placeDesignators: () => void;
   readonly stitch: () => void;
   readonly channels: () => void;
   readonly picture: () => void;

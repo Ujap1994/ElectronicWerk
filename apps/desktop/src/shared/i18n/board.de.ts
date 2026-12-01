@@ -235,6 +235,11 @@ export const boardDe: Messages['board'] = {
     noRoom: 'Kein Platz mehr für {parts}: Vergrößere den Raum.',
     fromSheetsDone: '{count} Räume mit den Bauteilen ihrer Blätter',
   },
+  designators: {
+    done: '{count} Bezeichner auf den Bestückungsdruck gesetzt',
+    noRoom: '{count} Bezeichner gesetzt; kein freier Platz für {parts}',
+    none: 'Kein Bezeichner zu setzen: Alle Bezeichner sind sichtbar',
+  },
   widen: {
     done: '{count} Leiterbahnen verbreitert ({length} m); die Flächen sind neu gefüllt',
     none: 'Keine Leiterbahn kann breiter werden: Jede hat ihre Breite oder keinen Platz',

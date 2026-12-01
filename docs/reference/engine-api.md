@@ -1179,6 +1179,17 @@ only removes them. `settings` (`pads`, `vias`, `lengthRatio` and
 used and kept in the design rules (`teardrops`); without them the rules'
 settings apply.
 
+### `pcb.placeDesignators`
+
+`{"doc", "footprints"?, "dryRun"?}` (`place-designators`) →
+`{"placed", "noRoom"}`: places the designators of the given footprints
+(default: every footprint whose designator on the silkscreen is hidden)
+beside the part or inside a large one, upright or turned by 90°, never on a
+pad opening, a hole, a silkscreen line or text, or the board edge, and
+shows them centred ([placing designators](../guide/layout-editor#placing-designators)).
+`placed` counts the designators placed, `noRoom` lists the designators of
+the parts without a free place; `dryRun` changes nothing.
+
 ### `pcb.widenTracks`
 
 `{"doc", "nets"?, "dryRun"?}` (`widen-tracks`) →

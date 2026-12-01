@@ -139,6 +139,33 @@ board — mounting holes, fiducials, logos, test points — are placed with the
 in the chooser, then click on the board. They get designators `X1`, `X2`, …
 which you can change in the properties panel.
 
+### Placing designators
+
+On a dense board not every designator fits on the silkscreen; imported
+boards often keep many of them hidden (only in the assembly drawing).
+**Place designators** in the command palette gives every hidden designator a
+place where it can be read — or, with parts selected, the designators of
+those parts:
+
+- the places are tried in a fixed order: inside the body when the part is
+  large enough (a socket, a module), then above, below, left and right of
+  it, at its corners, upright and turned by 90°, a little farther out each
+  round — the first free place wins;
+- a place is free when the text keeps 0.15 mm from every pad opening in the
+  solder mask and every hole, does not touch a silkscreen line or another
+  text, and lies inside the board, clear of its edge;
+- small parts are placed first, because they have the fewest places; each
+  new designator is an obstacle for the next, and shown designators stay
+  where they are;
+- the text keeps its size and is shown centred at its new place.
+
+The message names the parts that found no free place; their designators
+stay hidden and remain in the assembly drawing. The whole change is one
+step to undo. On the command line,
+[`ewerk board designators`](../reference/cli#ewerk-board-designators) does
+the same. On a real four-layer board with almost 700 parts it placed 215 of
+225 hidden designators.
+
 ## The ratsnest
 
 Thin dashed lines connect pads of the same net that are not yet joined by
@@ -158,25 +185,27 @@ in the toolbar switches it off.
 
 ## Board commands
 
-| Command                                 | Toolbar button            | Command palette                                                    |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------ |
-| Update from the schematic               | Update from the schematic | Board: update from the schematic                                   |
-| Fill all zones (Shift+B)                | Fill all zones            | Board: fill all zones                                              |
-| Design rules check                      | Design rules check        | Board: run the design rules check                                  |
-| Board setup                             | Board setup               | Board: set up the board                                            |
-| Design rules                            | Design rules              | Board: design rules and net classes                                |
-| Import a DXF drawing                    | Import a DXF drawing      | Board: import a DXF drawing                                        |
-| [Gerber reference](./gerber-reference)  | Gerber reference          | Board: import Gerber files as a reference drawing                  |
-| [Autorouter](./autorouter)              | Autorouter                | Board: autorouter (built-in, or external through Specctra DSN/SES) |
-| [Fan-out](./fanout)                     | Fan-out                   | Board: fan out the pads of BGA and QFN parts                       |
-| [Round corners](./arc-tracks)           | Round corners             | Board: round the corners of tracks with arcs                       |
-| [Lengths](./lengths)                    | Lengths                   | Board: lengths and length matching                                 |
-| [Teardrops](./teardrops)                | Teardrops                 | Board: add or remove teardrops                                     |
-| [Stitching vias](./stitching)           | Stitching vias            | Board: stitching vias and via fences                               |
-| [Channels](./channels)                  | Channels                  | Board: copy the layout of a channel                                |
-| Place a footprint                       | Place footprint (tool)    | Board: place a footprint                                           |
-| [Net inspector](./nets)                 | Nets                      |                                                                    |
-| [Logo or QR code](./logos-and-qr-codes) | Logo or QR code           | Board: add a logo or picture / Board: add a QR code                |
+| Command                                   | Toolbar button            | Command palette                                                    |
+| ----------------------------------------- | ------------------------- | ------------------------------------------------------------------ |
+| Update from the schematic                 | Update from the schematic | Board: update from the schematic                                   |
+| Fill all zones (Shift+B)                  | Fill all zones            | Board: fill all zones                                              |
+| Design rules check                        | Design rules check        | Board: run the design rules check                                  |
+| Board setup                               | Board setup               | Board: set up the board                                            |
+| Design rules                              | Design rules              | Board: design rules and net classes                                |
+| Import a DXF drawing                      | Import a DXF drawing      | Board: import a DXF drawing                                        |
+| [Gerber reference](./gerber-reference)    | Gerber reference          | Board: import Gerber files as a reference drawing                  |
+| [Autorouter](./autorouter)                | Autorouter                | Board: autorouter (built-in, or external through Specctra DSN/SES) |
+| [Fan-out](./fanout)                       | Fan-out                   | Board: fan out the pads of BGA and QFN parts                       |
+| [Round corners](./arc-tracks)             | Round corners             | Board: round the corners of tracks with arcs                       |
+| [Lengths](./lengths)                      | Lengths                   | Board: lengths and length matching                                 |
+| [Teardrops](./teardrops)                  | Teardrops                 | Board: add or remove teardrops                                     |
+| [Widen tracks](./routing#widening-tracks) |                           | Board: widen tracks to their net class width where there is room   |
+| [Place designators](#placing-designators) |                           | Board: place hidden designators on the silkscreen                  |
+| [Stitching vias](./stitching)             | Stitching vias            | Board: stitching vias and via fences                               |
+| [Channels](./channels)                    | Channels                  | Board: copy the layout of a channel                                |
+| Place a footprint                         | Place footprint (tool)    | Board: place a footprint                                           |
+| [Net inspector](./nets)                   | Nets                      |                                                                    |
+| [Logo or QR code](./logos-and-qr-codes)   | Logo or QR code           | Board: add a logo or picture / Board: add a QR code                |
 
 The [keyboard shortcuts](./keyboard-shortcuts#layout-editor) page lists all
 keys of the layout editor.

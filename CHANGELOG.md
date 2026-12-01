@@ -16,6 +16,12 @@ project uses [Semantic Versioning](https://semver.org/).
   constraints that have no counterpart are named in the import report.
 - **Rule language**: `A.intersectsCourtyard('U1')` is true for items that
   touch the courtyard of a part, as in KiCad.
+- **Place designators**: a command (palette, `ewerk board designators`,
+  `pcb.placeDesignators`) gives every hidden designator — or those of the
+  selected parts — a readable place on the silkscreen beside its part or
+  inside a large one, clear of pad openings, holes, silkscreen lines and
+  texts and the board edge; the parts without room are named. On a real
+  four-layer board it placed 215 of 225 hidden designators.
 - **Widen tracks**: a command (palette, `ewerk board widen`,
   `pcb.widenTracks`) makes every track narrower than its net class width
   as wide as the clearances, the board edge, holes and keep-outs allow, up

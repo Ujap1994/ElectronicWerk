@@ -278,6 +278,11 @@ export function App(): ReactNode {
               label: 'commands.widenTracks',
               run: boardCommands.widenTracks,
             },
+            {
+              id: 'place-designators',
+              label: 'commands.placeDesignators',
+              run: boardCommands.placeDesignators,
+            },
             { id: 'fanout', label: 'commands.fanout', run: boardCommands.fanout },
             {
               id: 'round-corners',
