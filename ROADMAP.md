@@ -1,8 +1,10 @@
 # ElectronicWerk Roadmap
 
-> **Status:** v0.37 (2026-11-29). M0 to M23 are complete (releases v0.1.0 to
-> v0.24.0; M0, M1 and M3 accepted by the maintainer). Next: M24 (hardening
-> and v1.0).
+> **Status:** v0.38 (2026-12-01). M0 to M23 are complete (releases v0.1.0 to
+> v0.24.0; M0, M1 and M3 accepted by the maintainer). M24 (hardening and
+> v1.0) is in progress: performance, stability and the rebuild of the
+> maintainer's board are done; the UX audit, the maintainer's own small
+> project, the final documentation and v1.0.0 follow.
 > The GitHub integration (M11) is switched off since v0.14.1 until the
 > maintainer decides to offer it (ADR-0014).
 > This roadmap is a living document. It **must** be updated with every feature
@@ -1170,11 +1172,22 @@ missing from the Gerber profile. See ADR-0024.
   reader and the UI memory test are in place since then):
   - online DRC of the L board takes 300 ms (goal 100 ms): the connectivity
     of the whole board (135 ms) and the copper model (50 ms) are built again
-    for every check; make them incremental;
+    for every check; make them incremental — **done**: the connectivity is
+    kept between checks, 88 ms on an Apple M3, CI guard 500 ms;
   - the XL design needs 2.2 GB to open and 5.3 GB for a full DRC with its
-    835,000 findings; findings and copper items need a leaner form;
+    835,000 findings; findings and copper items need a leaner form —
+    **done**: at most 10,000 findings per check are listed (the others
+    counted), copper items keep their connection points inline and pairs
+    are packed; full DRC of the XL design 1.6 GB and 5 s (was 5.3 GB and
+    29 s, a part was looked up by walking through all of them), of the L
+    design 0.65 s;
   - the pan and zoom frame rate on CI's virtual GPU is 57–60 fps, at the
-    budget; measure on real integrated GPUs.
+    budget; measure on real integrated GPUs — **done**: 60 fps (the display
+    rate) for the L and XL designs on an Apple M3, 0.2 ms CPU per frame;
+  - fuzzing of the readers added in M22–M24 (Gerber to board, Gerber
+    primitives, IPC-D-356, `.kicad_dru`, units on several sheets, version
+    comparison) — **done**, 126,000 damaged inputs; it found two hangs and
+    an overflow; a leak test over views, panels, dialogs and the engine.
 - UX audit: a walkthrough of every workflow, consistency of shortcuts and
   menus, accessibility (keyboard navigation, contrast, scaling).
 - Final, complete documentation, plus screen videos showing the main workflows
@@ -1182,27 +1195,32 @@ missing from the Gerber profile. See ADR-0024.
 - **Acceptance on real designs** before the release, planned with the
   maintainer: an existing board of the maintainer rebuilt in ElectronicWerk
   (schematic and a clean layout, every check automated as a test, kept
-  private), and a new small project designed by the maintainer.
+  private), and a new small project designed by the maintainer. The rebuild
+  is **done**: a four-layer board of almost 700 parts comes over one to one
+  (ERC, netlist, DRC with parity, an empty board update and the Gerber
+  files match KiCad, `crates/ew-core/tests/acceptance.rs`) and was improved
+  with four new features — the current capacity check (IPC-2152), widening
+  tracks, placing designators and faster teardrops.
 - Release v1.0.0.
 
 ## 10. File format matrix
 
-| Format                                                                         | Import               | Export             | Milestone     |
-| ------------------------------------------------------------------------------ | -------------------- | ------------------ | ------------- |
-| ElectronicWerk native (`.ewproj`, `.ewsch`, `.ewpcb`, `.ewrules`, `.ewout`, …) | ✔                    | ✔                  | M1            |
-| KiCad project, schematic, PCB, rules, library tables                           | ✔                    | ✔ (KiCad 8)        | M3 / M14      |
-| KiCad symbols and footprints                                                   | ✔                    | ✔                  | M3 / M6       |
-| KiCad netlist (`.net`), generic CSV/XML netlist                                | ✔                    | ✔                  | M3 / M5       |
-| STEP / WRL 3D models                                                           | ✔                    | ✔ (board assembly) | M4 / M9       |
-| glTF / GLB 3D models                                                           | ✔ (mesh cache)       | ✔ (board assembly) | M4 / M9       |
-| DXF (outline, mechanical layers)                                               | ✔                    | ✔                  | M7 / M14      |
-| Gerber X2, Excellon                                                            | ✔ (reference/viewer) | ✔                  | M8 / M14      |
-| BOM (CSV/XLSX/HTML), pick-and-place                                            | —                    | ✔                  | M8            |
-| PDF / SVG                                                                      | —                    | ✔                  | M5 / M8       |
-| IPC-D-356, IPC-2581                                                            | —                    | ✔                  | M8            |
-| ODB++                                                                          | —                    | — (not justified)  | M8 (ADR-0009) |
-| Specctra DSN / SES                                                             | ✔ SES                | ✔ DSN              | M14           |
-| Eagle XML (`.sch`, `.brd`, `.lbr`)                                             | ✔                    | —                  | M14           |
+| Format                                                                         | Import               | Export             | Milestone |
+| ------------------------------------------------------------------------------ | -------------------- | ------------------ | --------- |
+| ElectronicWerk native (`.ewproj`, `.ewsch`, `.ewpcb`, `.ewrules`, `.ewout`, …) | ✔                    | ✔                  | M1        |
+| KiCad project, schematic, PCB, rules, library tables                           | ✔                    | ✔ (KiCad 8)        | M3 / M14  |
+| KiCad symbols and footprints                                                   | ✔                    | ✔                  | M3 / M6   |
+| KiCad netlist (`.net`), generic CSV/XML netlist                                | ✔                    | ✔                  | M3 / M5   |
+| STEP / WRL 3D models                                                           | ✔                    | ✔ (board assembly) | M4 / M9   |
+| glTF / GLB 3D models                                                           | ✔ (mesh cache)       | ✔ (board assembly) | M4 / M9   |
+| DXF (outline, mechanical layers)                                               | ✔                    | ✔                  | M7 / M14  |
+| Gerber X2, Excellon                                                            | ✔ (viewer, to board) | ✔                  | M8 / M23  |
+| BOM (CSV/XLSX/HTML), pick-and-place                                            | —                    | ✔                  | M8        |
+| PDF / SVG                                                                      | —                    | ✔                  | M5 / M8   |
+| IPC-D-356, IPC-2581                                                            | —                    | ✔                  | M8        |
+| ODB++                                                                          | —                    | ✔                  | M23       |
+| Specctra DSN / SES                                                             | ✔ SES                | ✔ DSN              | M14       |
+| Eagle XML (`.sch`, `.brd`, `.lbr`)                                             | ✔                    | —                  | M14       |
 
 ## 11. Requirements traceability
 
@@ -1316,4 +1334,5 @@ missing from the Gerber profile. See ADR-0024.
 | 2026-11-23 | v0.35      | M21 complete: v0.22.0 with layout construction — dimensions, fabrication drawing, rooms, creepage check, padstacks, via filling after IPC-4761, design blocks (ADR-0022).                                                                                                                                                                                                                                                                                  |
 | 2026-11-29 | v0.36      | M22 complete: v0.23.0 with layout routing — arc corners and rounded corners, fan-out of BGA and QFN parts, bus routing, the built-in autorouter (ADR-0023).                                                                                                                                                                                                                                                                                                |
 | 2026-11-29 | v0.37      | M23 complete: v0.24.0 with exchange — ODB++ export, Gerber files to an editable board, version comparison of sheets and boards with Git revisions (ADR-0024).                                                                                                                                                                                                                                                                                              |
+| 2026-12-01 | v0.38      | M24 phases 1, 2 and the rebuild done: incremental online DRC, leaner findings and copper model, the quadratic part lookup removed (XL DRC 29 s → 5 s), fuzzing of the new readers, a leak test of views and the engine, 60 fps on an integrated GPU; the maintainer's board rebuilt one to one and improved (current capacity check, widen tracks, place designators). File format matrix: ODB++ and Gerber to board (M23).                                |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |
