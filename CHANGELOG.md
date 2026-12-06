@@ -43,6 +43,10 @@ project uses [Semantic Versioning](https://semver.org/).
 - **Favourites and recently used parts** in the part catalog (a star next
   to a part's name); the catalog's footprint preview leaves out `REF**` and
   the value.
+- **Copy, cut, paste and duplicate in the layout editor** (Ctrl/⌘+C, X,
+  V, D and the context menu; engine: `pcb.copy`, `pcb.paste`): tracks, vias
+  and zones keep their nets, pasted footprints get the next free
+  designator and become parts of the board alone.
 - **Learn** on the start screen: the tutorial, the documentation and a
   reminder of the context menu and <kbd>?</kbd>.
 
@@ -75,6 +79,15 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A click and Enter right after it could lose a track, and a fast second
+  click could lose a wire: an edit asked for while another one ran was
+  dropped. Edits now wait for each other.
+- Messages over the drawing caught clicks for six seconds; they let them
+  through now (only their close button and error messages take clicks).
+- After the board update the new parts were selected, so dragging one
+  moved all of them; the view now shows them without selecting them.
+- With display scaling or a narrow window, the system editor shows its
+  list above the table of cables, and the catalog's search hint fits.
 - The board update placed new parts above the board, not below it as it
   says.
 - After the board update, the new parts were outside the view: the home

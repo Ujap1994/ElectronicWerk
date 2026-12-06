@@ -75,12 +75,8 @@ export function ShortcutHelp({
       label: key('undo'),
     },
     { id: 'selectAll', keys: `${mod}A`, label: key('selectAll') },
-    ...(context === 'schematic'
-      ? [
-          { id: 'clipboard', keys: `${mod}X / C / V / D`, label: key('clipboard') },
-          { id: 'find', keys: `${mod}F`, label: key('find') },
-        ]
-      : []),
+    { id: 'clipboard', keys: `${mod}X / C / V / D`, label: key('clipboard') },
+    ...(context === 'schematic' ? [{ id: 'find', keys: `${mod}F`, label: key('find') }] : []),
     { id: 'palette', keys: `${mod}K`, label: key('palette') },
     { id: 'help', keys: '?', label: key('help') },
   ];

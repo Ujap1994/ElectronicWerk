@@ -167,6 +167,9 @@ In the [layout editor](./layout-editor) (click the board first):
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>G</kbd>                  | [Group](./selecting-and-editing#groups) the selection    |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Dissolve the groups of the selection                     |
 | <kbd>Shift</kbd>+<kbd>B</kbd>                              | Fill all zones                                           |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>C</kbd> / <kbd>X</kbd>   | Copy / cut the selection                                 |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd>                  | Paste at the cursor                                      |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>D</kbd>                  | Duplicate the selection (a copy beside it)               |
 | <kbd>B</kbd>                                               | View from the bottom (as in the viewer)                  |
 | <kbd>Delete</kbd>, <kbd>Backspace</kbd>                    | Delete the selection                                     |
 | <kbd>Esc</kbd>                                             | End what is in progress, then back to the select tool    |

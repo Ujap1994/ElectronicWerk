@@ -434,8 +434,10 @@ export function useBoardEditor({
         doc={doc}
         onClose={close}
         onApplied={(select) => {
+          // The new parts are shown, not selected: a drag moves one of them.
           if (select.length > 0) {
-            controller.selectAfterReload(select);
+            controller.clearSelection();
+            controller.fitAfterReload();
           }
         }}
       />

@@ -79,6 +79,8 @@ pub mod labels {
     pub const FANOUT: &str = "fanout";
     /// `pcb.roundCorners`.
     pub const ROUND_CORNERS: &str = "round-corners";
+    /// `pcb.paste`.
+    pub const PASTE: &str = "paste";
     /// `pcb.roundCorners` with `sharpen`.
     pub const SHARPEN_CORNERS: &str = "sharpen-corners";
 
@@ -235,6 +237,23 @@ struct ProbeParams {
     symbols: Vec<Id>,
     #[serde(default)]
     footprints: Vec<Id>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CopyParams {
+    doc: Id,
+    ids: Vec<Id>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PasteParams {
+    doc: Id,
+    objects: Vec<Object>,
+    /// Added to every position (nm).
+    #[serde(default)]
+    offset: ew_model::units::Point,
 }
 
 #[derive(Deserialize)]
@@ -1464,6 +1483,43 @@ pub fn call(
                 label: labels::RULES,
                 requests,
                 reply: json!({}),
+            })
+        }
+        "pcb.copy" => {
+            let params: CopyParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            let document = project
+                .document(params.doc)
+                .ok_or_else(|| EngineError::not_found(format!("no document {}", params.doc)))?;
+            // Pads and footprint texts stand for their footprint.
+            let mut ids: Vec<Id> = Vec::new();
+            for id in &params.ids {
+                let id = pcb
+                    .footprints
+                    .iter()
+                    .find(|fp| fp.pads.iter().any(|pad| pad.id == *id))
+                    .map_or(*id, |fp| fp.id);
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+            }
+            let objects: Vec<Object> = ids.iter().filter_map(|id| document.object(*id)).collect();
+            Ok(Outcome::Read(json!({"objects": objects})))
+        }
+        "pcb.paste" => {
+            let params: PasteParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            let edit = ew_pcb::edit::paste(params.doc, pcb, &params.objects, params.offset);
+            if edit.changes.is_empty() {
+                return Ok(Outcome::Read(
+                    json!({"seq": null, "select": [], "changes": 0}),
+                ));
+            }
+            let count = edit.changes.len();
+            Ok(Outcome::Commit {
+                label: labels::PASTE,
+                requests: crate::schematic::requests(&edit),
+                reply: json!({"select": edit.select, "changes": count}),
             })
         }
         "pcb.edit" => {

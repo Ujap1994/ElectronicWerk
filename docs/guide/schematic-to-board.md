@@ -35,8 +35,10 @@ schematic and board and lists every change it would make:
 | Connect pad      | A pad is on another net than its pin.                                                                            |
 
 Untick changes you do not want, then **Apply**. The update is one undo step
-(`update-board`), and the new footprints are selected so you can move them
-straight away.
+(`update-board`). The view zooms out so the new footprints below the board
+are in sight; drag them into place one by one, or let
+[Arrange the parts on the board](./layout-editor#arranging-parts) put them
+in rows first.
 
 ### How parts and footprints are matched
 

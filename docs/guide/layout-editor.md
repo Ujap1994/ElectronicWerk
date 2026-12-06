@@ -83,6 +83,9 @@ turning it moves or turns its footprint.
 | Turn by 90°                 | R / Shift+R    | Turn                          |
 | Flip to the other side      | Shift+F        | Flip to the other side        |
 | Lock / unlock               | L / Shift+L    | Lock                          |
+| Copy, cut                   | Ctrl/⌘+C, X    | Context menu                  |
+| Paste at the cursor         | Ctrl/⌘+V       | Context menu (empty space)    |
+| Duplicate                   | Ctrl/⌘+D       | Context menu                  |
 | Align and distribute        |                | Align and distribute (menu)   |
 | Delete                      | Del, Backspace | Delete                        |
 | Undo / redo                 | Ctrl/⌘+Z       | Undo, Redo in the project bar |
@@ -98,6 +101,12 @@ turning it moves or turns its footprint.
 - **Align and distribute** line up the selected footprints by their left,
   right, top or bottom edges or centres, or spread three or more footprints
   with equal gaps between them.
+- **Copy and paste** works within a board and from one board to another
+  (in this session). Tracks, vias and zones keep their nets; zones are
+  poured again by the next fill. A pasted footprint becomes a part of the
+  board alone — mounting holes, logos, test points: it gets the next free
+  designator of its prefix (`H1` → `H3`), no link to the schematic and
+  unconnected pads. Clicking a pad copies its footprint.
 
 Every edit is one undo step, with a name in the **Undo** button (`move`,
 `rotate`, `flip`, `route`, …).
@@ -112,11 +121,11 @@ the keyboard.
 
 ![The context menu on empty space of the board](/screenshots/layout-context-menu.png)
 
-| Right click on …       | The menu offers                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| A selection            | Turn, flip to the other side, lock, unlock, highlight the net, arrange the selection on the board, group, delete, zoom to it         |
-| Empty space            | Update from the schematic, arrange the parts on the board, place a footprint, route, copper zone, fill zones, autorouter, DRC, setup |
-| While a tool is active | Finish (a route, bus or shape), cancel, back to the select tool                                                                      |
+| Right click on …       | The menu offers                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A selection            | Turn, flip to the other side, lock, unlock, highlight the net, arrange the selection on the board, group, cut, copy, duplicate, delete, zoom to it |
+| Empty space            | Paste here, update from the schematic, arrange the parts on the board, place a footprint, route, copper zone, fill zones, autorouter, DRC, setup   |
+| While a tool is active | Finish (a route, bus or shape), cancel, back to the select tool                                                                                    |
 
 Each entry shows its key; **Keyboard shortcuts** (<kbd>?</kbd>) lists every
 key of the editor.

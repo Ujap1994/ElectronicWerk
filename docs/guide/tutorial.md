@@ -111,13 +111,12 @@ update does: three nets and three footprints.
 
 ![The board update: three nets and three footprints to add](/screenshots/tutorial-update.png)
 
-Click **Apply**. The new parts wait below the board outline, selected.
+Click **Apply**. The new parts wait below the board outline, in view.
 See [Schematic and board](./schematic-to-board) for every kind of change.
 
 ## 8. Place the parts
 
-Press <kbd>Esc</kbd> so the selection lets go, then drag each part onto the
-board: the header on the left, the resistor in the middle, the LED on the
+Drag each part onto the board: the header on the left, the resistor in the middle, the LED on the
 right. (On a bigger board, right-click empty space and choose **Arrange the
 parts on the board** first: connected parts land next to each other.) Select the LED and press <kbd>R</kbd> twice so its anode faces the
 resistor. The thin dashed lines — the **ratsnest** — show the connections

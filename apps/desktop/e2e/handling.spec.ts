@@ -6,7 +6,14 @@
 import { expect, test } from '@playwright/test';
 
 import { createProjectWithWizard, launchApp, type LaunchedApp } from './fixtures';
-import { boardTool, openDocument, settle, toScreen, type Point } from './viewer-helpers';
+import {
+  boardTool,
+  openDocument,
+  settle,
+  toScreen,
+  viewerCanvas,
+  type Point,
+} from './viewer-helpers';
 
 const MM = 1_000_000;
 
@@ -94,6 +101,17 @@ test('basic parts, the context menu, the key overview, the board guide and arran
   await page.keyboard.press('Escape');
   await boardTool(page, 'board-arrange-parts');
   await expect(page.getByTestId('board-guide-place')).toHaveAttribute('data-done', 'true');
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Place/u);
+
+  // Copy and paste on the board: the copies get the next free designators.
+  await viewerCanvas(page).focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('ControlOrMeta+c');
+  const area = await viewerCanvas(page).boundingBox();
+  await page.mouse.move((area?.x ?? 0) + 200, (area?.y ?? 0) + 150);
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Paste/u);
+  await page.getByTestId('toolbar-undo').click();
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Place/u);
 
   // The guide hides and comes back from the Tools menu.

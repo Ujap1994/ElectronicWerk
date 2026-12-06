@@ -1369,7 +1369,7 @@ export const de: Messages = {
       model: '3D-Modelle',
     },
     kindOne: { symbol: 'Symbol', footprint: 'Footprint', model: '3D-Modell' },
-    partsPlaceholder: 'Bauteile suchen, zum Beispiel LM358, 3,3-V-Regler oder 0603 …',
+    partsPlaceholder: 'Bauteile suchen: LM358, 3,3-V-Regler, 0603 …',
     favorites: 'Favoriten',
     recent: 'Zuletzt verwendet',
     favorite: 'Zu den Favoriten',

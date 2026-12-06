@@ -629,6 +629,100 @@ pub fn footprint_box(fp: &FootprintInstance) -> BBox {
     bbox
 }
 
+/// The prefix and number of a designator (`R12` → `R`, 12).
+fn split_designator(designator: &str) -> (&str, Option<u32>) {
+    let digits = designator
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_digit())
+        .last()
+        .map_or(designator.len(), |(i, _)| i);
+    let (prefix, number) = designator.split_at(digits);
+    (prefix, number.parse().ok())
+}
+
+/// Pastes copied board objects (from `pcb.copy`) moved by `offset`, with
+/// new ids. Footprints become parts of the board alone: the next free
+/// designator of their prefix, no link to the schematic and unconnected
+/// pads. Tracks, vias and zones keep their nets; zones are poured again by
+/// the next fill. Other objects (schematic objects, groups) are left out.
+#[must_use]
+pub fn paste(doc: Id, pcb: &Pcb, objects: &[Object], offset: Point) -> Edit {
+    let mut used: HashSet<String> = pcb
+        .footprints
+        .iter()
+        .map(|fp| fp.designator.clone())
+        .collect();
+    let mut edit = Edit {
+        changes: Vec::new(),
+        select: Vec::new(),
+    };
+    for object in objects {
+        let id = Id::random();
+        let mut item = match object.clone() {
+            Object::Footprint(mut fp) => {
+                fp.id = id;
+                fp.component = None;
+                fp.locked = false;
+                for pad in &mut fp.pads {
+                    pad.id = Id::random();
+                    pad.net = None;
+                }
+                let (prefix, _) = split_designator(&fp.designator);
+                let prefix = if prefix.is_empty() { "X" } else { prefix }.to_owned();
+                let mut n = 1;
+                while used.contains(&format!("{prefix}{n}")) {
+                    n += 1;
+                }
+                fp.designator = format!("{prefix}{n}");
+                used.insert(fp.designator.clone());
+                Item::Footprint(fp)
+            }
+            Object::Track(mut o) => {
+                o.id = id;
+                o.locked = false;
+                Item::Track(o)
+            }
+            Object::Via(mut o) => {
+                o.id = id;
+                o.locked = false;
+                Item::Via(o)
+            }
+            Object::Zone(mut o) => {
+                o.id = id;
+                o.filled.clear();
+                Item::Zone(o)
+            }
+            Object::BoardText(mut o) => {
+                o.id = id;
+                Item::Text(o)
+            }
+            Object::BoardShape(mut o) => {
+                o.id = id;
+                Item::Shape(o)
+            }
+            Object::Dimension(mut o) => {
+                o.id = id;
+                o.locked = false;
+                Item::Dimension(o)
+            }
+            Object::Room(mut o) => {
+                o.id = id;
+                o.locked = false;
+                Item::Room(o)
+            }
+            _ => continue,
+        };
+        item.map(&Shift(offset), true);
+        edit.select.push(id);
+        edit.changes.push(Change::Insert {
+            doc,
+            object: item.object(),
+        });
+    }
+    edit
+}
+
 /// A copy of the board with everything moved by `offset` (same ids).
 #[must_use]
 pub fn translated(pcb: &Pcb, offset: Point) -> Pcb {
@@ -1258,6 +1352,50 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn pasting_makes_new_parts_and_keeps_track_nets() {
+        let pcb = board_with(vec![(Point::mm(1, 0), None)]);
+        let doc = pcb.id;
+        let fp = pcb.footprints.iter().next().unwrap().clone();
+        let net = Id::random();
+        let mut copied_track = track(net, Point::mm(0, 0), Point::mm(5, 0), CopperLayer::Top);
+        copied_track.locked = true;
+        let objects = vec![
+            Object::Footprint(fp.clone()),
+            Object::Track(copied_track.clone()),
+        ];
+        let edit = paste(doc, &pcb, &objects, Point::mm(10, 2));
+        assert_eq!(edit.select.len(), 2);
+        let inserted: Vec<Object> = edit
+            .changes
+            .iter()
+            .filter_map(|c| match c {
+                Change::Insert { object, .. } => Some(object.clone()),
+                _ => None,
+            })
+            .collect();
+        let Object::Footprint(pasted) = &inserted[0] else {
+            panic!("a footprint");
+        };
+        assert_ne!(pasted.id, fp.id);
+        assert_ne!(pasted.designator, fp.designator);
+        assert_eq!(
+            split_designator(&pasted.designator).0,
+            split_designator(&fp.designator).0
+        );
+        assert_eq!(pasted.at, fp.at + Point::mm(10, 2));
+        assert!(pasted.pads.iter().all(|pad| pad.net.is_none()));
+        assert!(pasted.component.is_none());
+        let Object::Track(pasted_track) = &inserted[1] else {
+            panic!("a track");
+        };
+        assert_eq!(pasted_track.net, Some(net));
+        assert_eq!(pasted_track.start, Point::mm(10, 2));
+        assert!(!pasted_track.locked);
+        assert_eq!(split_designator("R12"), ("R", Some(12)));
+        assert_eq!(split_designator("MH"), ("MH", None));
     }
 
     #[test]

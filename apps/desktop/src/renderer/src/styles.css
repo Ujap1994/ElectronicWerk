@@ -1551,6 +1551,10 @@ textarea.field__control {
   display: grid;
   gap: var(--space-2);
   width: min(420px, calc(100vw - 32px));
+
+  /* A message over the drawing lets clicks through; only its close button
+     and error messages (their text can be copied) take them. */
+  pointer-events: none;
 }
 
 .toast {
@@ -1571,6 +1575,7 @@ textarea.field__control {
 
 .toast--error {
   border-left-color: var(--color-error);
+  pointer-events: auto;
 }
 
 .toast--error .icon {
@@ -1586,6 +1591,7 @@ textarea.field__control {
 
 .toast__close {
   display: inline-flex;
+  pointer-events: auto;
   padding: 2px;
   border: 0;
   border-radius: var(--radius-s);
@@ -6541,6 +6547,14 @@ textarea.field__control {
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   gap: var(--space-4);
   min-height: 0;
+}
+
+/* Narrow windows (or display scaling): the list above the table, so the
+   table of cables and wires has the whole width. */
+@media (width <= 1100px) {
+  .system__split {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .system__list {

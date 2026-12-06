@@ -323,7 +323,6 @@ test('tutorial', async () => {
 
   await director.caption('The new parts wait below the board: drag each one into place');
   await viewerCanvas(page).focus();
-  await director.key('Escape', 'Esc');
   const board = readBoard();
   for (const [designator, target] of [
     ['J1', [5, 8.75]],

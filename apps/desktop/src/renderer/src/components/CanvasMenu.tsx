@@ -405,6 +405,33 @@ export function CanvasMenu({
         },
         SEPARATOR,
         {
+          id: 'cut',
+          label: t('schematic.actions.cut'),
+          icon: 'cut',
+          shortcut: `${mod}X`,
+          run: () => {
+            void board.cutSelection();
+          },
+        },
+        {
+          id: 'copy',
+          label: t('schematic.actions.copy'),
+          icon: 'copy',
+          shortcut: `${mod}C`,
+          run: () => {
+            void board.copySelection();
+          },
+        },
+        {
+          id: 'duplicate',
+          label: t('schematic.actions.duplicate'),
+          icon: 'duplicate',
+          shortcut: `${mod}D`,
+          run: () => {
+            void board.duplicateSelection();
+          },
+        },
+        {
           id: 'delete',
           label: t('board.actions.delete'),
           icon: 'trash',
@@ -419,6 +446,17 @@ export function CanvasMenu({
       ]);
     } else {
       entries = tidy([
+        {
+          id: 'paste',
+          label: t('schematic.actions.paste'),
+          icon: 'paste',
+          shortcut: `${mod}V`,
+          disabled: !board.canPaste,
+          run: () => {
+            board.paste(board.snapPoint(point));
+          },
+        },
+        SEPARATOR,
         {
           id: 'update',
           label: t('board.actions.update'),

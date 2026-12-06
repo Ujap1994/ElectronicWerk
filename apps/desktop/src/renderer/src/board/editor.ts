@@ -403,6 +403,52 @@ export function dedupe(points: readonly Point[]): Point[] {
   return out;
 }
 
+/** The board objects copied last (`pcb.copy`), with their centre. */
+let clipboard: { readonly objects: readonly unknown[]; readonly center: Point } | null = null;
+
+/** The points of a copied board object (for the centre of a paste). */
+function boardPoints(object: unknown): Point[] {
+  if (typeof object !== 'object' || object === null) {
+    return [];
+  }
+  const record = object as Record<string, unknown>;
+  const out: Point[] = [];
+  const add = (value: unknown): void => {
+    if (Array.isArray(value) && value.length === 2) {
+      const [x, y] = value as unknown[];
+      if (typeof x === 'number' && typeof y === 'number') {
+        out.push([x, y]);
+      }
+    }
+  };
+  for (const key of ['at', 'start', 'end', 'center']) {
+    add(record[key]);
+  }
+  for (const key of ['outline', 'points']) {
+    const list = record[key];
+    if (Array.isArray(list)) {
+      for (const point of list) {
+        add(point);
+      }
+    }
+  }
+  const geometry = record['geometry'];
+  if (typeof geometry === 'object' && geometry !== null) {
+    out.push(...boardPoints(geometry));
+  }
+  return out;
+}
+
+function boardCenter(objects: readonly unknown[]): Point {
+  const points = objects.flatMap(boardPoints);
+  if (points.length === 0) {
+    return [0, 0];
+  }
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+}
+
 function rounded(p: Point): Point {
   return [Math.round(p[0]), Math.round(p[1])];
 }
@@ -453,7 +499,8 @@ export class BoardEditor implements Interaction {
   /** Drag previews: one request at a time, the latest offset wins. */
   private previewing = false;
   private pendingDelta: Point | null = null;
-  private busy = false;
+  /** The edits in flight, one after the other. */
+  private queue: Promise<unknown> = Promise.resolve();
   /** Routing previews: one request at a time, the latest target wins. */
   private routing = false;
   private pendingTarget: Point | null = null;
@@ -575,27 +622,33 @@ export class BoardEditor implements Interaction {
 
   // --- Engine calls ---------------------------------------------------------
 
-  /** Runs an edit; `null` when it failed (or another one is running). */
-  private async edit(method: string, params: Record<string, unknown>): Promise<EditResult | null> {
-    if (this.busy) {
-      return null;
-    }
-    this.busy = true;
-    try {
-      const result = await this.host.call<EditResult>(method, { doc: this.host.doc, ...params });
-      if (result.select !== undefined && result.select.length > 0) {
-        this.controller.selectAfterReload(result.select);
+  /**
+   * Runs an edit; `null` when it failed. Edits run one after the other: one
+   * asked for while another runs waits for it (a click and Enter right
+   * after it must not lose the route).
+   */
+  private edit(method: string, params: Record<string, unknown>): Promise<EditResult | null> {
+    const run = async (): Promise<EditResult | null> => {
+      try {
+        const result = await this.host.call<EditResult>(method, {
+          doc: this.host.doc,
+          ...params,
+        });
+        if (result.select !== undefined && result.select.length > 0) {
+          this.controller.selectAfterReload(result.select);
+        }
+        if (result.seq !== null) {
+          this.host.edited();
+        }
+        return result;
+      } catch (error) {
+        this.host.error(error);
+        return null;
       }
-      if (result.seq !== null) {
-        this.host.edited();
-      }
-      return result;
-    } catch (error) {
-      this.host.error(error);
-      return null;
-    } finally {
-      this.busy = false;
-    }
+    };
+    const next = this.queue.then(run);
+    this.queue = next;
+    return next;
   }
 
   private run(method: string, params: Record<string, unknown>): void {
@@ -641,6 +694,60 @@ export class BoardEditor implements Interaction {
 
   distribute(axis: 'x' | 'y'): void {
     this.editSelection('distribute', { axis });
+  }
+
+  /** Copies the selection (pads count as their footprint). */
+  async copySelection(): Promise<boolean> {
+    const ids = this.selectedObjects();
+    if (ids.length === 0) {
+      return false;
+    }
+    try {
+      const reply = await this.host.call<{ objects: unknown[] }>('pcb.copy', {
+        doc: this.host.doc,
+        ids,
+      });
+      if (reply.objects.length === 0) {
+        return false;
+      }
+      clipboard = { objects: reply.objects, center: boardCenter(reply.objects) };
+      return true;
+    } catch (error) {
+      this.host.error(error);
+      return false;
+    }
+  }
+
+  async cutSelection(): Promise<void> {
+    if (await this.copySelection()) {
+      this.deleteSelection();
+    }
+  }
+
+  /** Pastes the copied objects with their centre at `at` (default: the cursor). */
+  paste(at?: Point): void {
+    if (clipboard === null) {
+      return;
+    }
+    const target = this.snapPoint(at ?? this.state.cursor ?? clipboard.center);
+    const center = this.snapPoint(clipboard.center);
+    this.run('pcb.paste', {
+      objects: clipboard.objects,
+      offset: [Math.round(target[0] - center[0]), Math.round(target[1] - center[1])],
+    });
+  }
+
+  /** A copy of the selection next to it. */
+  async duplicateSelection(): Promise<void> {
+    if (await this.copySelection()) {
+      const step = Math.max(this.controller.baseGrid, 250_000) * 4;
+      const center = clipboard?.center ?? [0, 0];
+      this.paste([center[0] + step, center[1] - step]);
+    }
+  }
+
+  get canPaste(): boolean {
+    return clipboard !== null;
   }
 
   fillZones(fill = true): void {
@@ -1868,6 +1975,24 @@ export class BoardEditor implements Interaction {
       return true;
     }
     const mod = event.ctrlKey || event.metaKey;
+    if (mod && !event.altKey && !event.shiftKey) {
+      switch (event.key.toLowerCase()) {
+        case 'c':
+          void this.copySelection();
+          return true;
+        case 'x':
+          void this.cutSelection();
+          return true;
+        case 'v':
+          this.paste();
+          return true;
+        case 'd':
+          void this.duplicateSelection();
+          return true;
+        default:
+          break;
+      }
+    }
     if (mod || event.altKey) {
       return mod && (event.key === 'Delete' || event.key === 'Backspace');
     }

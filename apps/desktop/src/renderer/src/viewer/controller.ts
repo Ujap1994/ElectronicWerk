@@ -191,6 +191,8 @@ export class ViewerController {
   private pendingSelection: ReadonlySet<string> | null = null;
   /** A point (absolute) to show once the next scene arrives. */
   private pendingFocus: readonly [number, number] | null = null;
+  /** Fit everything once the next scene arrives. */
+  private pendingFit = false;
   private readonly cleanup: (() => void)[] = [];
   /** Duration of the last frame on the CPU (ms). */
   lastFrameMs = 0;
@@ -456,6 +458,10 @@ export class ViewerController {
       const at = this.pendingFocus;
       this.pendingFocus = null;
       this.focusOn(at, false);
+    }
+    if (this.pendingFit) {
+      this.pendingFit = false;
+      this.fitAll();
     }
     this.changed();
     this.viewChanged();
@@ -1027,6 +1033,11 @@ export class ViewerController {
   /** Shows a point (absolute) once the next scene arrives. */
   focusAfterReload(point: readonly [number, number]): void {
     this.pendingFocus = point;
+  }
+
+  /** Shows everything once the next scene arrives (new parts beside the board). */
+  fitAfterReload(): void {
+    this.pendingFit = true;
   }
 
   /** Screen position (CSS px) of an absolute scene point. */

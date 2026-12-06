@@ -285,7 +285,8 @@ export class SchematicEditor implements Interaction {
   private componentName: string | null = null;
   private lastLabel = '';
   private lastPower = 'GND';
-  private busy = false;
+  /** The edits in flight, one after the other. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly controller: ViewerController,
@@ -368,24 +369,30 @@ export class SchematicEditor implements Interaction {
 
   // --- Engine calls ---------------------------------------------------------
 
-  /** Runs an edit; selects its result once the new scene arrives. */
-  private async edit(method: string, params: Record<string, unknown>): Promise<boolean> {
-    if (this.busy) {
-      return false;
-    }
-    this.busy = true;
-    try {
-      const result = await this.host.call<EditResult>(method, { doc: this.host.doc, ...params });
-      if (result.select.length > 0) {
-        this.controller.selectAfterReload(result.select);
+  /**
+   * Runs an edit; selects its result once the new scene arrives. Edits run
+   * one after the other: one asked for while another runs waits for it (a
+   * fast click and Enter must not lose a wire).
+   */
+  private edit(method: string, params: Record<string, unknown>): Promise<boolean> {
+    const run = async (): Promise<boolean> => {
+      try {
+        const result = await this.host.call<EditResult>(method, {
+          doc: this.host.doc,
+          ...params,
+        });
+        if (result.select.length > 0) {
+          this.controller.selectAfterReload(result.select);
+        }
+        return true;
+      } catch (error) {
+        this.host.error(error);
+        return false;
       }
-      return true;
-    } catch (error) {
-      this.host.error(error);
-      return false;
-    } finally {
-      this.busy = false;
-    }
+    };
+    const next = this.queue.then(run);
+    this.queue = next;
+    return next;
   }
 
   private run(method: string, params: Record<string, unknown>): void {

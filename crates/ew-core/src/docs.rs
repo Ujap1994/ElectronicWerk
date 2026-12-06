@@ -595,6 +595,14 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\"}` → `[{\"sheet\", \"name\", \"instances\": [{\"key\", \"name\", \"parts\", \"designators\"}]}]`: the channels of the board: every schematic sheet used more than once, with the footprints of each use.",
     ),
     (
+        "pcb.copy",
+        "`{\"doc\", \"ids\"}` → `{\"objects\"}`: the board objects to paste later (a pad stands for its footprint).",
+    ),
+    (
+        "pcb.paste",
+        "`{\"doc\", \"objects\", \"offset\"?: [x, y] (nm)}` (`paste`) → `{\"select\", \"changes\"}`: inserts copied board objects with new ids, moved by `offset`. Footprints get the next free designator of their prefix, no link to the schematic and unconnected pads; tracks, vias and zones keep their nets (zones are poured by the next fill).",
+    ),
+    (
         "pcb.copyChannel",
         "`{\"doc\", \"sheet\", \"from\", \"to\"?, \"routing\"?, \"apply\"?}` (`copy-channel`) → `{\"moved\", \"removed\", \"tracks\", \"vias\", \"skipped\"}`: copies the layout of one use of a repeated sheet (instance key `from`) to the others (`to`, all by default): every part goes where the same part of the source is, moved by the offset between the channels; with `routing` (default) the source's tracks and vias are copied with the target's nets and replace the target's routing between its parts. Without `apply` only the counts.",
     ),

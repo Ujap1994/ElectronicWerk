@@ -1360,7 +1360,7 @@ export const en = {
       model: '3D models',
     },
     kindOne: { symbol: 'Symbol', footprint: 'Footprint', model: '3D model' },
-    partsPlaceholder: 'Search parts, for example LM358, 3.3 V regulator or 0603…',
+    partsPlaceholder: 'Search parts: LM358, 3.3 V regulator, 0603…',
     favorites: 'Favorites',
     recent: 'Recently used',
     favorite: 'Add to the favorites',
