@@ -94,8 +94,9 @@ export function PartDetails({
       .filter((part) => part !== '')
       .join(' · ');
   const footprintId = chosen !== null && chosen > 0 ? chosen : null;
-  const add = async (): Promise<{ component: string; symbol: string } | null> =>
-    addPart(id, packages.fixed ? null : footprintId);
+  // Placing needs no message: the part hangs at the pointer.
+  const add = async (quiet = false): Promise<{ component: string; symbol: string } | null> =>
+    addPart(id, packages.fixed ? null : footprintId, quiet);
 
   return (
     <div
@@ -220,7 +221,7 @@ export function PartDetails({
             title={t('library.part.placeTip')}
             data-testid="part-place"
             onClick={() => {
-              void add().then((part) => {
+              void add(true).then((part) => {
                 if (part !== null) {
                   onPlaced();
                   sheet.place(part.symbol, part.component);

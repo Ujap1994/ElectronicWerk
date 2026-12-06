@@ -164,7 +164,8 @@ test('the part catalog: categories, packages, add and place with the package', a
   // placed with its package.
   await page.getByTestId('part-place').click();
   await expect(page.getByTestId('library-manager')).toHaveCount(0);
-  await expect(page.getByTestId('notice').last()).toContainText('R_0805');
+  // No message: the part hangs at the pointer.
+  await expect(page.getByTestId('notice')).toHaveCount(0);
   const canvas = viewerCanvas(page);
   const box = await canvas.boundingBox();
   await page.mouse.click((box?.x ?? 0) + 300, (box?.y ?? 0) + 250);

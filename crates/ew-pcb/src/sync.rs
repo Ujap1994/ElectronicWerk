@@ -688,11 +688,12 @@ fn extent(def: &FootprintDef) -> Rect {
 }
 
 /// Where new footprints go: in rows below the board outline (or below the
-/// footprints already placed).
+/// footprints already placed). The y axis points up, so rows go down.
 struct Placer {
     left: Nm,
     right: Nm,
     x: Nm,
+    /// The top of the current row.
     y: Nm,
     row: Nm,
 }
@@ -703,7 +704,7 @@ impl Placer {
             .outline_bounds()
             .or_else(|| Rect::from_points(pcb.footprints.iter().map(|fp| fp.at)));
         let (left, right, top) = bounds.map_or((0, mm(100), 0), |b| {
-            (b.min.x, b.max.x.max(b.min.x + mm(50)), b.max.y + mm(5))
+            (b.min.x, b.max.x.max(b.min.x + mm(50)), b.min.y - mm(5))
         });
         Self {
             left,
@@ -719,10 +720,10 @@ impl Placer {
         let (w, h) = (extent.width() + mm(1), extent.height() + mm(1));
         if self.x + w > self.right && self.x > self.left {
             self.x = self.left;
-            self.y += self.row;
+            self.y -= self.row;
             self.row = 0;
         }
-        let at = Point::new(self.x - extent.min.x, self.y - extent.min.y);
+        let at = Point::new(self.x - extent.min.x, self.y - extent.max.y);
         self.x += w;
         self.row = self.row.max(h);
         at

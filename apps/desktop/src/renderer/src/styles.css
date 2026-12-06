@@ -377,6 +377,25 @@ select {
   margin-right: auto;
 }
 
+/* A dialog taller than the window scrolls its body; the title and the
+   buttons stay in view. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+}
+
+.dialog[open] > .dialog__header,
+.dialog[open] > .dialog__footer {
+  flex: none;
+}
+
+.dialog[open] > .dialog__body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .dialog__text {
   margin: 0;
   line-height: 1.5;

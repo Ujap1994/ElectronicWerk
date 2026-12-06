@@ -445,7 +445,7 @@ export class BoardEditor implements Interaction {
   };
   private readonly listeners = new Set<() => void>();
   private pointer: Point | null = null;
-  private press: { start: Point; screen: Point; moving: boolean } | null = null;
+  private press: { start: Point; screen: Point; moving: boolean; part?: number } | null = null;
   private keyMove: { start: Point; drag: boolean } | null = null;
   private moveIds: string[] = [];
   /** The track a drag moves (its neighbours follow), or `null` for a move. */
@@ -1627,10 +1627,17 @@ export class BoardEditor implements Interaction {
         // The hit object itself is selected (a pad shows in the inspector);
         // a drag moves its footprint.
         const root = this.controller.rootOf(obj);
-        if (!this.controller.isSelected(obj) && !this.controller.isSelected(root)) {
+        const fresh = !this.controller.isSelected(obj) && !this.controller.isSelected(root);
+        if (fresh) {
           this.controller.select([obj]);
         }
-        this.press = { start: p, screen: this.controller.screenOf(point), moving: false };
+        this.press = {
+          start: p,
+          screen: this.controller.screenOf(point),
+          moving: false,
+          // A pad or text of a part that was not selected: a drag moves the part.
+          ...(fresh && root !== obj ? { part: root } : {}),
+        };
         return true;
       }
       case 'route':
@@ -1788,6 +1795,10 @@ export class BoardEditor implements Interaction {
           Math.hypot(screen[0] - press.screen[0], screen[1] - press.screen[1]) > DRAG_THRESHOLD_PX
         ) {
           press.moving = true;
+          if (press.part !== undefined) {
+            // The whole part follows the pointer, not only the pad or text.
+            this.controller.select([press.part]);
+          }
           this.beginMove(this.selectedObjects(), true);
         }
       }

@@ -312,6 +312,22 @@ fn schematic_and_board_stay_in_sync() {
     assert_eq!(pcb["nets"].as_array().unwrap().len(), 2);
     let footprints = pcb["footprints"].as_array().unwrap();
     assert_eq!(footprints.len(), 2);
+    // New parts go below the board (the y axis points up).
+    let outline = pcb["shapes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["layer"] == "outline")
+        .map(|s| &s["geometry"]["rect"]);
+    if let Some(rect) = outline {
+        let bottom = rect["start"][1]
+            .as_i64()
+            .unwrap()
+            .min(rect["end"][1].as_i64().unwrap());
+        for fp in footprints {
+            assert!(fp["at"][1].as_i64().unwrap() < bottom, "{fp} below {rect}");
+        }
+    }
     for fp in footprints {
         let pads = fp["pads"].as_array().unwrap();
         assert!(pads[0]["net"].is_string() && pads[1]["net"].is_string());

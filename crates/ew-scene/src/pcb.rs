@@ -11,7 +11,7 @@ use ew_model::units::{Point, Rect};
 use crate::Options;
 use crate::builder::{Header, LayerDef, MESH_HATCH, NONE, ObjType, Scene, SceneBuilder};
 use crate::draw::{self, Paint};
-use crate::geom::{self, P, Xform};
+use crate::geom::{self, BBox, P, Xform};
 use crate::text::{self, TextItem};
 
 /// Key of the drill-hole layer.
@@ -199,6 +199,23 @@ fn rect_bounds(rect: Rect) -> [i64; 4] {
     [rect.min.x, rect.min.y, rect.max.x, rect.max.y]
 }
 
+/// The home view: the board outline and the parts (local coordinates
+/// around `origin`), so parts placed beside the board are in sight.
+fn home_view(outline: Rect, parts: BBox, origin: P) -> [i64; 4] {
+    let [x0, y0, x1, y1] = rect_bounds(outline);
+    if parts.is_empty() {
+        return [x0, y0, x1, y1];
+    }
+    #[allow(clippy::cast_possible_truncation, reason = "board coordinates")]
+    let abs = |v: f64, o: f64| (v + o).round() as i64;
+    [
+        x0.min(abs(parts.min_x, origin.x)),
+        y0.min(abs(parts.min_y, origin.y)),
+        x1.max(abs(parts.max_x, origin.x)),
+        y1.max(abs(parts.max_y, origin.y)),
+    ]
+}
+
 fn resolve(options: &Options<'_>, text: &str) -> String {
     if text.contains("${") {
         (options.resolve)(text)
@@ -344,7 +361,11 @@ fn draw_board(
         rooms(&mut b, pcb, origin_p);
     }
 
+    // The parts, for the home view: parts placed beside the board (after
+    // an update from the schematic) must be in sight.
+    let mut parts = BBox::EMPTY;
     for fp in &pcb.footprints {
+        let obj = b.next_object();
         let pads = footprint(
             &mut b,
             &layers,
@@ -354,6 +375,7 @@ fn draw_board(
             options,
             pcb.stackup.copper_count(),
         );
+        parts = parts.union(b.bbox(obj));
         if let Some(names) = &name_layers {
             names.pads(&mut b, fp, &pads, origin_p, &net_name);
         }
@@ -391,7 +413,7 @@ fn draw_board(
         b.circle(layers.holes, obj, at, via.drill as f64 / 2.0, 0.0);
     }
 
-    let home = outline.map(rect_bounds);
+    let home = outline.map(|rect| home_view(rect, parts, origin_p));
     let header = Header {
         doc: pcb.id,
         kind: "pcb",
@@ -742,7 +764,7 @@ fn footprint(
         pads.push(pad_obj);
     }
     if b.bbox(obj).is_empty() {
-        b.extend(obj, geom::BBox::of(xf.offset).grow(250_000.0));
+        b.extend(obj, BBox::of(xf.offset).grow(250_000.0));
     }
     for (index, text) in fp.texts.iter().enumerate() {
         if !text.visible {
@@ -973,5 +995,23 @@ mod tests {
         // The board outline decides the home view.
         let home = meta.home.unwrap();
         assert_eq!(home[2] - home[0], 80_000_000);
+
+        // A part placed below the board (as after an update from the
+        // schematic) is in the home view too.
+        let mut moved = pcb.clone();
+        let outline = moved.outline_bounds().unwrap();
+        let first = moved.footprints.iter().next().unwrap().id;
+        let below = Point::new(outline.min.x, outline.max.y + 20_000_000);
+        if let Some(fp) = moved.footprints.get_mut(first) {
+            fp.at = below;
+        }
+        let home = build(&moved, 1_270_000, Units::Mm, &options())
+            .meta
+            .home
+            .unwrap();
+        assert!(
+            home[3] > below.y && home[1] <= outline.min.y,
+            "{home:?} {outline:?} {below:?}"
+        );
     }
 }

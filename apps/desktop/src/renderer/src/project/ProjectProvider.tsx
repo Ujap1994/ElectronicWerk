@@ -161,6 +161,7 @@ export interface ProjectApi {
   readonly addPart: (
     symbol: number,
     footprint: number | null,
+    quiet?: boolean,
   ) => Promise<{ readonly component: string; readonly symbol: string } | null>;
   /** Shows a short notice. */
   readonly notify: (text: string, kind?: Notice['kind']) => void;
@@ -400,10 +401,11 @@ export function ProjectProvider({ children }: { readonly children: ReactNode }):
     if (result === null) {
       return false;
     }
-    notify(t('project.saved'));
+    // The header says "All changes saved"; a message would only cover
+    // the drawing area.
     await refresh();
     return true;
-  }, [engine, notify, refresh, run, t]);
+  }, [engine, refresh, run]);
 
   /**
    * Closes the open project, asking about unsaved changes. Returns `false`
@@ -1050,7 +1052,7 @@ export function ProjectProvider({ children }: { readonly children: ReactNode }):
   );
 
   const addPart = useCallback(
-    async (symbol: number, footprint: number | null) => {
+    async (symbol: number, footprint: number | null, quiet = false) => {
       const result = await run('libraryImport.importing', () =>
         engine.call<{ component: string; symbol: string; added: boolean }>(
           'library.addPart',
@@ -1061,11 +1063,13 @@ export function ProjectProvider({ children }: { readonly children: ReactNode }):
       if (result === null) {
         return null;
       }
-      notify(
-        t(result.added ? 'library.part.added' : 'library.part.already', {
-          name: result.component,
-        }),
-      );
+      if (!quiet) {
+        notify(
+          t(result.added ? 'library.part.added' : 'library.part.already', {
+            name: result.component,
+          }),
+        );
+      }
       return { component: result.component, symbol: result.symbol };
     },
     [engine, notify, run, t],

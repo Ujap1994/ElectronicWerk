@@ -367,11 +367,14 @@ pub fn glob(pattern: &str, text: &str) -> bool {
 fn preferred(library: &str, name: &str, pins: u32) -> Vec<String> {
     let list = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
     let starts = |prefix: &str| name == prefix || name.starts_with(&format!("{prefix}_"));
-    if library == "Connector_Generic" {
+    // KiCad's generic connectors, and those of its `Connector` library that
+    // say whether they are pins (a header) or a socket.
+    if library == "Connector_Generic" || library == "Connector" {
         let rows = |n: u32| format!("{n:02}");
+        let socket = name.contains("_Socket");
         if name.starts_with("Conn_01x") {
             let n = pins;
-            return vec![
+            let mut list = vec![
                 format!(
                     "Connector_PinHeader_2.54mm:PinHeader_1x{}_P2.54mm_Vertical",
                     rows(n)
@@ -393,10 +396,14 @@ fn preferred(library: &str, name: &str, pins: u32) -> Vec<String> {
                     rows(n)
                 ),
             ];
+            if socket {
+                list.swap(0, 1);
+            }
+            return list;
         }
         if name.starts_with("Conn_02x") {
             let n = pins / 2;
-            return vec![
+            let mut list = vec![
                 format!(
                     "Connector_PinHeader_2.54mm:PinHeader_2x{}_P2.54mm_Vertical",
                     rows(n)
@@ -411,6 +418,10 @@ fn preferred(library: &str, name: &str, pins: u32) -> Vec<String> {
                     rows(n)
                 ),
             ];
+            if socket {
+                list.swap(0, 1);
+            }
+            return list;
         }
         return Vec::new();
     }
@@ -548,6 +559,19 @@ mod tests {
         assert_eq!(
             preferred("Connector_Generic", "Conn_02x05_Odd_Even", 10)[0],
             "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical"
+        );
+        // KiCad's Connector library: pins are a header, a socket a socket.
+        assert_eq!(
+            preferred("Connector", "Conn_01x02_Pin", 2)[0],
+            "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+        );
+        assert_eq!(
+            preferred("Connector", "Conn_01x03_Socket", 3)[0],
+            "Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Vertical"
+        );
+        assert_eq!(
+            preferred("Connector", "Conn_02x03_Odd_Even_Socket", 6)[0],
+            "Connector_PinSocket_2.54mm:PinSocket_2x03_P2.54mm_Vertical"
         );
         assert_eq!(
             preferred("MCU_ST_STM32F4", "STM32F401", 48),

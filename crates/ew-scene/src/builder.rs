@@ -474,6 +474,12 @@ impl SceneBuilder {
         }
     }
 
+    /// The index the next object will get.
+    #[must_use]
+    pub fn next_object(&self) -> u32 {
+        u32::try_from(self.objects.len()).unwrap_or(NONE)
+    }
+
     /// Bounding box of an object so far.
     #[must_use]
     pub fn bbox(&self, obj: u32) -> BBox {

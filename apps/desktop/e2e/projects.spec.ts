@@ -103,7 +103,8 @@ test('edits properties with undo, redo and save', async () => {
 
   await page.getByTestId('toolbar-save').click();
   await expect(page.getByTestId('dirty-indicator')).toHaveText('All changes saved');
-  await expect(page.getByTestId('notice').first()).toContainText('Project saved.');
+  // No message: the header says it.
+  await expect(page.getByTestId('notice')).toHaveCount(0);
   expect(manifest(folder, 'Edit Me')).toMatchObject({
     revision: 'B',
     variables: { AUTHOR: 'Lab' },

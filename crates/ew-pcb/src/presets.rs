@@ -51,7 +51,8 @@ const fn constraints(
         min_hole: hole,
         min_hole_to_hole: um(250),
         min_copper_to_edge: um(300),
-        min_silk_width: um(150),
+        // KiCad's library footprints draw 0.12 mm lines (KLC F5.1).
+        min_silk_width: um(120),
         allow_blind_buried_vias: false,
         allow_micro_vias: false,
         min_micro_via_diameter: um(200),

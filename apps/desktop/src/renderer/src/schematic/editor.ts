@@ -799,7 +799,9 @@ export class SchematicEditor implements Interaction {
       }
       case 'wire':
       case 'bus': {
-        const obj = this.controller.pickAtPoint(point);
+        // The wire ends on the grid point, so what lies there counts: a
+        // click near a pin end still ends the wire at the pin.
+        const obj = this.controller.pickAtPoint(p) ?? this.controller.pickAtPoint(point);
         const scene = this.controller.currentScene;
         const connects =
           obj !== null &&

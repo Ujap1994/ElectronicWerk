@@ -191,7 +191,6 @@ export const en = {
     toolbar: 'Project toolbar',
     unsaved: 'Unsaved changes',
     allSaved: 'All changes saved',
-    saved: 'Project saved.',
     copySaved: 'Copy saved to {path}',
     savedAs: 'The project is now saved in {path}',
     archived: 'Archive written: {path} ({files|file|files})',

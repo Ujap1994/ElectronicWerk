@@ -191,7 +191,6 @@ export const de: Messages = {
     toolbar: 'Projekt-Werkzeugleiste',
     unsaved: 'Ungesicherte Änderungen',
     allSaved: 'Alle Änderungen gespeichert',
-    saved: 'Projekt gespeichert.',
     copySaved: 'Kopie gespeichert unter {path}',
     savedAs: 'Das Projekt liegt jetzt unter {path}',
     archived: 'Archiv geschrieben: {path} ({files|Datei|Dateien})',

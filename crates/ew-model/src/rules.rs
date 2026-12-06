@@ -61,7 +61,9 @@ impl Default for Constraints {
             min_hole: um(300),
             min_hole_to_hole: um(250),
             min_copper_to_edge: um(300),
-            min_silk_width: um(150),
+            // The line width of KiCad's library footprints (KLC F5.1):
+            // board houses print it, and a stock part raises no warning.
+            min_silk_width: um(120),
             allow_blind_buried_vias: false,
             allow_micro_vias: false,
             min_micro_via_diameter: um(200),
