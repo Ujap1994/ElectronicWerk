@@ -1963,6 +1963,7 @@ textarea.field__control {
   padding: 0;
   overflow-y: auto;
   list-style: none;
+  scrollbar-width: thin;
 }
 
 .layer-list__row {

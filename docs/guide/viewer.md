@@ -195,7 +195,8 @@ so a track that runs over a pad looks like one piece of copper.
 
 ### Pad and net names
 
-The layers **Pad and net names (top)** and **(bottom)** label the copper,
+The layers **Top pad and net names** and **Bottom pad and net names** label
+the copper,
 like KiCad does: each pad shows its **number** and, below it, the **name of
 its net** (without the sheet path), as large as the pad allows and along its
 longer side; a straight track shows its net name in the middle when the name
