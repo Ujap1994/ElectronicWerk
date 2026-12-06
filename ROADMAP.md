@@ -1189,9 +1189,17 @@ missing from the Gerber profile. See ADR-0024.
     comparison) — **done**, 126,000 damaged inputs; it found two hangs and
     an overflow; a leak test over views, panels, dialogs and the engine.
 - UX audit: a walkthrough of every workflow, consistency of shortcuts and
-  menus, accessibility (keyboard navigation, contrast, scaling).
+  menus, accessibility (keyboard navigation, contrast, scaling) — **done**
+  (v0.25.0): contrast to WCAG AA in both themes, names for every control,
+  reserved menu keys, singular and plural in both languages.
 - Final, complete documentation, plus screen videos showing the main workflows
-  (D1).
+  (D1) — **done**: a tutorial from an empty project to the Gerber files, the
+  guide grouped by topic, and screen videos of the tutorial and the KiCad
+  import recorded from the app (`npm run docs:videos`). Building the
+  tutorial found and fixed: new parts placed above the board, parts beside
+  the board out of view, wires that did not end on a pin, no pin header for
+  KiCad's `Connector` library, silkscreen warnings on stock parts, messages
+  that covered the drawing area, dialogs taller than the window.
 - **Acceptance on real designs** before the release, planned with the
   maintainer: an existing board of the maintainer rebuilt in ElectronicWerk
   (schematic and a clean layout, every check automated as a test, kept

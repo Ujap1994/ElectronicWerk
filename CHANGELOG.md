@@ -6,6 +6,46 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Tutorial**: _Your first board_ takes a newcomer from an empty project to
+  the files for the board maker — parts from the catalog, wires and power
+  ports, the electrical rules check, the board update, a track by hand, a
+  ground zone, the autorouter, the design rules check, the 3D view and the
+  output job — with a picture for every step.
+- **Screen videos**: the tutorial in three parts and the KiCad import, with
+  the pointer, the pressed keys and a caption for every step. They are
+  recorded from the real app (`npm run docs:videos`).
+- **Documentation by topic**: the guide's pages are grouped into basics,
+  schematic, parts and libraries, board layout, routing, rules and checks,
+  manufacturing, 3D and mechanics, and exchange; the home page shows what
+  ElectronicWerk does today.
+
+### Changed
+
+- The minimum silkscreen line width of new projects and of the board-maker
+  presets is 0.12 mm, the width of KiCad's library footprints, so stock
+  parts raise no warning in the design rules check.
+- Saving and placing a part from the catalog show no message any more (the
+  header says _All changes saved_; the part hangs at the pointer). The
+  messages piled up over the drawing area and caught clicks meant for it.
+- A dialog taller than the window scrolls its content; its title and
+  buttons stay in view.
+- A part grabbed at a pad or a text follows the pointer as a whole while it
+  is dragged (only the pad or text did, although the whole part moved).
+
+### Fixed
+
+- The board update placed new parts above the board, not below it as it
+  says.
+- After the board update, the new parts were outside the view: the home
+  view (**Fit**) now takes in parts beside the board.
+- A click near a pin end did not end the wire, although the wire snapped to
+  the pin: what lies at the snapped point counts now.
+- The part catalog offered no 2.54 mm pin header for the connectors of
+  KiCad's `Connector` library (`Conn_01x02_Pin`, `…_Socket`): their common
+  packages come first now, a socket's socket first.
+
 ## [0.25.0] - 2026-12-02
 
 Hardening on real designs, on the way to 1.0: a four-layer board of almost

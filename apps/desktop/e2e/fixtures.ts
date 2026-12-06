@@ -46,6 +46,8 @@ export interface LaunchOptions {
   readonly kicadModels?: boolean;
   /** More environment variables for the app. */
   readonly env?: Readonly<Record<string, string>>;
+  /** Records the window as a video (documentation videos). */
+  readonly recordVideo?: { dir: string; size: { width: number; height: number } };
 }
 
 /** A GitHub API release object for tests. */
@@ -88,6 +90,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     colorScheme: null,
     // The OS sandbox needs extra privileges on Linux CI runners.
     chromiumSandbox: process.platform !== 'linux',
+    ...(options.recordVideo === undefined ? {} : { recordVideo: options.recordVideo }),
     env: {
       ...process.env,
       EW_USER_DATA_DIR: userDataDir,

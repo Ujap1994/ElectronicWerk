@@ -71,7 +71,7 @@ over the patterns.
 | Hole                       | 0.3 mm  | `hole-size`                                             |
 | Hole to hole               | 0.25 mm | `hole-to-hole`                                          |
 | Copper to edge             | 0.3 mm  | `copper-to-edge`                                        |
-| Silkscreen width           | 0.15 mm | `silk-width`                                            |
+| Silkscreen width           | 0.12 mm | `silk-width`                                            |
 | Microvia diameter          | 0.2 mm  | `via-diameter`                                          |
 | Microvia drill             | 0.1 mm  | `via-drill`                                             |
 | Clearance to the enclosure | 0.5 mm  | `mechanical-clearance` ([enclosure check](./enclosure)) |

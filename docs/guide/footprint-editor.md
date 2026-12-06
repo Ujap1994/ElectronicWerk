@@ -137,10 +137,10 @@ visibility. Texts you add with the text tool are plain texts.
 
 ## Courtyard
 
-The courtyard is the area the part claims on the board. The design rule
-check of the PCB editor (a later version) keeps courtyards apart; the
-[library checks](./library-checks) already report footprints without one and
-pads that reach outside it.
+The courtyard is the area the part claims on the board. The
+[design rules check](./drc) of the board keeps courtyards apart
+(`courtyard-overlap`); the [library checks](./library-checks) report
+footprints without one and pads that reach outside it.
 
 Under **Courtyard** in the side panel, set a **margin** (0.25 mm by default,
 IPC-7351 nominal) and click **Draw a courtyard around pads and body**. It

@@ -30,6 +30,8 @@ Close the dialog with **×**, the <kbd>Esc</kbd> key or by pressing
 The language changes instantly, including the menus. The documentation,
 changelog and release notes are always in English.
 
+![A project in the German user interface](/screenshots/workspace-german.png)
+
 ## Appearance
 
 | Option             | Effect                                                   |
@@ -39,6 +41,8 @@ changelog and release notes are always in English.
 | **Dark**           | Always dark.                                             |
 
 The appearance also applies to native elements such as menus and dialogs.
+
+![A project in the dark appearance](/screenshots/workspace-dark.png)
 
 ## Working mode
 

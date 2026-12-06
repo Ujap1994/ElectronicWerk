@@ -32,6 +32,7 @@ npm run dev       # builds the Rust engine and starts the app with hot reload
 | `npm run icons`            | Regenerate every icon from `assets/icon/icon.svg`     |
 | `npm run docs:dev`         | Documentation site with live reload                   |
 | `npm run docs:screenshots` | Regenerate the documentation screenshots from the app |
+| `npm run docs:videos`      | Record the documentation videos from the app          |
 
 ## Packaging locally
 
@@ -57,7 +58,20 @@ release/mac-arm64/ElectronicWerk.app/Contents/MacOS/ElectronicWerk --smoke-test
 Every screenshot in this documentation is generated from the real app by
 `apps/desktop/e2e/docs/screenshots.spec.ts`, using synthetic demo data only.
 After changing the user interface, run `npm run docs:screenshots` and commit
-the updated images in `docs/public/screenshots/`.
+the updated images in `docs/public/screenshots/`. The pictures of the
+[tutorial](../guide/tutorial) come from `tutorial.spec.ts`; it and the part
+catalog need an installed base library.
+
+## Documentation videos
+
+The videos of the tutorial and the KiCad import are recorded from the real
+app by `npm run docs:videos` (`tutorial.spec.ts` and `walkthroughs.spec.ts`
+with `EW_DOCS_VIDEO` set). The same steps run at a pace a viewer can follow:
+the pointer glides and is drawn, pressed keys show as a badge, every step
+has a caption, and the recording is cut into chapters and encoded as VP9
+WebM with Playwright's ffmpeg (`npx playwright install ffmpeg`). Videos
+change rarely and weigh a few megabytes, so they are recorded again only
+when the workflows they show change, not for every release.
 
 See [CONTRIBUTING.md](https://github.com/Ujap1994/ElectronicWerk/blob/main/CONTRIBUTING.md)
 for the rules every change must follow.

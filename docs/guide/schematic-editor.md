@@ -26,21 +26,21 @@ A new project starts with an empty top sheet. Double-click the sheet in the
 
 ![The tool palette](/screenshots/schematic-tools.png){width=48}
 
-| Tool               | Key                           | What it does                                                                                    |
-| ------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| Select and move    | <kbd>Esc</kbd>                | Select objects, drag them, edit them. The default tool.                                         |
-| Add symbol         | <kbd>A</kbd>                  | Opens the [symbol chooser](#placing-symbols) and places the chosen part.                        |
-| Wire               | <kbd>W</kbd>                  | Draws [wires](#drawing-wires) that connect pins.                                                |
-| Bus                | <kbd>B</kbd>                  | Draws a bus line. Buses are drawn only for now; bus members follow in a later version.          |
-| Net label          | <kbd>L</kbd>                  | Names a wire. Wires with the same label on one sheet are connected.                             |
-| Global label       | <kbd>Shift</kbd>+<kbd>L</kbd> | Connects wires with the same name on every sheet.                                               |
-| Hierarchical label | <kbd>H</kbd>                  | Connects to the pin of the same name on the sheet symbol one level up.                          |
-| Power port         | <kbd>P</kbd>                  | Connects to a supply net such as `GND` or `+5V` everywhere in the project.                      |
-| No-connect flag    | <kbd>Q</kbd>                  | Marks a pin that is left open on purpose.                                                       |
-| Junction           | <kbd>J</kbd>                  | Connects wires that cross. You rarely need it: tees get a junction automatically.               |
-| Text               | <kbd>T</kbd>                  | A note on the sheet. Text variables such as `${REVISION}` are replaced when the sheet is drawn. |
-| Sheet              | <kbd>S</kbd>                  | Draws a [sheet symbol](#hierarchical-sheets) for a new sub-sheet.                               |
-| Highlight net      | <kbd>N</kbd>                  | Click a wire, label or pin to [highlight its net](#highlighting-a-net) on every sheet.          |
+| Tool               | Key                           | What it does                                                                                     |
+| ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| Select and move    | <kbd>Esc</kbd>                | Select objects, drag them, edit them. The default tool.                                          |
+| Add symbol         | <kbd>A</kbd>                  | Opens the [symbol chooser](#placing-symbols) and places the chosen part.                         |
+| Wire               | <kbd>W</kbd>                  | Draws [wires](#drawing-wires) that connect pins.                                                 |
+| Bus                | <kbd>B</kbd>                  | Draws a bus line for a group of signals. The signals connect through labels with the same names. |
+| Net label          | <kbd>L</kbd>                  | Names a wire. Wires with the same label on one sheet are connected.                              |
+| Global label       | <kbd>Shift</kbd>+<kbd>L</kbd> | Connects wires with the same name on every sheet.                                                |
+| Hierarchical label | <kbd>H</kbd>                  | Connects to the pin of the same name on the sheet symbol one level up.                           |
+| Power port         | <kbd>P</kbd>                  | Connects to a supply net such as `GND` or `+5V` everywhere in the project.                       |
+| No-connect flag    | <kbd>Q</kbd>                  | Marks a pin that is left open on purpose.                                                        |
+| Junction           | <kbd>J</kbd>                  | Connects wires that cross. You rarely need it: tees get a junction automatically.                |
+| Text               | <kbd>T</kbd>                  | A note on the sheet. Text variables such as `${REVISION}` are replaced when the sheet is drawn.  |
+| Sheet              | <kbd>S</kbd>                  | Draws a [sheet symbol](#hierarchical-sheets) for a new sub-sheet.                                |
+| Highlight net      | <kbd>N</kbd>                  | Click a wire, label or pin to [highlight its net](#highlighting-a-net) on every sheet.           |
 
 Press <kbd>Esc</kbd> to end the current action; press it again to go back to
 **Select and move**. Click the drawing area first so it has the keyboard

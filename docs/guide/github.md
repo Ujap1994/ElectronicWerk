@@ -264,8 +264,9 @@ Your work is safe: nothing was changed. To keep both versions:
 3. Combine the two versions by hand, for example on two computers or by
    opening the other branch in a copy of the project, and commit the result.
 
-A visual comparison of schematic and board revisions is planned for a later
-version.
+To see what changed between two revisions of a sheet or a board, use
+[Comparing versions](./compare): it draws the old and the new version over
+each other and lists every difference.
 
 ### Branches
 
@@ -308,8 +309,8 @@ away.
 
 ## What is not supported yet
 
-- Merging changes inside a file (see [Conflicts](#conflicts)), and a visual
-  comparison of revisions.
+- Merging changes inside a file (see [Conflicts](#conflicts)); the
+  [version comparison](./compare) shows what differs.
 - Remotes other than GitHub for push and pull (a local git repository works
   for commits and branches).
 - Pull requests and issues: use GitHub's website for them (**Open on

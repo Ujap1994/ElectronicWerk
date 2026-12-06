@@ -2,10 +2,15 @@
 
 ElectronicWerk imports KiCad projects with their schematics, board, libraries
 and design rules, and turns them into a new ElectronicWerk project. The
-KiCad files are only read, never changed. After the import a report shows what was
-imported and everything that could not be carried over exactly.
+KiCad files are only read, never changed. After the import a report shows
+what was imported and everything that could not be carried over exactly.
 
 ![An imported KiCad board](/screenshots/import-board.png)
+
+<video controls preload="metadata" width="100%" src="/videos/import-kicad.webm" title="Importing a KiCad project"></video>
+
+_The import in half a minute: the project, the report, the schematic, the board
+and the 3D view._
 
 KiCad 10 is the reference. Files from KiCad 6, 7, 8 and 9 are read as well
 (all versions with the S-expression file format). Schematics from KiCad 5 and

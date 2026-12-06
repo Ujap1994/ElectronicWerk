@@ -15,17 +15,19 @@ The header shows the ElectronicWerk icon and a short welcome text.
 
 The cards are the entry points into your work:
 
-| Card                     | What it does                                                                  | Available in |
-| ------------------------ | ----------------------------------------------------------------------------- | ------------ |
-| **New project**          | Create a project with the [new-project wizard](./projects#creating-a-project) | v0.2         |
-| **Open project**         | Open an existing ElectronicWerk project (`.ewproj` file)                      | v0.2         |
-| **Import KiCad project** | Convert a KiCad project into an ElectronicWerk project                        | v0.4         |
-| **Import Eagle project** | [Convert an Eagle schematic and board](./import-eagle)                        | v0.15        |
+| Card                     | What it does                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| **New project**          | Create a project with the [new-project wizard](./projects#creating-a-project)   |
+| **Open project**         | Open an existing ElectronicWerk project (`.ewproj` file)                        |
+| **Import KiCad project** | [Convert a KiCad project](./import-kicad) into an ElectronicWerk project        |
+| **Import Eagle project** | [Convert an Eagle schematic and board](./import-eagle)                          |
+| **Import Gerber files**  | [Build an editable board](./gerber-import) from Gerber, drill and netlist files |
+| **Library**              | Search the symbols, footprints and 3D models of the [base library](./library)   |
 
-Cards for features that are not finished yet are greyed out and show the
-version that will bring them. With the [GitHub integration](./github)
-switched on, an **Open from GitHub** card
-[downloads a project](./github#opening-a-project-from-github) from GitHub.
+New to ElectronicWerk? [Your first board](./tutorial) walks through a whole
+design. With the [GitHub integration](./github) switched on, an **Open from
+GitHub** card [downloads a project](./github#opening-a-project-from-github)
+from GitHub.
 
 ### Recent projects
 
@@ -49,7 +51,7 @@ From left to right:
 
    | Dot    | Text (example)           | Meaning                                                               |
    | ------ | ------------------------ | --------------------------------------------------------------------- |
-   | Green  | Engine 0.2.0 · 8 threads | The engine is running and answers requests.                           |
+   | Green  | Engine 1.0.0 · 8 threads | The engine is running and answers requests.                           |
    | Yellow | Engine starting…         | The engine is starting or restarting (usually under 1 s).             |
    | Red    | Engine stopped: …        | The engine could not start. See [Troubleshooting](./troubleshooting). |
 
@@ -90,8 +92,9 @@ You can change both at any time in the [settings](./settings).
 ElectronicWerk runs as a single instance. If you start it again while it is
 already open, the existing window comes to the front instead of a second copy
 opening. If you start it with a project file (for example by double-clicking
-a `.ewproj` file), the running window opens that project. Closing the window quits ElectronicWerk completely, on every operating
-system (including macOS). If a project with unsaved changes is open, you are
+a `.ewproj` file), the running window opens that project. Closing the
+window quits ElectronicWerk completely, on every operating system (including
+macOS). If a project with unsaved changes is open, you are
 asked whether to save it first.
 
 ## If the engine restarts

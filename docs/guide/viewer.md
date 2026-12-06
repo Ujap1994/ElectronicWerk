@@ -235,6 +235,8 @@ fill, pins, pin names and numbers, designators and values, sheet symbols,
 no-connect flags, texts, graphics, the frame with the title block, and the
 paper.
 
+![The Display panel of a sheet](/screenshots/viewer-sheet-display.png){width=320}
+
 ![A sheet in the 2D view](/screenshots/viewer-sheet-light.png)
 
 The title block shows the sheet name, the file, the page size, the date and

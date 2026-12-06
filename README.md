@@ -29,6 +29,7 @@ full CLI.
 </p>
 
 **[Documentation](https://ujap1994.github.io/ElectronicWerk/)** ·
+**[Your first board](https://ujap1994.github.io/ElectronicWerk/guide/tutorial)** ·
 **[Download](https://github.com/Ujap1994/ElectronicWerk/releases/latest)** ·
 **[Changelog](CHANGELOG.md)** · **[Contributing](CONTRIBUTING.md)**
 

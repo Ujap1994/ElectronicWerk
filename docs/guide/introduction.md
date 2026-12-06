@@ -96,9 +96,11 @@ feature.
 
 ## How this documentation is organized
 
-- **Getting started:** installing ElectronicWerk and a tour of the first start.
-- **Using ElectronicWerk:** one page per feature, with screenshots and
-  step-by-step instructions.
+- **Getting started:** installing ElectronicWerk, a tour of the first start
+  and [your first board](./tutorial) from scratch, with videos.
+- **Basics, Schematic, Parts and libraries, Board layout, Routing, Rules and
+  checks, Manufacturing, 3D and mechanics, Exchange and automation:** one
+  page per feature, with screenshots and step-by-step instructions.
 - **Reference:** the command-line tool and the engine API, for scripting.
 - **Development:** architecture, building from source and the release process.
 

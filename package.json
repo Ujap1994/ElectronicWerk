@@ -37,7 +37,8 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "docs:screenshots": "npm run build -w @electronicwerk/desktop && npm run docs:screenshots -w @electronicwerk/desktop"
+    "docs:screenshots": "npm run build -w @electronicwerk/desktop && npm run docs:screenshots -w @electronicwerk/desktop",
+    "docs:videos": "npm run build -w @electronicwerk/desktop && npm run docs:videos -w @electronicwerk/desktop"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
