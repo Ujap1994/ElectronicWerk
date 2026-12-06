@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type CSSProperties,
 } from 'react';
 
 import { formatLength, isEngineEvent, type DocumentSummary, type Units } from '@shared/project';
@@ -29,6 +30,7 @@ import { AnnotateDialog, FindPanel } from '../schematic/FindPanel';
 import { ExportMenu, Guide, GridAssistant } from '../schematic/Panels';
 import { CanvasMenu } from './CanvasMenu';
 import { ShortcutHelp } from './ShortcutHelp';
+import { SIDE_WIDTH, Splitter, usePanelWidth } from './Splitter';
 import { NetNavigator } from '../schematic/NetNavigator';
 import {
   activeSheet,
@@ -292,9 +294,12 @@ function Footer({
 export function DocumentViewer({
   document,
   units,
+  compact = false,
 }: {
   readonly document: DocumentSummary;
   readonly units: Units;
+  /** The second view of a split: no layer and properties panel beside it. */
+  readonly compact?: boolean;
 }): ReactNode {
   const { t, engine } = useAppState();
   const { project, notify } = useProject();
@@ -363,6 +368,7 @@ export function DocumentViewer({
   const [blocks, setBlocks] = useState<readonly string[] | null>(null);
   const [ercSettings, setErcSettings] = useState(false);
   const [shortcutHelp, setShortcutHelp] = useState(false);
+  const sideWidth = usePanelWidth(SIDE_WIDTH);
   const [popover, setPopover] = useState<'export' | 'grid' | null>(null);
   const empty = (document.stats.symbols ?? 0) === 0 && (document.stats.wires ?? 0) === 0;
   const [guide, setGuide] = useState(sheet && empty && !guideDismissed.has(doc));
@@ -594,6 +600,8 @@ export function DocumentViewer({
   return (
     <div
       className="viewer"
+      style={{ '--side-width': compact ? '0px' : `${String(sideWidth)}px` } as CSSProperties}
+      data-compact={compact}
       data-testid="viewer"
       data-kind={snapshot.kind ?? ''}
       onKeyDown={(event) => {
@@ -605,6 +613,14 @@ export function DocumentViewer({
       }}
     >
       <div className="viewer__main">
+        {!compact && (
+          <Splitter
+            panel={SIDE_WIDTH}
+            side="right"
+            label={t('viewer.resizeSide')}
+            testId="side-splitter"
+          />
+        )}
         <div className="viewer__toolbar" role="toolbar" aria-label={t('viewer.toolbar')}>
           <ToolButton
             icon="zoomIn"
@@ -754,6 +770,9 @@ export function DocumentViewer({
             onShortcuts={() => {
               setShortcutHelp(true);
             }}
+            onMessage={(text) => {
+              notify(text, 'info');
+            }}
           />
           <HintBar sheet={editor} board={boardEditor} />
           {boardUi.guide}
@@ -838,7 +857,7 @@ export function DocumentViewer({
         )}
         <Footer controller={controller} editor={editor} board={boardEditor} units={units} />
       </div>
-      <aside className="viewer__side">
+      <aside className="viewer__side" hidden={compact}>
         <LayerPanel controller={controller} hasNetColors={hasNetColors} />
         <SelectionFilter kind={document.kind === 'pcb' ? 'pcb' : 'schematic'} />
         <Inspector

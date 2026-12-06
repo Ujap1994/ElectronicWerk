@@ -197,6 +197,8 @@ test('routes with a blind via once the design rules allow it', async () => {
   await page.getByTestId('constraint-allowBlindBuriedVias').check();
   await page.getByTestId('rules-save').click();
   await expect(rules).toBeHidden();
+  // The router's options show with the routing tool.
+  await page.getByTestId('board-tool-route').click();
   await page.getByTestId('board-via-type').selectOption('blind');
 
   // Route from a top pad, change to the first inner layer and go on there.
@@ -1021,6 +1023,7 @@ test('pushes a track of another net aside in push-and-shove mode', async () => {
   );
   expect(out).toBeDefined();
 
+  await page.getByTestId('board-tool-route').click();
   await page.getByTestId('board-route-mode').selectOption('shove');
   await canvas.focus();
   await page.keyboard.press('x');
@@ -1071,7 +1074,8 @@ test('routes with arc corners and rounds the corners of routed tracks', async ()
   // The fixture has one arc track of its own.
   const before = arcs().length;
 
-  // Arc corners with a 2 mm radius.
+  // Arc corners with a 2 mm radius (options of the routing tool).
+  await page.getByTestId('board-tool-route').click();
   await page.getByTestId('board-arcs').click();
   await expect(page.getByTestId('board-arcs')).toHaveAttribute('aria-pressed', 'true');
   const radius = page.getByTestId('board-arc-radius');

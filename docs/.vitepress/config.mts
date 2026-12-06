@@ -55,6 +55,7 @@ export default defineConfig({
         items: [
           { text: 'Drawing schematics', link: '/guide/schematic-editor' },
           { text: 'Electrical rules check', link: '/guide/erc' },
+          { text: 'Parts table', link: '/guide/parts-table' },
           { text: 'Schematic exports', link: '/guide/schematic-exports' },
           { text: 'Netlists', link: '/guide/netlists' },
           { text: 'Design blocks', link: '/guide/design-blocks' },

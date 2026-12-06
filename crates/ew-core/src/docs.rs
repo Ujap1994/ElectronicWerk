@@ -275,7 +275,7 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "design.components",
-        "The parts of the schematic by designator: value, symbol, footprint, sheet and every pin with its number, name and net. No ids.",
+        "The parts of the schematic by designator: value, symbol, footprint, sheet, properties, flags and every pin with its number, name and net. No ids.",
     ),
     (
         "design.connect",
@@ -311,7 +311,23 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "design.set",
-        "{\"designator\", \"value\"?, \"footprint\"?, \"rename\"?, \"properties\"?: {key: text}}. Changes a part on every sheet (all units); an empty property text removes it.",
+        "{\"designator\", \"value\"?, \"footprint\"?, \"rename\"?, \"properties\"?: {key: text}, \"flags\"?: {\"dnp\"?, \"excludeFromBom\"?, \"excludeFromBoard\"?}}. Changes a part on every sheet (all units); an empty property text removes it, an empty footprint takes it away.",
+    ),
+    (
+        "design.gates",
+        "{\"designator\"? | \"footprint\"? (board id), \"board\"?} → {\"designator\", \"units\", \"swappable\": [{\"units\": [1, 2], \"names\": [\"A\", \"B\"]}]}: the pairs of placed units with equal pins, which can swap.",
+    ),
+    (
+        "design.swapGates",
+        "{\"designator\"? | \"footprint\"?, \"units\": [1, 2], \"board\"?}. Swaps two equal units: in the schematic the placed units swap their unit numbers, on the board the pads take each other's nets (with the link and net names the update would bring), one undo step (`swap-gates`).",
+    ),
+    (
+        "design.swapPins",
+        "{\"designator\"? | \"footprint\"?, \"pins\": [\"1\", \"2\"] | \"padIndexes\": [0, 1], \"board\"?}. Swaps the nets of two pins: on the board the pads, in the schematic the labels, power ports and no-connect flags at the two pin ends (turned with the pins), one undo step (`swap-pins`). A pin with a wire at its end is refused (give it a net label).",
+    ),
+    (
+        "design.setMany",
+        "{\"parts\": [design.set parameters, …]}. Changes several parts in one undo step (`edit-parts`), as the parts table does.",
     ),
     (
         "design.updateBoard",

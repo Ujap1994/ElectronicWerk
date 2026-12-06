@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { useAppState } from '../state';
 import type { SchematicEditor, Tool } from './editor';
 import { shortcutLabel } from '../shortcuts';
+import { partsTableOpen } from './PartsTable';
 
 interface ToolSpec {
   readonly tool: Tool;
@@ -197,6 +198,15 @@ export function EditActions({
         tip={`${t('schematic.actions.find')} (${mod}F)`}
         testId="action-find"
         onClick={commands.find}
+      />
+      <Button
+        icon="table"
+        label={t('schematic.partsTable.open')}
+        tip={t('schematic.partsTable.openTip')}
+        testId="action-parts-table"
+        onClick={() => {
+          partsTableOpen.set(true);
+        }}
       />
       <Button
         icon="block"

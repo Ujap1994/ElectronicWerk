@@ -1206,7 +1206,13 @@ missing from the Gerber profile. See ADR-0024.
   first board, the key overview (`?`), a Tools menu instead of a third
   toolbar row, the tool hint in full, a folding layer list, favourites and
   recently used parts in the catalog, a Learn section on the start screen,
-  no autorouter stubs.
+  no autorouter stubs. Then (chosen by the maintainer, 2026-12-06): copy and
+  paste on the board, edits that wait for each other, a parts table,
+  alignment guides, a split view, pin and gate swapping, buses with members,
+  router options only while routing, panel widths; next the library
+  (prices and stock, parametric search, 3D models from dimensions) and the
+  larger items (Altium and EasyEDA import, interactive HTML BOM,
+  photorealistic renders, plugin API, rigid-flex, power distribution).
 - **Acceptance on real designs** before the release, planned with the
   maintainer: an existing board of the maintainer rebuilt in ElectronicWerk
   (schematic and a clean layout, every check automated as a test, kept

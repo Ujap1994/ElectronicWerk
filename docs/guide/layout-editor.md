@@ -22,17 +22,17 @@ The editor is built for the usual way of designing a board:
 
 ## The screen
 
-| Area                   | What it holds                                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **View toolbar** (top) | Zoom, fit, box and lasso selection, the **active copper layer**, the [corner mode](./routing#_45°-and-90°-corners) of the router, edit actions, the main board commands, the **Tools** menu, high contrast and the bottom view. |
-| **Tools** (left)       | The layout tools, one column (see below).                                                                                                                                                                                       |
-| **Board**              | The drawing. Previews of the tool in use, the ratsnest and the markers of the design rules check are drawn over it.                                                                                                             |
-| **DRC panel** (bottom) | The findings of the [design rules check](./drc), opened with the check button.                                                                                                                                                  |
-| **Layers** (right)     | Visibility, opacity and the active layer of every board layer, as in the [viewer](./viewer#layers).                                                                                                                             |
-| **Properties** (right) | The selected object: its details, and fields to edit footprints, tracks, vias and texts ([below](#editing-in-the-properties-panel)).                                                                                            |
-| **Hint bar**           | At the bottom of the board: what the tool in use expects next, in full. It never takes a click.                                                                                                                                 |
-| **Guide** (right)      | On a new board: [the guide for a first board](#the-guide-for-a-first-board).                                                                                                                                                    |
-| **Status line**        | Cursor position, the object under the cursor, the net and width while routing, the grid and the zoom.                                                                                                                           |
+| Area                   | What it holds                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **View toolbar** (top) | Zoom, fit, box and lasso selection, the **active copper layer**, while a routing tool is active the router's options ([corners](./routing#_45°-and-90°-corners), arcs, walk around or shove, via type), edit actions, the main board commands, the **Tools** menu, high contrast and the bottom view. |
+| **Tools** (left)       | The layout tools, one column (see below).                                                                                                                                                                                                                                                             |
+| **Board**              | The drawing. Previews of the tool in use, the ratsnest and the markers of the design rules check are drawn over it.                                                                                                                                                                                   |
+| **DRC panel** (bottom) | The findings of the [design rules check](./drc), opened with the check button.                                                                                                                                                                                                                        |
+| **Layers** (right)     | Visibility, opacity and the active layer of every board layer, as in the [viewer](./viewer#layers).                                                                                                                                                                                                   |
+| **Properties** (right) | The selected object: its details, and fields to edit footprints, tracks, vias and texts ([below](#editing-in-the-properties-panel)).                                                                                                                                                                  |
+| **Hint bar**           | At the bottom of the board: what the tool in use expects next, in full. It never takes a click.                                                                                                                                                                                                       |
+| **Guide** (right)      | On a new board: [the guide for a first board](#the-guide-for-a-first-board).                                                                                                                                                                                                                          |
+| **Status line**        | Cursor position, the object under the cursor, the net and width while routing, the grid and the zoom.                                                                                                                                                                                                 |
 
 ![The layout tools](/screenshots/layout-tools.png)
 
@@ -101,6 +101,14 @@ turning it moves or turns its footprint.
 - **Align and distribute** line up the selected footprints by their left,
   right, top or bottom edges or centres, or spread three or more footprints
   with equal gaps between them.
+- **Alignment guides**: while you move parts with the mouse, a part whose
+  edge or centre comes within a few pixels of the edge or centre of another
+  part snaps to it, and a dashed magenta line shows the line they share —
+  across the whole view, so parts far apart line up too. Move a little
+  further to get away from it.
+
+  ![A part snapped to the top edge of its neighbour](/screenshots/align-guides.png)
+
 - **Copy and paste** works within a board and from one board to another
   (in this session). Tracks, vias and zones keep their nets; zones are
   poured again by the next fill. A pasted footprint becomes a part of the
@@ -169,6 +177,24 @@ board — mounting holes, fiducials, logos, test points — are placed with the
 **Place footprint** tool (**A**): pick a footprint of the project libraries
 in the chooser, then click on the board. They get designators `X1`, `X2`, …
 which you can change in the properties panel.
+
+### Swapping pins and gates
+
+The schematic follows a swap in the same undo step, so the board update
+afterwards finds nothing to change.
+
+- **Gates**: right-click a part with equal units (the two op amps of an
+  LM358, the four gates of a 74HC00) and choose **Swap gates…**: with two
+  equal units they swap at once, with more the menu lists the pairs. In the
+  schematic the placed units change their unit letters; on the board each pad
+  takes the net of the same pin of the other unit.
+- **Pins**: select two pads of one part (click one, <kbd>Shift</kbd>+click the
+  other), right-click and choose **Swap the nets of these two pins** — for
+  connector pins or the I/O of an FPGA, to untangle the routing. On the board
+  the pads swap their nets; in the schematic the net labels, power ports and
+  no-connect flags at the two pin ends change places. A pin with a wire at
+  its end is not swapped (moving the wire would change more than two nets):
+  give it a net label at the pin instead.
 
 ### Arranging parts
 

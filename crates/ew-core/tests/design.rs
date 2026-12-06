@@ -88,10 +88,15 @@ fn builds_a_circuit_from_schematic_to_routed_board() {
         json!({"symbol": "LED", "footprint": "0805", "rotation": 90}),
     );
     assert_eq!(d1["designator"], "D1");
-    assert_eq!(
-        d1["pins"],
-        json!([{"number": "1", "name": "K"}, {"number": "2", "name": "A"}])
-    );
+    let pins: Vec<(Value, Value)> = d1["pins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["number"].clone(), p["name"].clone()))
+        .collect();
+    assert_eq!(pins, [(json!("1"), json!("K")), (json!("2"), json!("A"))]);
+    // Each pin says where its end is (mm), for wires and labels.
+    assert!(d1["pins"][0]["at"].is_array());
     let c1 = call(
         &mut engine,
         "design.place",
@@ -336,6 +341,52 @@ fn arranging_keeps_clear_of_placed_parts_and_puts_connected_ones_together() {
             "{other} at {p:?} overlaps R2 at {r2:?}"
         );
     }
+}
+
+#[test]
+fn the_parts_table_changes_several_parts_in_one_step() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = Engine::without_journal();
+    new_project(&mut engine, dir.path());
+    for _ in 0..3 {
+        call(&mut engine, "design.place", json!({"symbol": "R"}));
+    }
+    let changed = call(
+        &mut engine,
+        "design.setMany",
+        json!({"parts": [
+            {"designator": "R1", "value": "1k", "properties": {"MPN": "RC0603-1K"}},
+            {"designator": "R2", "value": "2k2", "flags": {"dnp": true}},
+            {"designator": "R3", "footprint": ""},
+        ]}),
+    );
+    assert_eq!(changed["parts"], 3);
+    assert_eq!(changed["history"]["undoLabel"], "edit-parts");
+    let components = call(&mut engine, "design.components", Value::Null);
+    let part = |designator: &str| -> Value {
+        components["components"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["designator"] == designator)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(part("R1")["value"], "1k");
+    assert_eq!(part("R1")["properties"]["MPN"], "RC0603-1K");
+    assert_eq!(part("R2")["flags"]["dnp"], true);
+    // R3 had the starter package; an empty footprint takes it away.
+    assert_eq!(part("R3")["footprint"], Value::Null);
+    call(&mut engine, "edit.undo", Value::Null);
+    let components = call(&mut engine, "design.components", Value::Null);
+    let r1 = components["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["designator"] == "R1")
+        .unwrap()
+        .clone();
+    assert_eq!(r1["value"], "10k", "one undo step takes everything back");
 }
 
 #[test]

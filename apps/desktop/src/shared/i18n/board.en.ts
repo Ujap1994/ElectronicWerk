@@ -102,6 +102,7 @@ export const boardEn = {
       'The via placed when a route changes layers. Blind, buried and microvias connect only some layers; the design rules must allow them.',
     flip: 'Flip to the other side',
     lock: 'Lock (Shift+L unlocks)',
+    routing: 'Router options',
     tools: 'Tools',
     toolsTip: 'More board tools: setup, placement, routing and imports',
     placeDesignators: 'Place hidden designators',
@@ -250,6 +251,12 @@ export const boardEn = {
     },
     done: 'Done! Outputs in the project toolbar makes the files for the board maker.',
     hide: 'Hide the guide',
+  },
+  swap: {
+    pins: 'Swap the nets of these two pins',
+    gates: 'Swap gates…',
+    pair: 'Swap gate {a} with gate {b}',
+    noGates: 'This part has no two equal units to swap',
   },
   arrangeParts: {
     done: '{count|part|parts} arranged on the board',

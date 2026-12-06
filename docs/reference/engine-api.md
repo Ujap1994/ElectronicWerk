@@ -115,7 +115,8 @@ Every call that changes the design is **one undo step** and returns `seq` and
 ### `design.components` / `design.nets`
 
 `design.components` → `{"components": [{"designator", "value", "symbol",
-"footprint", "sheet", "pins": [{"number", "name", "net"}]}]}`, sorted by
+"footprint", "sheet", "properties", "flags", "pins": [{"number", "name",
+"net"}]}]}`, sorted by
 designator (all units of a part together). `design.nets` → `{"nets": [{"name",
 "named", "pins": ["R1.2", …]}]}`. Local nets carry the sheet path (`/LED_A`).
 
@@ -141,8 +142,31 @@ explicit) generated into the project library, or a base library footprint.
 ### `design.set`
 
 `{"designator", "value"?, "footprint"?, "rename"?, "properties"?: {"MPN":
-"…"}}` changes a part on every sheet and unit; an empty property text removes
-the property (`edit-part`).
+"…"}, "flags"?: {"dnp"?, "excludeFromBom"?, "excludeFromBoard"?}}` changes a
+part on every sheet and unit; an empty property text removes the property,
+an empty footprint takes the footprint away (`edit-part`).
+
+`design.setMany` `{"parts": [{…as design.set…}, …]}` changes several parts
+in one undo step (`edit-parts`); the parts table of the desktop app uses it.
+
+### `design.gates` / `design.swapGates` / `design.swapPins`
+
+Pin and gate swapping on the board, with the schematic following in the
+same undo step. Every call takes the part as `"designator"` or as
+`"footprint"` (its object id on the board), and `"board"?`.
+
+- `design.gates` → `{"designator", "units", "swappable": [{"units": [1, 2],
+"names": ["A", "B"]}]}`: the pairs of placed units with the same pins.
+- `design.swapGates` `{"units": [1, 2]}` (`swap-gates`): the two placed units
+  swap their unit numbers; on the board, the pad of each pin takes the net of
+  the same pin of the other unit, and the link and net names follow as the
+  board update would bring them.
+- `design.swapPins` `{"pins": ["5", "6"]}` or `{"padIndexes": [4, 5]}`
+  (`swap-pins`): the two pads swap their nets; in the schematic the labels,
+  power ports and no-connect flags at the two pin ends change places, turned
+  with the pins. A pin with a wire at its end is refused: give it a net label.
+
+Afterwards `design.updateBoard` finds nothing to change.
 
 ### `design.connect` / `design.noConnect`
 

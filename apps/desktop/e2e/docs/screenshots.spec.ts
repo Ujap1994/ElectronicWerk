@@ -1993,6 +1993,7 @@ test('blind and micro vias', async () => {
 
   // A route from a pad of R3 that goes on in the second inner layer
   // through a blind via.
+  await page.getByTestId('board-tool-route').click();
   await page.getByTestId('board-via-type').selectOption('blind');
   const r3 = board.footprints.find((f) => f.designator === 'R3');
   const pad = r3?.pads.find((p) => p.number === '2');
@@ -2065,6 +2066,7 @@ test('push and shove', async () => {
   await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
 
   // A new track from the right pushes the /OUT track aside.
+  await page.getByTestId('board-tool-route').click();
   await page.getByTestId('board-route-mode').selectOption('shove');
   const from: Point = [133 * MM, 100 * MM];
   const to: Point = [128.5 * MM, 100 * MM];
@@ -2104,6 +2106,7 @@ test('layout routing', async () => {
   await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
 
   // Arc corners: a route with a 2 mm radius in the free part of the board.
+  await page.getByTestId('board-tool-route').click();
   await page.getByTestId('board-arcs').click();
   const radius = page.getByTestId('board-arc-radius');
   await radius.fill('2');
@@ -2657,7 +2660,20 @@ test('handling', async () => {
   };
   await place('LED red', led);
   await place('10k 0603', resistor, true);
+  await place('10k 0603', [60.96 * MM, 139.7 * MM]);
+  await place('4k7 0603', [76.2 * MM, 139.7 * MM]);
+  await place('10k 0603', [91.44 * MM, 139.7 * MM]);
   await settle(page);
+
+  // The parts table: the three 10 kΩ resistors share a row.
+  await page.getByTestId('action-parts-table').click();
+  await expect(page.getByTestId('parts-table')).toBeVisible();
+  await page.getByTestId('parts-MPN-R1').fill('RC0603FR-0710KL');
+  await page.getByTestId('parts-Manufacturer-R1').fill('Yageo');
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('parts-table'), 'parts-table');
+  await page.getByTestId('parts-table-apply').click();
+  await expect(page.getByTestId('parts-table')).toBeHidden();
 
   // The context menu of a part.
   const [rx, ry] = await toScreen(canvas, resistor);
@@ -2704,6 +2720,38 @@ test('handling', async () => {
   await page.getByTestId('canvas-menu-arrange').hover();
   await shoot(page.locator('.workspace__main'), 'layout-context-menu');
   await page.keyboard.press('Escape');
+
+  // Alignment guides: D1 dragged next to the resistors snaps to their line.
+  await page.getByTestId('toolbar-save').click();
+  await expect(page.getByTestId('toolbar-save')).toBeDisabled();
+  const arranged = readBoardJson('LED board');
+  const r1 = arranged.footprints.find((f) => f.designator === 'R1');
+  const d1 = arranged.footprints.find((f) => f.designator === 'D1');
+  if (r1 === undefined || d1 === undefined) {
+    throw new Error('R1 and D1 on the board');
+  }
+  await zoomAt(page, [r1.at[0], r1.at[1]], 2);
+  const [dx, dy] = await toScreen(viewerCanvas(page), [d1.at[0], d1.at[1]]);
+  // Below R1, 2 px off its centre line: it snaps onto the line.
+  const [tx, ty] = await toScreen(viewerCanvas(page), [r1.at[0], r1.at[1] - 4 * MM]);
+  await page.mouse.move(dx, dy);
+  await page.mouse.down();
+  await page.mouse.move(tx + 2, ty, { steps: 8 });
+  // A guide line has no width of its own: it is there, not "visible".
+  await expect(
+    page.getByTestId('align-guide-x').or(page.getByTestId('align-guide-y')).first(),
+  ).toBeAttached();
+  await shoot(page.locator('.viewer__area'), 'align-guides');
+  await page.mouse.up();
+
+  // The sheet beside the board.
+  await page.getByTestId('split-toggle').click();
+  await expect(page.getByTestId('split-view')).toBeVisible();
+  await page.getByTestId('viewer-fit').first().click();
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(600);
+  await shoot(page.locator('.workspace__main'), 'split-view');
+  await page.getByTestId('split-toggle').click();
   await close();
 });
 

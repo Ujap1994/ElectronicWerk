@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  alignAxis,
   dedupe,
   leadChain,
   otherLayer,
@@ -149,5 +150,24 @@ describe('layout editor helpers', () => {
     const four = standardStackup(4, 1_600_000);
     const kinds = four.layers.flatMap((layer) => (layer.type === 'dielectric' ? [layer.kind] : []));
     expect(kinds).toEqual(['prepreg', 'core', 'prepreg']);
+  });
+});
+
+describe('alignAxis', () => {
+  it('lines up the nearest edge or centre within the tolerance', () => {
+    // A part with edges at 0, 5 and 10 mm moves by 1.95 mm; another part's
+    // edge at 12 mm is 0.05 mm away from 10 + 1.95.
+    expect(alignAxis([0, 5e6, 10e6], [12e6, 30e6], 1.95e6, 0.2e6)).toEqual({
+      d: 2e6,
+      at: 12e6,
+    });
+  });
+
+  it('leaves the move alone when nothing is close', () => {
+    expect(alignAxis([0], [5e6], 1e6, 0.2e6)).toEqual({ d: 1e6, at: null });
+  });
+
+  it('prefers the closer of two lines', () => {
+    expect(alignAxis([0, 10], [100, 112], 105, 20).at).toBe(112);
   });
 });

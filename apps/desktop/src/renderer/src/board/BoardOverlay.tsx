@@ -126,6 +126,37 @@ export function BoardOverlay({
     }
   }
 
+  // Alignment guides of a move: the line a part snapped to.
+  const guides = state.move?.guides;
+  if (guides !== undefined && guides.x !== null) {
+    const [gx] = screen([guides.x, 0]);
+    elements.push(
+      <line
+        key="guide-x"
+        className="board-align-guide"
+        x1={gx}
+        y1={0}
+        x2={gx}
+        y2={20_000}
+        data-testid="align-guide-x"
+      />,
+    );
+  }
+  if (guides !== undefined && guides.y !== null) {
+    const [, gy] = screen([0, guides.y]);
+    elements.push(
+      <line
+        key="guide-y"
+        className="board-align-guide"
+        x1={0}
+        y1={gy}
+        x2={20_000}
+        y2={gy}
+        data-testid="align-guide-y"
+      />,
+    );
+  }
+
   // Tracks an edit in progress would leave (a dragged track and its
   // neighbours).
   state.preview?.forEach((track, index) => {

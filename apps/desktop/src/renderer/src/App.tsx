@@ -31,6 +31,7 @@ import { openPartGenerator } from './partgen/PartGenerator';
 import { PartsHost } from './parts/PartsHost';
 import { openOnlineParts } from './parts/stores';
 import { activeSheet } from './schematic/stores';
+import { partsTableOpen } from './schematic/PartsTable';
 import { useAppState } from './state';
 
 export function App(): ReactNode {
@@ -335,6 +336,13 @@ export function App(): ReactNode {
       ...(project === null
         ? []
         : ([
+            {
+              id: 'parts-table',
+              label: 'commands.partsTable',
+              run: () => {
+                partsTableOpen.set(true);
+              },
+            },
             {
               id: 'part-generator',
               label: 'commands.partGenerator',

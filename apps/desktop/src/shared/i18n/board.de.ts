@@ -113,6 +113,7 @@ export const boardDe: Messages['board'] = {
       'Das Via, das beim Lagenwechsel gesetzt wird. Sackloch-, vergrabene und Mikrovias verbinden nur einen Teil der Lagen; die Designregeln müssen sie erlauben.',
     flip: 'Auf die andere Seite',
     lock: 'Sperren (Umschalt+L entsperrt)',
+    routing: 'Router-Optionen',
     tools: 'Werkzeuge',
     toolsTip: 'Weitere Platinenwerkzeuge: Einrichtung, Platzierung, Routing und Importe',
     placeDesignators: 'Versteckte Bezeichner platzieren',
@@ -263,6 +264,12 @@ export const boardDe: Messages['board'] = {
     },
     done: 'Fertig! Ausgaben in der Projektleiste erzeugt die Dateien für den Platinenhersteller.',
     hide: 'Anleitung ausblenden',
+  },
+  swap: {
+    pins: 'Netze dieser zwei Pins tauschen',
+    gates: 'Gatter tauschen …',
+    pair: 'Gatter {a} mit Gatter {b} tauschen',
+    noGates: 'Dieses Bauteil hat keine zwei gleichen Gatter zum Tauschen',
   },
   arrangeParts: {
     done: '{count|Bauteil|Bauteile} auf der Platine angeordnet',

@@ -200,7 +200,11 @@ export interface BoardSnapshot {
   /** Outlines are drawn as rectangles or polygons. */
   readonly outlineShape: 'rect' | 'polygon';
   /** Objects being moved: the offset. */
-  readonly move: { readonly delta: Point } | null;
+  readonly move: {
+    readonly delta: Point;
+    /** Alignment guides the move snapped to (absolute x and y), if any. */
+    readonly guides?: { readonly x: number | null; readonly y: number | null };
+  } | null;
   /** Tracks an edit in progress would leave (a drag), drawn over the board. */
   readonly preview: readonly PreviewTrack[] | null;
   /** A text being typed. */
@@ -401,6 +405,33 @@ export function dedupe(points: readonly Point[]): Point[] {
     }
   }
   return out;
+}
+
+/**
+ * The move along one axis that lines a moving coordinate (centre or edge)
+ * up with a fixed one, when one comes within `tolerance`: the nearest wins.
+ * `at` is the line it lines up with, `null` when the move stays as it is.
+ */
+export function alignAxis(
+  moving: readonly number[],
+  fixed: readonly number[],
+  delta: number,
+  tolerance: number,
+): { d: number; at: number | null } {
+  let found: { d: number; at: number | null; error: number } = {
+    d: delta,
+    at: null,
+    error: tolerance,
+  };
+  for (const m of moving) {
+    for (const f of fixed) {
+      const error = Math.abs(m + delta - f);
+      if (error < found.error) {
+        found = { d: f - m, at: f, error };
+      }
+    }
+  }
+  return { d: found.d, at: found.at };
 }
 
 /** The board objects copied last (`pcb.copy`), with their centre. */
@@ -750,6 +781,45 @@ export class BoardEditor implements Interaction {
     return clipboard !== null;
   }
 
+  /** Swaps the nets of two pads of a footprint; the schematic follows. */
+  swapPins(footprint: string, pads: readonly [number, number]): void {
+    this.host.call('design.swapPins', { board: this.host.doc, footprint, padIndexes: pads }).then(
+      () => {
+        this.host.edited();
+      },
+      (error: unknown) => {
+        this.host.error(error);
+      },
+    );
+  }
+
+  /** The pairs of equal units of a part that can swap. */
+  async gates(
+    footprint: string,
+  ): Promise<readonly { readonly units: [number, number]; readonly names: [string, string] }[]> {
+    try {
+      const reply = await this.host.call<{
+        swappable: { units: [number, number]; names: [string, string] }[];
+      }>('design.gates', { board: this.host.doc, footprint });
+      return reply.swappable;
+    } catch (error) {
+      this.host.error(error);
+      return [];
+    }
+  }
+
+  /** Swaps two equal units of a part; the schematic follows. */
+  swapGates(footprint: string, units: readonly [number, number]): void {
+    this.host.call('design.swapGates', { board: this.host.doc, footprint, units }).then(
+      () => {
+        this.host.edited();
+      },
+      (error: unknown) => {
+        this.host.error(error);
+      },
+    );
+  }
+
   fillZones(fill = true): void {
     this.run(fill ? 'pcb.fillZones' : 'pcb.unfillZones', {});
   }
@@ -766,6 +836,62 @@ export class BoardEditor implements Interaction {
     this.beginMove(ids, drag);
   }
 
+  /**
+   * Where a moved selection can line up: the centres and edges of the
+   * parts that move, and of the parts that stay (absolute nm).
+   */
+  private alignment: {
+    readonly moving: { readonly xs: number[]; readonly ys: number[] };
+    readonly fixed: { readonly xs: number[]; readonly ys: number[] };
+  } | null = null;
+
+  private collectAlignment(ids: readonly string[]): void {
+    const scene = this.controller.currentScene;
+    this.alignment = null;
+    if (scene === null) {
+      return;
+    }
+    const [ox, oy] = scene.meta.origin;
+    const moving = new Set(ids);
+    const result = {
+      moving: { xs: [] as number[], ys: [] as number[] },
+      fixed: { xs: [] as number[], ys: [] as number[] },
+    };
+    let any = false;
+    for (let obj = 0; obj < scene.objectCount; obj += 1) {
+      if (scene.parentOf(obj) !== null || scene.typeOf(obj) !== 'footprint') {
+        continue;
+      }
+      const [x0, y0, x1, y1] = scene.box(obj);
+      const side = moving.has(scene.idOf(obj)) ? result.moving : result.fixed;
+      any ||= side === result.moving;
+      side.xs.push(x0 + ox, (x0 + x1) / 2 + ox, x1 + ox);
+      side.ys.push(y0 + oy, (y0 + y1) / 2 + oy, y1 + oy);
+    }
+    if (any && result.fixed.xs.length > 0) {
+      this.alignment = result;
+    }
+  }
+
+  /** Snaps a move to the nearest alignment within a few pixels, per axis. */
+  private aligned(delta: Point): {
+    delta: Point;
+    guides: { x: number | null; y: number | null };
+  } {
+    const align = this.alignment;
+    const scale = this.controller.camera.scale;
+    if (align === null || scale <= 0) {
+      return { delta, guides: { x: null, y: null } };
+    }
+    const tolerance = 6 / scale;
+    const x = alignAxis(align.moving.xs, align.fixed.xs, delta[0], tolerance);
+    const y = alignAxis(align.moving.ys, align.fixed.ys, delta[1], tolerance);
+    return {
+      delta: [Math.round(x.d), Math.round(y.d)],
+      guides: { x: x.at, y: y.at },
+    };
+  }
+
   private beginMove(ids: string[], drag: boolean): void {
     this.moveIds = ids;
     const types = this.controller.snapshot().selection.map((s) => s.type);
@@ -776,6 +902,12 @@ export class BoardEditor implements Interaction {
         : null;
     this.controller.setMoveOffset([0, 0]);
     this.update({ move: { delta: [0, 0] } });
+    // Parts line up with the other parts (a dragged track does not).
+    if (this.dragId === null) {
+      this.collectAlignment(ids);
+    } else {
+      this.alignment = null;
+    }
   }
 
   private updateMove(start: Point, cursor: Point): void {
@@ -783,9 +915,10 @@ export class BoardEditor implements Interaction {
     if (move === null) {
       return;
     }
-    const delta: Point = [cursor[0] - start[0], cursor[1] - start[1]];
+    const raw: Point = [cursor[0] - start[0], cursor[1] - start[1]];
+    const { delta, guides } = this.aligned(raw);
     if (delta[0] !== move.delta[0] || delta[1] !== move.delta[1]) {
-      this.update({ move: { delta } });
+      this.update({ move: { delta, guides } });
       if (this.dragId === null) {
         this.controller.setMoveOffset(delta);
       } else {

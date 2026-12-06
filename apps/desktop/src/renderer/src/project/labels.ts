@@ -55,6 +55,7 @@ const HISTORY_LABELS: Readonly<Record<string, MessageKey>> = {
   'edit-footprint': 'history.editFootprint',
   'connect-pins': 'history.connectPins',
   'edit-part': 'history.editPart',
+  'edit-parts': 'history.editParts',
   'add-footprint': 'history.addFootprint',
   'update-board': 'history.updateBoard',
   'update-schematic': 'history.updateSchematic',

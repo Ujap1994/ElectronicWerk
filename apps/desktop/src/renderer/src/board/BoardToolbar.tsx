@@ -26,6 +26,8 @@ import type { Units } from '@shared/project';
 import { DIMENSION_KINDS } from './dimension';
 
 const VIA_CHOICES: readonly ViaChoice[] = ['through', 'blind', 'micro'];
+/** The tools that route: the toolbar shows the router's options with them. */
+const ROUTING_TOOLS: ReadonlySet<BoardTool> = new Set<BoardTool>(['route', 'pair', 'bus', 'via']);
 const ROUTE_MODES: readonly RouteMode[] = ['walkaround', 'shove'];
 
 /** Whether routes walk around the tracks of other nets or push them aside. */
@@ -508,26 +510,33 @@ export function BoardActions({
   const netsOpen = useSyncExternalStore(netInspector.subscribe, netInspector.get);
   const probing = useSyncExternalStore(crossProbing.subscribe, crossProbing.get);
   const corners = useSyncExternalStore(routingCorners.subscribe, routingCorners.get);
+  const tool = useSyncExternalStore(editor.subscribe, () => editor.snapshot().tool);
   const [arrange, setArrange] = useState(false);
+  // The options of the router only while a routing tool is active.
+  const routing = ROUTING_TOOLS.has(tool);
   return (
     <>
       <span className="viewer-tool__separator" />
       <DimensionSelect editor={editor} />
       <LayerSelect editor={editor} />
-      <Button
-        icon="corner90"
-        label={t('board.actions.corners')}
-        tip={t('board.actions.cornersTip')}
-        pressed={corners === '90'}
-        testId="board-corners"
-        onClick={() => {
-          setRoutingCorners(corners === '90' ? '45' : '90');
-          editor.refreshRoute();
-        }}
-      />
-      <ArcControls editor={editor} units={units} />
-      <RouteModeSelect editor={editor} />
-      <ViaSelect />
+      {routing && (
+        <span className="board-routing" role="group" aria-label={t('board.actions.routing')}>
+          <Button
+            icon="corner90"
+            label={t('board.actions.corners')}
+            tip={t('board.actions.cornersTip')}
+            pressed={corners === '90'}
+            testId="board-corners"
+            onClick={() => {
+              setRoutingCorners(corners === '90' ? '45' : '90');
+              editor.refreshRoute();
+            }}
+          />
+          <ArcControls editor={editor} units={units} />
+          <RouteModeSelect editor={editor} />
+          <ViaSelect />
+        </span>
+      )}
       <Button
         icon="rotate"
         label={t('board.actions.rotate')}

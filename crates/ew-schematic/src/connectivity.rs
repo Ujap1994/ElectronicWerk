@@ -13,8 +13,13 @@
 //!   same name on the sheet symbol that places the child.
 //! - A sheet that is placed twice has its own nets for each placement.
 //!
-//! Buses are drawn but do not carry connectivity here: bus members connect
-//! through labels with the same names.
+//! Bus members connect through labels with the members' names (`D3` on a
+//! wire from a bus entry). A label named like a bus — `D[0..7]` (members
+//! `D0` … `D7`) or `{SDA SCL}`, `I2C{SDA SCL}` (members `SDA`, `SCL` or
+//! `I2C.SDA`, `I2C.SCL`) — carries its members further: a hierarchical one
+//! to the sheet pin of the same name above, a global one to every sheet with
+//! the same global bus label. Each member joins the local net of its name on
+//! both sides.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -641,6 +646,101 @@ fn sheet_pieces(
     }
 }
 
+/// The members of a bus name: `D[0..7]` → `D0` … `D7` (also counting down),
+/// `{SDA SCL}` → `SDA`, `SCL`, `I2C{SDA SCL}` → `I2C.SDA`, `I2C.SCL`;
+/// `None` for a plain net name. Vectors of more than 1024 members are no bus.
+#[must_use]
+pub fn bus_members(name: &str) -> Option<Vec<String>> {
+    let name = name.trim();
+    if let Some(open) = name.find('{')
+        && name.ends_with('}')
+    {
+        let prefix = &name[..open];
+        let inner = &name[open + 1..name.len() - 1];
+        let members: Vec<String> = inner
+            .split([' ', ','])
+            .filter(|m| !m.is_empty())
+            .flat_map(|m| bus_members(m).unwrap_or_else(|| vec![m.to_owned()]))
+            .map(|m| {
+                if prefix.is_empty() {
+                    m
+                } else {
+                    format!("{prefix}.{m}")
+                }
+            })
+            .collect();
+        return (!members.is_empty()).then_some(members);
+    }
+    let open = name.find('[')?;
+    let inner = name.strip_suffix(']')?.get(open + 1..)?;
+    let (from, to) = inner.split_once("..")?;
+    let (from, to): (i64, i64) = (from.trim().parse().ok()?, to.trim().parse().ok()?);
+    if (from - to).abs() > 1023 {
+        return None;
+    }
+    let prefix = &name[..open];
+    let range: Vec<i64> = if from <= to {
+        (from..=to).collect()
+    } else {
+        (to..=from).rev().collect()
+    };
+    Some(range.into_iter().map(|n| format!("{prefix}{n}")).collect())
+}
+
+/// Joins the member nets that bus labels carry between sheets (see the
+/// module documentation).
+fn join_bus_members(
+    out: &Connectivity,
+    names: &[PieceNames],
+    sheet_pins: &HashMap<(usize, Id, String), usize>,
+    local: &HashMap<(usize, &str), usize>,
+    sets: &mut Sets,
+) {
+    let join_members = |sets: &mut Sets, bus: &[String], a: usize, b: usize| {
+        for member in bus {
+            if let (Some(&x), Some(&y)) = (
+                local.get(&(a, member.as_str())),
+                local.get(&(b, member.as_str())),
+            ) {
+                sets.join(x, y);
+            }
+        }
+    };
+    // Instances that carry each global bus label.
+    let mut global_buses: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (piece, piece_names) in names.iter().enumerate() {
+        let instance = out.pieces[piece].instance;
+        for name in &piece_names.global {
+            if bus_members(name).is_some() {
+                global_buses
+                    .entry(name.as_str())
+                    .or_default()
+                    .push(instance);
+            }
+        }
+        let inst = &out.instances[instance];
+        let (Some(parent), Some(symbol)) = (inst.parent, inst.path.last()) else {
+            continue;
+        };
+        for name in &piece_names.hierarchical {
+            let Some(bus) = bus_members(name) else {
+                continue;
+            };
+            if sheet_pins.contains_key(&(parent, *symbol, name.clone())) {
+                join_members(sets, &bus, instance, parent);
+            }
+        }
+    }
+    for (name, instances) in global_buses {
+        let Some(bus) = bus_members(name) else {
+            continue;
+        };
+        for pair in instances.windows(2) {
+            join_members(sets, &bus, pair[0], pair[1]);
+        }
+    }
+}
+
 fn merge_nets(
     out: &mut Connectivity,
     names: &[PieceNames],
@@ -680,6 +780,7 @@ fn merge_nets(
             }
         }
     }
+    join_bus_members(out, names, sheet_pins, &local, &mut sets);
     // Nets in the order of their first piece.
     let mut net_of: BTreeMap<usize, usize> = BTreeMap::new();
     for piece in 0..out.pieces.len() {
@@ -943,6 +1044,109 @@ impl Connectivity {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bus_names_expand_to_their_members() {
+        assert_eq!(bus_members("D[0..3]").unwrap(), ["D0", "D1", "D2", "D3"]);
+        assert_eq!(bus_members("A[2..0]").unwrap(), ["A2", "A1", "A0"]);
+        assert_eq!(bus_members("{SDA SCL}").unwrap(), ["SDA", "SCL"]);
+        assert_eq!(bus_members("I2C{SDA SCL}").unwrap(), ["I2C.SDA", "I2C.SCL"]);
+        assert_eq!(bus_members("{CLK D[0..1]}").unwrap(), ["CLK", "D0", "D1"]);
+        assert!(bus_members("GND").is_none());
+        assert!(bus_members("D[0..9999]").is_none());
+        assert!(bus_members("D[x..3]").is_none());
+    }
+
+    #[test]
+    fn a_hierarchical_bus_label_carries_its_members_to_the_sheet_above() {
+        use ew_model::project::DocumentRef;
+        use ew_model::schematic::{Label, PortShape, SheetPin, SheetSide, SheetSymbol};
+        use ew_model::units::Size;
+
+        let label = |kind: LabelKind, text: &str, x: i64| Label {
+            id: Id::random(),
+            kind,
+            text: text.to_owned(),
+            at: Point::new(x, 0),
+            rotation: ew_model::units::Angle::ZERO,
+            shape: PortShape::Passive,
+            style: ew_model::text::TextStyle::default(),
+        };
+        let mut child = Schematic::new(Id::random(), "Child");
+        child
+            .labels
+            .insert(label(LabelKind::Hierarchical, "D[0..1]", 0));
+        child
+            .labels
+            .insert(label(LabelKind::Local, "D0", 10_000_000));
+        child
+            .labels
+            .insert(label(LabelKind::Local, "D1", 20_000_000));
+        let mut root = Schematic::new(Id::random(), "Root");
+        root.sheets.insert(SheetSymbol {
+            id: Id::random(),
+            name: "Child".into(),
+            schematic: child.id,
+            at: Point::new(0, 100_000_000),
+            size: Size::mm(20, 20),
+            pins: vec![SheetPin {
+                id: Id::random(),
+                name: "D[0..1]".into(),
+                shape: PortShape::Passive,
+                side: SheetSide::Left,
+                offset: 5_000_000,
+            }],
+        });
+        root.labels
+            .insert(label(LabelKind::Local, "D0", 50_000_000));
+        root.labels
+            .insert(label(LabelKind::Local, "D1", 60_000_000));
+        let mut project = Project::new(Id::random(), "Bus");
+        let root_id = root.id;
+        for (path, document) in [
+            ("root.ewsch", Document::Schematic(root)),
+            ("child.ewsch", Document::Schematic(child)),
+        ] {
+            let reference = DocumentRef {
+                id: document.id(),
+                kind: DocumentKind::Schematic,
+                path: path.into(),
+            };
+            project
+                .add_document(reference, usize::MAX, document)
+                .unwrap();
+        }
+        project.manifest.root_schematic = Some(root_id);
+        let connectivity = analyze(&project);
+        // Each member's labels on both sheets end up in one net.
+        for member in ["D0", "D1"] {
+            let nets: BTreeSet<usize> = connectivity
+                .pieces
+                .iter()
+                .filter(|piece| {
+                    piece.items.iter().any(|item| {
+                        item.kind == ItemKind::Label
+                            && project.documents.values().any(|doc| match doc {
+                                Document::Schematic(sheet) => {
+                                    sheet.labels.get(item.id).is_some_and(|l| l.text == member)
+                                }
+                                _ => false,
+                            })
+                    })
+                })
+                .map(|piece| piece.net)
+                .collect();
+            assert_eq!(nets.len(), 1, "{member}: {nets:?}");
+        }
+        // The members stay apart.
+        let net_of = |text: &str| {
+            connectivity
+                .nets
+                .iter()
+                .position(|net| net.name.ends_with(text))
+        };
+        assert_ne!(net_of("D0"), net_of("D1"));
+    }
 
     #[test]
     fn natural_order() {

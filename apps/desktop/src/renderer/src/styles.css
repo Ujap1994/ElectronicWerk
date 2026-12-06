@@ -415,6 +415,10 @@ button.learn__item:hover {
   width: min(640px, calc(100vw - 32px));
 }
 
+.dialog--full {
+  width: min(1400px, calc(100vw - 32px));
+}
+
 /* The design rules: wide tables of lengths. */
 .dialog--rules {
   width: min(1180px, calc(100vw - 32px));
@@ -1005,7 +1009,7 @@ textarea.field__control {
 .workspace__body {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(200px, var(--tree-width, 300px)) minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -1647,6 +1651,7 @@ textarea.field__control {
 /* --- Document tabs and 2D viewer ---------------------------------------- */
 
 .workspace__main {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1737,7 +1742,7 @@ textarea.field__control {
   display: grid;
 
   /* minmax(0, …): long footer texts must not widen the drawing area. */
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) var(--side-width, 280px);
   height: 100%;
   min-height: 0;
 }
@@ -1802,6 +1807,7 @@ textarea.field__control {
   overflow: clip;
   flex: 1;
   min-height: 0;
+  container: drawing / inline-size;
 }
 
 .viewer__canvas {
@@ -2834,6 +2840,13 @@ textarea.field__control {
   line-height: 1.4;
   text-align: center;
   pointer-events: none;
+}
+
+/* A narrow drawing (split view) has no room for the hint. */
+@container drawing (width < 520px) {
+  .viewer__hintbar {
+    display: none;
+  }
 }
 
 .viewer__hintbar[data-idle='true'] {
@@ -4166,6 +4179,16 @@ textarea.field__control {
   align-items: center;
   gap: var(--space-1);
   margin-inline: var(--space-1);
+}
+
+.board-routing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--color-accent-soft);
 }
 
 .board-layer input {
@@ -7634,4 +7657,173 @@ textarea.field__control {
   background: var(--color-surface-muted);
   font-family: inherit;
   white-space: nowrap;
+}
+
+/* --- Panel splitters ---------------------------------------------------- */
+
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 12;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter--left {
+  left: -4px;
+}
+
+.splitter--right {
+  right: -4px;
+}
+
+.splitter:hover,
+.splitter:focus-visible {
+  outline: none;
+  background: linear-gradient(
+    to right,
+    transparent 2px,
+    var(--color-accent) 2px,
+    var(--color-accent) 5px,
+    transparent 5px
+  );
+}
+
+/* --- Parts table ---------------------------------------------------------- */
+
+.parts-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.parts-table__filter {
+  width: min(360px, 100%);
+}
+
+.parts-table__new-field {
+  width: 140px;
+}
+
+.parts-table__spacer {
+  flex: 1;
+}
+
+.parts-table__scroll {
+  overflow: auto;
+  max-height: calc(100vh - 260px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+.parts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-s);
+}
+
+.parts-table__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.parts-table__td {
+  padding: 1px var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.parts-table__designators {
+  min-width: 90px;
+  max-width: 220px;
+  font-weight: 600;
+}
+
+.parts-table__count,
+.parts-table__flag {
+  text-align: center;
+}
+
+.parts-table__sheet {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.parts-table__input {
+  width: 100%;
+  min-width: 90px;
+  padding: 2px var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.parts-table__input:hover,
+.parts-table__input:focus {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.parts-table__input[data-dirty='true'] {
+  background: var(--color-accent-soft);
+}
+
+/* A part being moved lines up with another: the guide it snapped to. */
+.board-align-guide {
+  stroke: #ff4fd8;
+  stroke-dasharray: 6 4;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* --- Split view ------------------------------------------------------------ */
+
+.tabs__spacer {
+  flex: 1;
+}
+
+.tabs__split {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: 2px;
+  padding: 2px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+.tabs__split[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.workspace__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.workspace__split > .viewer + .viewer {
+  border-left: 2px solid var(--color-border);
 }

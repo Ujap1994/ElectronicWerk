@@ -47,11 +47,30 @@ project uses [Semantic Versioning](https://semver.org/).
   V, D and the context menu; engine: `pcb.copy`, `pcb.paste`): tracks, vias
   and zones keep their nets, pasted footprints get the next free
   designator and become parts of the board alone.
+- **Parts table**: every part of the schematic in one table — value,
+  footprint, manufacturer, part number, further fields, DNP and BOM flags —
+  with equal parts grouped into one row; edits go in together as one undo
+  step (engine: `design.setMany`; `design.components` now lists properties
+  and flags).
+- **Alignment guides** in the layout editor: a part moved with the mouse
+  snaps to the edges and centres of the other parts, with a guide line.
+- **Split view**: a sheet and its board side by side, both editable.
+- **Pin and gate swapping** on the board, with the schematic following in
+  the same undo step: equal units of a part swap places, two pins swap their
+  nets (engine: `design.gates`, `design.swapGates`, `design.swapPins`).
+- **Buses with members**: a label `D[0..7]`, `{SDA SCL}` or `I2C{SDA SCL}`
+  carries its members across sheets — a hierarchical bus label through the
+  sheet pin of the same name, a global one to every sheet that has it.
+- **Panel widths**: the project tree and the layers and properties panel get
+  wider or narrower by dragging their edge (kept on this computer).
 - **Learn** on the start screen: the tutorial, the documentation and a
   reminder of the context menu and <kbd>?</kbd>.
 
 ### Changed
 
+- The router's options (corners, arcs, walk around or shove, via type)
+  show in the toolbar only while a routing tool is active.
+- `design.place` lists where each pin ends (`at`, in mm).
 - The layout editor's toolbar keeps the buttons used all the time; setup,
   placement, routing and import tools moved into a **Tools** menu with their
   names, in groups (the toolbar needed three rows at 1280 pixels).

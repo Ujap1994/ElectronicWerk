@@ -54,6 +54,24 @@ test('basic parts, the context menu, the key overview, the board guide and arran
   await place('LED red', 'LED red · 0805', led);
   await expect(page.getByTestId('property-value')).toHaveValue('red');
 
+  // The parts table: every part in one row, edited together.
+  await page.getByTestId('action-parts-table').click();
+  const table = page.getByTestId('parts-table');
+  await expect(table).toBeVisible();
+  await page.getByTestId('parts-value-R1').fill('4k7');
+  await page.getByTestId('parts-MPN-R1').fill('RC0603FR-074K7L');
+  await page.getByTestId('parts-dnp-D1').check();
+  await expect(table).toContainText('2 parts changed');
+  await page.getByTestId('parts-table-apply').click();
+  await expect(table).toBeHidden();
+  await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Edit parts/u);
+  await page.getByTestId('action-parts-table').click();
+  await expect(page.getByTestId('parts-value-R1')).toHaveValue('4k7');
+  await expect(page.getByTestId('parts-MPN-R1')).toHaveValue('RC0603FR-074K7L');
+  await expect(page.getByTestId('parts-dnp-D1')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(table).toBeHidden();
+
   // A right click on a part selects it and offers what can be done with it.
   const [lx, ly] = await toScreen(canvas, led);
   await page.mouse.click(lx, ly, { button: 'right' });
@@ -126,4 +144,30 @@ test('basic parts, the context menu, the key overview, the board guide and arran
   await expect(page.getByTestId('layers-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.getByTestId('layers-toggle').click();
   await expect(page.getByTestId('layer-list')).toBeVisible();
+
+  // Split view: the top sheet beside the board.
+  await page.getByTestId('split-toggle').click();
+  await expect(page.getByTestId('split-view')).toBeVisible();
+  await expect(page.getByTestId('viewer')).toHaveCount(2);
+  await expect(page.locator('[data-testid="viewer"][data-kind="schematic"]')).toBeVisible();
+  await page.getByTestId('split-toggle').click();
+  await expect(page.getByTestId('viewer')).toHaveCount(1);
+
+  // The panel beside the drawing gets wider when its edge is dragged left;
+  // a double-click on the edge brings the default back.
+  const side = page.locator('.viewer__side');
+  const before = (await side.boundingBox())?.width ?? 0;
+  const handle = page.getByTestId('side-splitter');
+  const edge = await handle.boundingBox();
+  const hx = (edge?.x ?? 0) + 3;
+  const hy = (edge?.y ?? 0) + 200;
+  await page.mouse.move(hx, hy);
+  await page.mouse.down();
+  await page.mouse.move(hx - 80, hy, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await side.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(before + 60);
+  await handle.dblclick();
+  await expect.poll(async () => (await side.boundingBox())?.width ?? 0).toBeLessThan(before + 2);
 });

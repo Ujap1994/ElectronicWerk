@@ -27,6 +27,7 @@ export function CanvasMenu({
   boardCommands,
   canvas,
   onShortcuts,
+  onMessage,
 }: {
   readonly controller: ViewerController;
   readonly sheet: SchematicEditor | null;
@@ -35,6 +36,8 @@ export function CanvasMenu({
   readonly boardCommands: BoardCommands;
   readonly canvas: () => HTMLCanvasElement | null;
   readonly onShortcuts: () => void;
+  /** Says something in a message (nothing to swap). */
+  readonly onMessage: (text: string) => void;
 }): ReactNode {
   const { t, appInfo } = useAppState();
   const mac = appInfo.platform === 'darwin';
@@ -46,6 +49,12 @@ export function CanvasMenu({
     readonly selected: boolean;
   } | null>(null);
 
+  // A second menu (the gate pairs to choose from).
+  const [choice, setChoice] = useState<{
+    readonly x: number;
+    readonly y: number;
+    readonly entries: readonly MenuEntry[];
+  } | null>(null);
   const editable = sheet !== null || board !== null;
   useEffect(
     () =>
@@ -57,6 +66,21 @@ export function CanvasMenu({
     [controller, editable],
   );
 
+  if (choice !== null) {
+    return (
+      <ContextMenu
+        x={choice.x}
+        y={choice.y}
+        entries={choice.entries}
+        label={t('board.swap.gates')}
+        testId="gate-menu"
+        onClose={() => {
+          setChoice(null);
+          canvas()?.focus();
+        }}
+      />
+    );
+  }
   if (opened === null || (sheet === null && board === null)) {
     return null;
   }
@@ -306,9 +330,16 @@ export function CanvasMenu({
       state.move !== null;
     const scene = controller.currentScene;
     const net = request.hit === null || scene === null ? null : scene.netOf(request.hit);
-    const parts = controller
-      .snapshot()
-      .selection.some((entry) => entry.type === 'footprint' && entry.child === null);
+    const selection = controller.snapshot().selection;
+    const parts = selection.some((entry) => entry.type === 'footprint' && entry.child === null);
+    const pads = selection.filter((entry) => entry.type === 'pad' && entry.child !== null);
+    // One part (or a pad of it): its gates may swap.
+    const owners = new Set(selection.map((entry) => entry.id));
+    const single =
+      owners.size === 1 &&
+      selection.some((entry) => entry.type === 'footprint' || entry.type === 'pad')
+        ? ([...owners][0] ?? null)
+        : null;
     if (busy) {
       const drawing = state.route !== null || state.bus !== null || state.polygon.length > 0;
       entries = tidy([
@@ -388,6 +419,45 @@ export function CanvasMenu({
               board.showNet(net);
             },
           },
+        pads.length === 2 &&
+          pads[1] !== undefined &&
+          pads[0]?.id === pads[1].id && {
+            id: 'swap-pins',
+            label: t('board.swap.pins'),
+            icon: 'sync',
+            run: () => {
+              board.swapPins(pads[0]?.id ?? '', [
+                pads[0]?.child?.index ?? 0,
+                pads[1]?.child?.index ?? 0,
+              ]);
+            },
+          },
+        single !== null && {
+          id: 'swap-gates',
+          label: t('board.swap.gates'),
+          icon: 'sync',
+          run: () => {
+            void board.gates(single).then((pairs) => {
+              if (pairs.length === 0) {
+                onMessage(t('board.swap.noGates'));
+              } else if (pairs.length === 1 && pairs[0] !== undefined) {
+                board.swapGates(single, pairs[0].units);
+              } else {
+                setChoice({
+                  x: request.clientX,
+                  y: request.clientY,
+                  entries: pairs.map((pair) => ({
+                    id: `gate-${pair.names.join('-')}`,
+                    label: t('board.swap.pair', { a: pair.names[0], b: pair.names[1] }),
+                    run: () => {
+                      board.swapGates(single, pair.units);
+                    },
+                  })),
+                });
+              }
+            });
+          },
+        },
         parts && {
           id: 'arrange',
           label: t('board.actions.arrangeSelected'),

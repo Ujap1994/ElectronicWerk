@@ -40,6 +40,12 @@ pub mod labels {
     pub const NO_CONNECT: &str = "add-no-connect";
     /// `design.set`.
     pub const SET: &str = "edit-part";
+    /// `design.setMany`.
+    pub const SET_MANY: &str = "edit-parts";
+    /// `design.swapPins`.
+    pub const SWAP_PINS: &str = "swap-pins";
+    /// `design.swapGates`.
+    pub const SWAP_GATES: &str = "swap-gates";
     /// `design.footprint`.
     pub const FOOTPRINT: &str = "add-footprint";
     /// `design.updateBoard`.
@@ -57,6 +63,7 @@ pub const METHODS: &[&str] = &[
     "design.components",
     "design.connect",
     "design.footprint",
+    "design.gates",
     "design.nets",
     "design.noConnect",
     "design.place",
@@ -64,6 +71,9 @@ pub const METHODS: &[&str] = &[
     "design.presets",
     "design.route",
     "design.set",
+    "design.setMany",
+    "design.swapGates",
+    "design.swapPins",
     "design.updateBoard",
 ];
 
@@ -216,6 +226,10 @@ pub fn call(
         "design.presets" => Ok(Outcome::Read(presets())),
         "design.place" => place(project, library, &parse(params)?),
         "design.set" => set(project, library, &parse(params)?),
+        "design.setMany" => set_many(project, library, &parse(params)?),
+        "design.gates" => crate::swap::gates(project, &parse(params)?),
+        "design.swapGates" => crate::swap::swap_gates(project, &parse(params)?),
+        "design.swapPins" => crate::swap::swap_pins(project, &parse(params)?),
         "design.connect" => connect(project, &parse(params)?),
         "design.noConnect" => no_connect(project, &parse(params)?),
         "design.footprint" => {
@@ -280,6 +294,8 @@ fn components(project: &Project) -> Value {
                 "symbol": symbol.map(|s| s.symbol.clone()),
                 "footprint": symbol.and_then(|s| s.footprint.clone()),
                 "sheet": sheet.and_then(|id| names.get(&id).cloned()),
+                "properties": symbol.map(|s| s.properties.clone()).unwrap_or_default(),
+                "flags": symbol.map(|s| s.flags).unwrap_or_default(),
                 "pins": [],
             })
         });
@@ -301,6 +317,8 @@ fn components(project: &Project) -> Value {
                     "symbol": symbol.symbol,
                     "footprint": symbol.footprint,
                     "sheet": name,
+                    "properties": symbol.properties,
+                    "flags": symbol.flags,
                     "pins": [],
                 })
             });
@@ -336,7 +354,7 @@ fn nets(project: &Project) -> Value {
     json!({ "nets": list })
 }
 
-fn placed(project: &Project, sheet: Id, symbol: Id) -> Option<&PlacedSymbol> {
+pub(crate) fn placed(project: &Project, sheet: Id, symbol: Id) -> Option<&PlacedSymbol> {
     match project.document(sheet) {
         Some(Document::Schematic(sheet)) => sheet.symbols.get(symbol),
         _ => None,
@@ -618,7 +636,10 @@ fn pin_list(project: &Project, symbol: &PlacedSymbol) -> Vec<Value> {
     };
     body.pins
         .iter()
-        .map(|pin| json!({ "number": pin.number, "name": pin.name }))
+        .map(|pin| {
+            let at = ew_schematic::geometry::pin_point(symbol, pin);
+            json!({ "number": pin.number, "name": pin.name, "at": [mm(at.x), mm(at.y)] })
+        })
         .collect()
 }
 
@@ -636,7 +657,7 @@ fn check_free_designator(project: &Project, designator: &str) -> Result<(), Engi
 }
 
 /// Every placed symbol (all units) with a designator.
-fn symbols_of(project: &Project, designator: &str) -> Vec<(Id, Id)> {
+pub(crate) fn symbols_of(project: &Project, designator: &str) -> Vec<(Id, Id)> {
     let mut out = Vec::new();
     for (doc, _) in sheet_names(project) {
         if let Some(Document::Schematic(sheet)) = project.document(doc) {
@@ -664,6 +685,20 @@ struct SetParams {
     /// Properties to set (`MPN`, `Manufacturer`, …; empty text removes).
     #[serde(default)]
     properties: BTreeMap<String, String>,
+    /// Flags to change (those left out stay).
+    #[serde(default)]
+    flags: Option<FlagParams>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FlagParams {
+    #[serde(default)]
+    dnp: Option<bool>,
+    #[serde(default)]
+    exclude_from_bom: Option<bool>,
+    #[serde(default)]
+    exclude_from_board: Option<bool>,
 }
 
 fn set(
@@ -672,7 +707,40 @@ fn set(
     params: &SetParams,
 ) -> Result<Outcome, EngineError> {
     let mut stage = Stage::new(project);
-    let symbols = symbols_of(project, &params.designator);
+    let footprint = set_part(&mut stage, library, params)?;
+    let designator = params.rename.as_ref().unwrap_or(&params.designator);
+    Ok(stage.commit(
+        labels::SET,
+        json!({ "designator": designator, "footprint": footprint }),
+    ))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SetManyParams {
+    parts: Vec<SetParams>,
+}
+
+/// `design.set` for several parts at once (the parts table): one undo step.
+fn set_many(
+    project: &Project,
+    library: &mut dyn BaseLibrary,
+    params: &SetManyParams,
+) -> Result<Outcome, EngineError> {
+    let mut stage = Stage::new(project);
+    for part in &params.parts {
+        set_part(&mut stage, library, part)?;
+    }
+    Ok(stage.commit(labels::SET_MANY, json!({ "parts": params.parts.len() })))
+}
+
+/// The changes of `design.set` for one part; the footprint it got.
+fn set_part(
+    stage: &mut Stage,
+    library: &mut dyn BaseLibrary,
+    params: &SetParams,
+) -> Result<Option<String>, EngineError> {
+    let symbols = symbols_of(&stage.project, &params.designator);
     if symbols.is_empty() {
         return Err(EngineError::not_found(format!(
             "no part {}",
@@ -680,10 +748,11 @@ fn set(
         )));
     }
     if let Some(rename) = &params.rename {
-        check_free_designator(project, rename)?;
+        check_free_designator(&stage.project, rename)?;
     }
     let footprint = match &params.footprint {
-        Some(name) => Some(ensure_footprint(&mut stage, library, name)?),
+        Some(name) if name.is_empty() => Some(String::new()),
+        Some(name) => Some(ensure_footprint(stage, library, name)?),
         None => None,
     };
     for (doc, id) in symbols {
@@ -695,10 +764,29 @@ fn set(
             fields.insert("value".into(), json!(value));
         }
         if let Some(footprint) = &footprint {
-            fields.insert("footprint".into(), json!(footprint));
+            // An empty name takes the footprint away.
+            let value = if footprint.is_empty() {
+                Value::Null
+            } else {
+                json!(footprint)
+            };
+            fields.insert("footprint".into(), value);
         }
         if let Some(rename) = &params.rename {
             fields.insert("designator".into(), json!(rename));
+        }
+        if let Some(flags) = &params.flags {
+            let mut merged = symbol.flags;
+            if let Some(dnp) = flags.dnp {
+                merged.dnp = dnp;
+            }
+            if let Some(bom) = flags.exclude_from_bom {
+                merged.exclude_from_bom = bom;
+            }
+            if let Some(board) = flags.exclude_from_board {
+                merged.exclude_from_board = board;
+            }
+            fields.insert("flags".into(), json!(merged));
         }
         if !params.properties.is_empty() {
             let mut properties = symbol.properties.clone();
@@ -715,11 +803,7 @@ fn set(
             stage.push(vec![Request::Patch { doc, id, fields }])?;
         }
     }
-    let designator = params.rename.as_ref().unwrap_or(&params.designator);
-    Ok(stage.commit(
-        labels::SET,
-        json!({ "designator": designator, "footprint": footprint }),
-    ))
+    Ok(footprint)
 }
 
 // --- Connecting pins ------------------------------------------------------------
@@ -1007,7 +1091,10 @@ struct BoardParams {
     board: Option<String>,
 }
 
-fn board_doc<'a>(project: &'a Project, board: Option<&str>) -> Result<(Id, &'a Pcb), EngineError> {
+pub(crate) fn board_doc<'a>(
+    project: &'a Project,
+    board: Option<&str>,
+) -> Result<(Id, &'a Pcb), EngineError> {
     let mut boards = project.documents_of(DocumentKind::Pcb).filter_map(|entry| {
         match project.document(entry.id) {
             Some(Document::Pcb(pcb)) => Some((entry.id, pcb)),
@@ -1133,7 +1220,7 @@ fn board_edit(stage: &mut Stage, doc: Id, edit: &BoardEdit) -> Result<(), Engine
     stage.push(crate::schematic::requests(&edit))
 }
 
-fn footprint_by_designator(
+pub(crate) fn footprint_by_designator(
     project: &Project,
     doc: Id,
     designator: &str,

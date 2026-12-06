@@ -46,6 +46,26 @@ The selection is kept when the document is redrawn.
 The zoom level is given in percent of the real size: at **100 %**, a 10 mm
 part is about 10 mm wide on a typical screen.
 
+### Panel widths
+
+Drag the edge between the project tree and the document, or between the
+drawing and the layers and properties, to make the panel wider or
+narrower; a double-click on the edge brings the default width back, and the
+arrow keys move a focused edge. The widths are kept on this computer. The
+**Layers** heading folds the layer list away, so the properties get the
+room.
+
+### Schematic and board side by side
+
+**Split** at the right end of the tab bar shows the board beside a sheet, or
+the top sheet beside a board — both editable, each with its own toolbar.
+With [cross-probing](./schematic-to-board#cross-probing) on, a part selected
+on one side is selected on the other at once. The layer and properties
+panels make way for the two drawings; click **Split** again to return to one
+view with its panels.
+
+![A sheet and its board side by side](/screenshots/split-view.png)
+
 ## Navigating
 
 ### Mouse

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type CSSProperties,
+} from 'react';
 
 import type { DocumentSummary } from '@shared/project';
 
@@ -29,6 +36,8 @@ import { DocumentDetails } from './DocumentDetails';
 import { DocumentViewer, forgetViewMemories } from './DocumentViewer';
 import { Icon, type IconName } from './Icon';
 import { ProjectTree } from './ProjectTree';
+import { Splitter, TREE_WIDTH, usePanelWidth } from './Splitter';
+import { PartsTable, partsTableOpen } from '../schematic/PartsTable';
 import { PartGeneratorHost } from '../partgen/PartGenerator';
 
 function ToolButton({
@@ -89,6 +98,24 @@ const TAB_ICONS: Readonly<Record<string, IconName>> = {
  * The open project: toolbar, project tree and details. Increasing
  * `projectView` selects the project properties (menu command).
  */
+const SPLIT_KEY = 'ew.layout.split';
+
+function readSplit(): boolean {
+  try {
+    return window.localStorage.getItem(SPLIT_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeSplit(on: boolean): void {
+  try {
+    window.localStorage.setItem(SPLIT_KEY, String(on));
+  } catch {
+    // The choice lasts until the app closes.
+  }
+}
+
 export function ProjectWorkspace({
   projectView,
   onOpenLibrary,
@@ -99,6 +126,9 @@ export function ProjectWorkspace({
   readonly onOpenCalculators: () => void;
 }): ReactNode {
   const { t, appInfo } = useAppState();
+  const treeWidth = usePanelWidth(TREE_WIDTH);
+  const [split, setSplit] = useState(readSplit);
+  const partsTable = useSyncExternalStore(partsTableOpen.subscribe, partsTableOpen.get);
   const {
     project,
     files,
@@ -337,6 +367,24 @@ export function ProjectWorkspace({
     })
     .filter((tab) => tab !== undefined);
   const active = openTabs.find((tab) => tab.id === activeTab) ?? null;
+  // Split view: a sheet beside its board, or a board beside its top sheet.
+  const shown =
+    active !== null &&
+    active.gerber === null &&
+    (active.kind === 'schematic' || active.kind === 'pcb')
+      ? active.document
+      : null;
+  const partner =
+    shown === null
+      ? null
+      : shown.kind === 'schematic'
+        ? (project.documents.find((d) => d.kind === 'pcb') ?? null)
+        : shown.kind === 'pcb'
+          ? (project.documents.find((d) => d.id === project.rootSchematic) ??
+            project.documents.find((d) => d.kind === 'schematic') ??
+            null)
+          : null;
+  const splitPartner = split ? partner : null;
   const closeTab = (id: string): void => {
     const index = openTabs.findIndex((document) => document.id === id);
     setTabs((current) => current.filter((entry) => entry !== id));
@@ -472,7 +520,10 @@ export function ProjectWorkspace({
           <OpenAssemblyContext value={openAssembly}>
             <OpenCompareContext value={openCompare}>
               <OpenGerberContext value={openGerber}>
-                <div className="workspace__body">
+                <div
+                  className="workspace__body"
+                  style={{ '--tree-width': `${String(treeWidth)}px` } as CSSProperties}
+                >
                   <aside className="workspace__sidebar">
                     <ProjectTree
                       selected={selectionKey(target)}
@@ -485,6 +536,12 @@ export function ProjectWorkspace({
                     />
                   </aside>
                   <div className="workspace__main">
+                    <Splitter
+                      panel={TREE_WIDTH}
+                      side="left"
+                      label={t('viewer.resizeTree')}
+                      testId="tree-splitter"
+                    />
                     {openTabs.length > 0 && (
                       <div className="tabs" role="tablist" aria-label={t('viewer.tabs')}>
                         <button
@@ -533,6 +590,24 @@ export function ProjectWorkspace({
                             </button>
                           </div>
                         ))}
+                        <span className="tabs__spacer" />
+                        {partner !== null && (
+                          <button
+                            type="button"
+                            className="tabs__split"
+                            aria-pressed={split}
+                            title={t('viewer.splitTip', { name: partner.name })}
+                            aria-label={t('viewer.split')}
+                            data-testid="split-toggle"
+                            onClick={() => {
+                              setSplit(!split);
+                              writeSplit(!split);
+                            }}
+                          >
+                            <Icon name="views" size={16} />
+                            <span>{t('viewer.split')}</span>
+                          </button>
+                        )}
                       </div>
                     )}
                     {active === null ? (
@@ -584,6 +659,21 @@ export function ProjectWorkspace({
                           <OutputJobEditor key={active.id} document={active.document} />
                         ) : active.document.kind === 'system' ? (
                           <SystemEditor key={active.id} document={active.document} />
+                        ) : splitPartner !== null ? (
+                          <div className="workspace__split" data-testid="split-view">
+                            <DocumentViewer
+                              key={active.id}
+                              document={active.document}
+                              units={project.settings.units}
+                              compact
+                            />
+                            <DocumentViewer
+                              key={`split:${splitPartner.id}`}
+                              document={splitPartner}
+                              units={project.settings.units}
+                              compact
+                            />
+                          </div>
                         ) : (
                           <DocumentViewer
                             key={active.id}
@@ -596,6 +686,13 @@ export function ProjectWorkspace({
                   </div>
                 </div>
                 <PartGeneratorHost />
+                {partsTable && (
+                  <PartsTable
+                    onClose={() => {
+                      partsTableOpen.set(false);
+                    }}
+                  />
+                )}
               </OpenGerberContext>
             </OpenCompareContext>
           </OpenAssemblyContext>

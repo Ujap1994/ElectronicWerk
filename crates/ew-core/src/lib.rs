@@ -43,6 +43,7 @@ pub mod schematic;
 pub mod session;
 mod similar;
 pub mod summary;
+pub mod swap;
 pub mod system;
 pub mod system3d;
 pub mod system_outputs;
