@@ -40,6 +40,7 @@ pub mod board;
 pub mod collide;
 pub mod enclosure;
 pub mod export;
+pub mod generated;
 pub mod glb;
 pub mod mechanical;
 pub mod mesh;

@@ -73,6 +73,8 @@ export interface ModelSource {
   readonly format?: 'step' | 'vrml';
   readonly entry?: number;
   readonly mesh?: string;
+  /** A body guessed from the footprint (its id) for a part without a model. */
+  readonly generated?: string;
 }
 
 export interface SceneReply {

@@ -124,7 +124,17 @@ export const schematicDe: Messages['schematic'] = {
     title: 'Symbol hinzufügen',
     search: 'Symbole suchen oder ein Standardbauteil tippen: 10k 0603, 100n, 10uH, LED rot',
     quickHeading: 'Standardbauteil',
-    quickKinds: { R: 'Widerstand', C: 'Kondensator', L: 'Spule', LED: 'LED' },
+    quickKinds: {
+      R: 'Widerstand',
+      C: 'Kondensator',
+      L: 'Spule',
+      LED: 'LED',
+      D: 'Diode',
+      NPN: 'NPN-Transistor',
+      PNP: 'PNP-Transistor',
+      NMOS: 'N-Kanal-MOSFET',
+      PMOS: 'P-Kanal-MOSFET',
+    },
     quickItem: '{kind} {value} · {package}',
     quickHint:
       'Wird in der Projektbibliothek angelegt: das Symbol, das Gehäuse {package} aus dem Footprint-Assistenten und der Wert. Funktioniert ohne Basisbibliothek.',

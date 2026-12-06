@@ -23,7 +23,7 @@ import { errorMessage } from '../project/labels';
 import { useAppState } from '../state';
 import { useDarkScheme } from '../use-dark-scheme';
 import { MechanicalPanel } from './MechanicalPanel';
-import { loadModelGlb } from './models';
+import { GENERATED_PREFIX, loadModelGlb, withGeneratedBodies } from './models';
 import type { Board3dScene } from './scene3d';
 import { setView3dSettings, view3dSettings } from './stores';
 import type {
@@ -242,6 +242,7 @@ export function Board3dView({
           engine,
           sourcesRef.current.find((s) => s.path === path),
           releaseRef.current,
+          system ? null : doc,
         ),
       onModelLoaded: (path, ok) => {
         setModelState((state) => ({
@@ -262,7 +263,7 @@ export function Board3dView({
         setPanel(true);
       },
     });
-  }, [scene, engine]);
+  }, [scene, engine, doc, system]);
 
   // The enclosure: its bodies, and the check after every change.
   useEffect(() => {
@@ -381,11 +382,15 @@ export function Board3dView({
         if (cancelled) {
           return;
         }
-        sourcesRef.current = reply.models;
-        setSources(reply.models);
+        // Parts without a model get a body guessed from their footprint.
+        const shown = system
+          ? { parts: [...reply.parts], sources: [...reply.models] }
+          : withGeneratedBodies(reply.parts, reply.models);
+        sourcesRef.current = shown.sources;
+        setSources(shown.sources);
         scene.setBoard(reply);
-        scene.setParts(reply.parts);
-        setParts(reply.parts);
+        scene.setParts(shown.parts);
+        setParts(shown.parts);
         setWarnings(reply.board.warnings);
         setBounds(reply.board.bounds);
         setError(null);
@@ -408,10 +413,11 @@ export function Board3dView({
       try {
         const reply = await engine.call<PartsReply>('board3d.parts', { doc });
         if (!cancelled) {
-          sourcesRef.current = reply.models;
-          setSources(reply.models);
-          scene.setParts(reply.parts);
-          setParts(reply.parts);
+          const shown = withGeneratedBodies(reply.parts, reply.models);
+          sourcesRef.current = shown.sources;
+          setSources(shown.sources);
+          scene.setParts(shown.parts);
+          setParts(shown.parts);
           setUpdates((count) => count + 1);
         }
       } catch {
@@ -582,7 +588,13 @@ export function Board3dView({
   // Models: every distinct path of the parts.
   const paths = new Set(parts.flatMap((p) => p.models.map((m) => m.path)));
   const notFound = sources
-    .filter((s) => paths.has(s.path) && s.file === undefined && s.entry === undefined)
+    .filter(
+      (s) =>
+        paths.has(s.path) &&
+        s.file === undefined &&
+        s.entry === undefined &&
+        s.generated === undefined,
+    )
     .map((s) => s.path);
   const missing = [...new Set([...notFound, ...modelState.failed])];
   const total = paths.size;
@@ -962,6 +974,8 @@ export function Board3dView({
                 footprint: selectedPart.footprint,
               })}
               {selectedPart.models.length === 0 && ` · ${t('view3d.noModel')}`}
+              {selectedPart.models.some((m) => m.path.startsWith(GENERATED_PREFIX)) &&
+                ` · ${t('view3d.generatedModel')}`}
             </span>
           )}
           {total > 0 && (

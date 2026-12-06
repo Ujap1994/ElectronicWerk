@@ -118,7 +118,17 @@ export const schematicEn = {
     title: 'Add symbol',
     search: 'Search symbols, or type a basic part: 10k 0603, 100n, 10uH, LED red',
     quickHeading: 'Basic part',
-    quickKinds: { R: 'Resistor', C: 'Capacitor', L: 'Inductor', LED: 'LED' },
+    quickKinds: {
+      R: 'Resistor',
+      C: 'Capacitor',
+      L: 'Inductor',
+      LED: 'LED',
+      D: 'Diode',
+      NPN: 'NPN transistor',
+      PNP: 'PNP transistor',
+      NMOS: 'N-channel MOSFET',
+      PMOS: 'P-channel MOSFET',
+    },
     quickItem: '{kind} {value} · {package}',
     quickHint:
       'Made in the project library: the symbol, the {package} package from the footprint wizard and the value. Works without the base library.',

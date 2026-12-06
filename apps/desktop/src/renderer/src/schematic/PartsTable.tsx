@@ -6,6 +6,8 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { bestOffer, unitPrice, type PriceResult } from '@shared/suppliers';
+
 import { Modal } from '../components/Modal';
 import { errorMessage } from '../project/labels';
 import { useAppState } from '../state';
@@ -102,6 +104,11 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
   const [newField, setNewField] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Prices of the distributors, by part number (lower case).
+  const [prices, setPrices] = useState<ReadonlyMap<string, PriceResult> | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [boards, setBoards] = useState(1);
+  const { snapshot } = useAppState();
 
   useEffect(() => {
     let cancelled = false;
@@ -219,6 +226,71 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
     }
   };
 
+  const askPrices = async (): Promise<void> => {
+    const status = await window.ew.suppliers.status();
+    if (!status.configured.mouser && !status.configured.digikey) {
+      setError(t('suppliers.noKeys'));
+      return;
+    }
+    const mpns = [
+      ...new Set(
+        (parts ?? [])
+          .map((part) => withChanges(part, changes).properties['MPN'] ?? '')
+          .filter((mpn) => mpn.trim() !== ''),
+      ),
+    ];
+    setAsking(true);
+    setError(null);
+    try {
+      const results = await window.ew.suppliers.prices(mpns);
+      setPrices(new Map(results.map((result) => [result.mpn.toLowerCase(), result])));
+      const problems = results.flatMap((result) =>
+        result.errors.map((e) =>
+          t('suppliers.failed', {
+            supplier: e.supplier === 'mouser' ? 'Mouser' : 'DigiKey',
+            message: e.message,
+          }),
+        ),
+      );
+      if (problems.length > 0) {
+        setError([...new Set(problems)].join(' · '));
+      }
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  // The best offer of a row for all its parts on every board.
+  const offerOf = (members: readonly Part[]) => {
+    const mpn = members[0]?.properties['MPN'] ?? '';
+    if (prices === null || mpn.trim() === '') {
+      return { mpn, offer: null, unit: null, quantity: 0 };
+    }
+    const quantity = members.length * Math.max(1, boards);
+    const result = prices.get(mpn.trim().toLowerCase());
+    const offer = result === undefined ? null : bestOffer(result.offers, quantity);
+    return { mpn, offer, unit: offer === null ? null : unitPrice(offer, quantity), quantity };
+  };
+  const money = (value: number, currency: string): string =>
+    new Intl.NumberFormat(snapshot.language, {
+      style: 'currency',
+      currency: currency === '' ? 'EUR' : currency,
+      maximumFractionDigits: value < 1 ? 4 : 2,
+    }).format(value);
+  const priced =
+    prices === null
+      ? null
+      : rows.reduce(
+          (sum, row) => {
+            const { offer, unit, quantity } = offerOf(row.members);
+            if (offer === null || unit === null) {
+              return { ...sum, missing: sum.missing + row.members.length };
+            }
+            return { ...sum, total: sum.total + unit * quantity, currency: offer.currency };
+          },
+          { total: 0, missing: 0, currency: '' },
+        );
+
   const edited = [...changes.keys()].length;
   const text = (
     row: { members: readonly Part[] },
@@ -276,10 +348,20 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
       onClose={onClose}
       footer={
         <>
-          <span className="dialog__footer-start field__hint">
-            {edited === 0
-              ? t('schematic.partsTable.hint')
-              : t('schematic.partsTable.edited', { count: edited })}
+          <span className="dialog__footer-start field__hint" data-testid="parts-table-status">
+            {priced !== null
+              ? [
+                  t('suppliers.sum', {
+                    boards: Math.max(1, boards),
+                    total: money(priced.total, priced.currency),
+                  }),
+                  ...(priced.missing > 0
+                    ? [t('suppliers.missing', { count: priced.missing })]
+                    : []),
+                ].join(' · ')
+              : edited === 0
+                ? t('schematic.partsTable.hint')
+                : t('schematic.partsTable.edited', { count: edited })}
           </span>
           <button type="button" className="button" onClick={onClose}>
             {t('schematic.partsTable.cancel')}
@@ -322,6 +404,32 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
           {t('schematic.partsTable.grouped')}
         </label>
         <span className="parts-table__spacer" />
+        <label className="parts-table__boards">
+          <span>{t('suppliers.boards')}</span>
+          <input
+            className="field__control parts-table__boards-input"
+            type="number"
+            min={1}
+            max={100000}
+            value={boards}
+            data-testid="parts-table-boards"
+            onChange={(event) => {
+              setBoards(Math.max(1, Math.round(Number(event.target.value) || 1)));
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="button button--small"
+          title={t('suppliers.pricesTip')}
+          disabled={asking}
+          data-testid="parts-table-prices"
+          onClick={() => {
+            void askPrices();
+          }}
+        >
+          {asking ? t('suppliers.asking') : t('suppliers.prices')}
+        </button>
         <input
           className="field__control parts-table__new-field"
           value={newField}
@@ -369,6 +477,14 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
                 <th className="parts-table__th">{t('schematic.partsTable.dnp')}</th>
                 <th className="parts-table__th">{t('schematic.partsTable.excludeFromBom')}</th>
                 <th className="parts-table__th">{t('schematic.partsTable.sheet')}</th>
+                {prices !== null && (
+                  <>
+                    <th className="parts-table__th">{t('suppliers.stock')}</th>
+                    <th className="parts-table__th">{t('suppliers.unitPrice')}</th>
+                    <th className="parts-table__th">{t('suppliers.total')}</th>
+                    <th className="parts-table__th">{t('suppliers.supplier')}</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -414,6 +530,7 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
                   <td className="parts-table__td parts-table__sheet">
                     {[...new Set(row.members.map((p) => p.sheet ?? ''))].join(', ')}
                   </td>
+                  {prices !== null && <PriceCells {...offerOf(row.members)} money={money} />}
                 </tr>
               ))}
             </tbody>
@@ -421,5 +538,54 @@ export function PartsTable({ onClose }: { readonly onClose: () => void }): React
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Stock, prices and the offer of a row. */
+function PriceCells({
+  mpn,
+  offer,
+  unit,
+  quantity,
+  money,
+}: {
+  readonly mpn: string;
+  readonly offer: ReturnType<typeof bestOffer>;
+  readonly unit: number | null;
+  readonly quantity: number;
+  readonly money: (value: number, currency: string) => string;
+}): ReactNode {
+  const { t, snapshot } = useAppState();
+  if (mpn.trim() === '' || offer === null || unit === null) {
+    return (
+      <td className="parts-table__td parts-table__muted" colSpan={4}>
+        {mpn.trim() === '' ? t('suppliers.noMpn') : t('suppliers.none')}
+      </td>
+    );
+  }
+  const short = offer.stock !== null && offer.stock < quantity;
+  return (
+    <>
+      <td className="parts-table__td parts-table__number" data-short={short}>
+        {offer.stock === null ? '–' : new Intl.NumberFormat(snapshot.language).format(offer.stock)}
+      </td>
+      <td className="parts-table__td parts-table__number">{money(unit, offer.currency)}</td>
+      <td className="parts-table__td parts-table__number">
+        {money(unit * quantity, offer.currency)}
+      </td>
+      <td className="parts-table__td parts-table__offer">
+        <button
+          type="button"
+          className="link-button"
+          title={offer.description}
+          data-testid={`parts-offer-${offer.sku}`}
+          onClick={() => {
+            window.ew.suppliers.open(offer.url);
+          }}
+        >
+          {offer.supplier === 'mouser' ? 'Mouser' : 'DigiKey'} {offer.sku}
+        </button>
+      </td>
+    </>
   );
 }

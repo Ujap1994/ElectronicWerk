@@ -80,6 +80,27 @@ fingers pan, a pinch zooms (see [Navigating](./viewer#navigating)).
 editors with its key; click a key and press the new one. See
 [your own keys](./keyboard-shortcuts#your-own-keys) for the rules.
 
+## Prices and stock
+
+**Prices and stock (Mouser, DigiKey)** takes your own API keys, so the
+[parts table](./parts-table#prices-and-stock) can show the prices and stock
+of the two distributors:
+
+| Field                                       | Where you get it                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Mouser Search API key**                   | Free, in your Mouser account under _My Mouser → APIs_ (Search API)                                                         |
+| **DigiKey client ID** and **client secret** | Create an app on [developer.digikey.com](https://developer.digikey.com) with the _Product Information v4_ API (production) |
+| **Currency**                                | EUR, USD, GBP or CHF; DigiKey answers for its German, US or UK site accordingly                                            |
+
+The keys are not part of `settings.json`: they are kept in `suppliers.json`
+next to it, encrypted with your system's key store (Keychain, Windows
+Credential protection, the Linux secret service), and only the main process
+reads them — the window shows only whether a key is set. Each key is sent
+only to its own distributor, and only when you ask for prices. **Forget all
+keys** removes them.
+
+![The keys of Mouser and DigiKey in the settings](/screenshots/settings-suppliers.png)
+
 ## Updates
 
 | Option                               | Effect                                                                           |

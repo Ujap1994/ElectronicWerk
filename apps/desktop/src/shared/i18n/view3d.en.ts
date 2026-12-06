@@ -69,6 +69,7 @@ export const view3dEn = {
     'Install KiCad (its 3D models are used automatically), set up the base library, or put the model files into the project folder.',
   selected: '{designator} · {value} · {footprint}',
   noModel: 'No 3D model',
+  generatedModel: 'No 3D model: a body made from the footprint',
   windowTitle: '{name} – 3D – ElectronicWerk',
   closed: 'The project was closed.',
   warnings: 'Notes',

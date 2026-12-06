@@ -78,6 +78,14 @@ const api: EwApi = {
     log: (root, file) => ipcRenderer.invoke(IPC.historyLog, root, file),
     file: (root, file, oid) => ipcRenderer.invoke(IPC.historyFile, root, file, oid),
   },
+  suppliers: {
+    status: () => ipcRenderer.invoke(IPC.suppliersStatus),
+    setKeys: (keys) => ipcRenderer.invoke(IPC.suppliersSetKeys, keys),
+    prices: (mpns) => ipcRenderer.invoke(IPC.suppliersPrices, mpns),
+    open: (url) => {
+      ipcRenderer.send(IPC.suppliersOpen, url);
+    },
+  },
   providers: {
     open: (id, page, query) => {
       ipcRenderer.send(IPC.providersOpen, id, page, query ?? '');

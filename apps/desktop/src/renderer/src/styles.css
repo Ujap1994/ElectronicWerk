@@ -7827,3 +7827,60 @@ textarea.field__control {
 .workspace__split > .viewer + .viewer {
   border-left: 2px solid var(--color-border);
 }
+
+.parts-table__boards {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-s);
+}
+
+.parts-table__boards-input {
+  width: 80px;
+}
+
+.parts-table__number {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.parts-table__number[data-short='true'] {
+  color: var(--color-error);
+}
+
+.parts-table__muted {
+  color: var(--color-text-muted);
+}
+
+.parts-table__offer {
+  white-space: nowrap;
+}
+
+/* --- Parametric filters of the part catalog -------------------------------- */
+
+.param-filter {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.param-filter > summary {
+  cursor: pointer;
+}
+
+.param-filter__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 1.5em;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.param-filter__range > .field__label {
+  grid-column: 1 / -1;
+}
+
+.param-filter__unit {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}

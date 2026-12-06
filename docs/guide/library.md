@@ -101,6 +101,27 @@ catalog…** opens the catalog with what you typed. For a plain resistor,
 capacitor, inductor or LED you need neither: type its value there
 ([basic parts by value](./schematic-editor#basic-parts-by-value)).
 
+### Parameters
+
+**Parameters** below the categories narrows the parts down by what they are:
+
+| Filter                | Finds parts …                                                           |
+| --------------------- | ----------------------------------------------------------------------- |
+| **Pins** from – to    | with at least / at most this many pins                                  |
+| **Package contains**  | whose package name contains the text (`SOT-23`, `0603`, `QFN`)          |
+| **Mounting**          | whose package is surface-mounted (SMD) or through-hole (THT)            |
+| **Voltage** from – to | whose description names a voltage in the range (`3.3V output`, `20VIN`) |
+| **Current** from – to | whose description names a current in the range (`500mA`, `1.5 A`)       |
+
+Type values as numbers with an optional prefix: `3.3`, `500m`, `2k`. Voltage
+and current come from the part descriptions of the library, which name the
+key values of most regulators, references, drivers and transistors; a part
+whose description does not name them is not found by these two filters.
+They combine with the search text and the category; **Clear the
+parameters** shows everything again.
+
+![LDO regulators with a 3.3 V output for 0.5 to 2 A](/screenshots/part-catalog-params.png)
+
 ### Favourites and recently used parts
 
 Above the categories:

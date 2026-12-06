@@ -71,6 +71,7 @@ export const view3dDe: Messages['view3d'] = {
     'KiCad installieren (seine 3D-Modelle werden automatisch verwendet), die Grundbibliothek einrichten oder die Modelldateien in den Projektordner legen.',
   selected: '{designator} · {value} · {footprint}',
   noModel: 'Kein 3D-Modell',
+  generatedModel: 'Kein 3D-Modell: ein Körper aus dem Footprint',
   windowTitle: '{name} – 3D – ElectronicWerk',
   closed: 'Das Projekt wurde geschlossen.',
   warnings: 'Hinweise',

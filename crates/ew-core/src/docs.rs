@@ -118,6 +118,10 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`board3d.export {\"doc\", \"path\", \"format\"?, \"origin\"?, \"includeDnp\"?, \"units\"?}` writes the board as a 3D model to `path` (absolute): `format` `step` (default), `glb` or `vrml`; `origin` `drill` (default), `center` or `absolute`; `units` (VRML) `mm` (default), `m` or `inch`. The reply:",
     ),
     (
+        "board3d.packageMesh",
+        "`board3d.packageMesh {\"doc\", \"footprint\"}` → `{\"success\", \"meshes\"}`: a body for a part without a 3D model, guessed from its footprint (a chip from two pads, gull-wing or no-lead terminals around a body, a ball grid, a DIP or TO package, else a block), as meshes in millimetres with z up, one per colour, in the form of the STEP tessellation.",
+    ),
+    (
         "board3d.parts",
         "`board3d.parts {\"doc\"}` → `{\"parts\", \"models\"}`: only the parts, for live updates while parts move (about 7 ms for 5,000 parts). Every part:",
     ),

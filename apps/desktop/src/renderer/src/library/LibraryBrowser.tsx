@@ -17,6 +17,7 @@ import type { LibraryKind } from '@shared/library';
 import { Icon } from '../components/Icon';
 import { useAppState } from '../state';
 import { favoriteParts, recentParts } from './favorites';
+import { parseSi } from './si';
 import { LibraryDetails } from './LibraryDetails';
 import { PartDetails } from './PartDetails';
 import type { CategoryCount, EntrySummary, Facet, SearchQuery, SearchResult } from './types';
@@ -40,6 +41,53 @@ export interface BrowseFilters {
   readonly withModel: boolean;
   readonly duplicates: boolean;
   readonly includeMerged: boolean;
+  /** Parametric filters of the part catalog, as typed (`2`, `500m`, `3.3`). */
+  readonly params: Readonly<Record<ParamKey, string>>;
+}
+
+type ParamKey =
+  | 'pinsMin'
+  | 'pinsMax'
+  | 'package'
+  | 'partMounting'
+  | 'voltageMin'
+  | 'voltageMax'
+  | 'currentMin'
+  | 'currentMax';
+
+const NO_PARAMS: Readonly<Record<ParamKey, string>> = {
+  pinsMin: '',
+  pinsMax: '',
+  package: '',
+  partMounting: '',
+  voltageMin: '',
+  voltageMax: '',
+  currentMin: '',
+  currentMax: '',
+};
+
+/** The parametric filters as query fields (only those given). */
+function paramQuery(params: Readonly<Record<ParamKey, string>>): Record<string, number | string> {
+  const out: Record<string, number | string> = {};
+  for (const key of ['pinsMin', 'pinsMax'] as const) {
+    const value = parseSi(params[key]);
+    if (value !== undefined) {
+      out[key] = Math.round(value);
+    }
+  }
+  for (const key of ['voltageMin', 'voltageMax', 'currentMin', 'currentMax'] as const) {
+    const value = parseSi(params[key]);
+    if (value !== undefined) {
+      out[key] = value;
+    }
+  }
+  if (params.package.trim() !== '') {
+    out['package'] = params.package.trim();
+  }
+  if (params.partMounting !== '') {
+    out['partMounting'] = params.partMounting;
+  }
+  return out;
 }
 
 export const EMPTY_FILTERS: BrowseFilters = {
@@ -51,6 +99,7 @@ export const EMPTY_FILTERS: BrowseFilters = {
   withModel: false,
   duplicates: false,
   includeMerged: false,
+  params: NO_PARAMS,
 };
 
 function useDebounced<T>(value: T, delayMs: number): T {
@@ -115,6 +164,7 @@ export function LibraryBrowser({
             : {
                 kind: 'symbol' as const,
                 category: filters.category === '' ? '*' : filters.category,
+                ...paramQuery(filters.params),
               }
           : { kind: filters.kind }),
       libraries: filters.libraries,
@@ -133,6 +183,7 @@ export function LibraryBrowser({
       filters.withModel,
       filters.duplicates,
       filters.includeMerged,
+      filters.params,
     ],
   );
   const queryKey = `${JSON.stringify(query)}#${version.toString()}`;
@@ -221,6 +272,14 @@ export function LibraryBrowser({
             version={version}
             onSelect={(category) => {
               set({ category });
+            }}
+          />
+        )}
+        {parts && (
+          <ParamFilters
+            params={filters.params}
+            onChange={(params) => {
+              set({ params });
             }}
           />
         )}
@@ -495,5 +554,95 @@ function CategoryTree({
         {shown.map((c) => row(c.path, label(c.path), c.count, c.path.split('/').length - 1))}
       </ul>
     </nav>
+  );
+}
+
+/** The parametric filters of the part catalog. */
+function ParamFilters({
+  params,
+  onChange,
+}: {
+  readonly params: Readonly<Record<ParamKey, string>>;
+  readonly onChange: (params: Readonly<Record<ParamKey, string>>) => void;
+}): ReactNode {
+  const { t } = useAppState();
+  const set = (key: ParamKey, value: string): void => {
+    onChange({ ...params, [key]: value });
+  };
+  const used = Object.values(params).some((value) => value !== '');
+  const range = (label: string, unit: string, min: ParamKey, max: ParamKey): ReactNode => (
+    <div className="param-filter__range">
+      <span className="field__label">{label}</span>
+      <input
+        className="field__control"
+        value={params[min]}
+        placeholder={t('library.params.from')}
+        aria-label={`${label} ${t('library.params.from')}`}
+        data-testid={`library-param-${min}`}
+        onChange={(event) => {
+          set(min, event.target.value);
+        }}
+      />
+      <span aria-hidden="true">–</span>
+      <input
+        className="field__control"
+        value={params[max]}
+        placeholder={t('library.params.to')}
+        aria-label={`${label} ${t('library.params.to')}`}
+        data-testid={`library-param-${max}`}
+        onChange={(event) => {
+          set(max, event.target.value);
+        }}
+      />
+      <span className="param-filter__unit">{unit}</span>
+    </div>
+  );
+  return (
+    <details className="param-filter" open={used} data-testid="library-params">
+      <summary className="field__label">{t('library.params.title')}</summary>
+      {range(t('library.params.pins'), '', 'pinsMin', 'pinsMax')}
+      <label className="field">
+        <span className="field__label">{t('library.params.package')}</span>
+        <input
+          className="field__control"
+          value={params.package}
+          placeholder={t('library.params.packageExample')}
+          data-testid="library-param-package"
+          onChange={(event) => {
+            set('package', event.target.value);
+          }}
+        />
+      </label>
+      <label className="field">
+        <span className="field__label">{t('library.mounting')}</span>
+        <select
+          className="field__control"
+          value={params.partMounting}
+          data-testid="library-param-mounting"
+          onChange={(event) => {
+            set('partMounting', event.target.value);
+          }}
+        >
+          <option value="">{t('library.mountingAny')}</option>
+          <option value="smd">{t('library.mountings.smd')}</option>
+          <option value="tht">{t('library.mountings.tht')}</option>
+        </select>
+      </label>
+      {range(t('library.params.voltage'), 'V', 'voltageMin', 'voltageMax')}
+      {range(t('library.params.current'), 'A', 'currentMin', 'currentMax')}
+      <p className="field__hint">{t('library.params.hint')}</p>
+      {used && (
+        <button
+          type="button"
+          className="link-button"
+          data-testid="library-params-clear"
+          onClick={() => {
+            onChange(NO_PARAMS);
+          }}
+        >
+          {t('library.params.clear')}
+        </button>
+      )}
+    </details>
   );
 }

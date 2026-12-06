@@ -32,6 +32,7 @@ import {
   type LaunchOptions,
 } from '../fixtures';
 import { startFakeGithub, type FakeGithub } from '../../test/github-server';
+import { startSupplierServer } from '../supplier-server';
 import { commitAll } from '../git-helpers';
 import { auditPage } from './ui-audit';
 import {
@@ -2633,7 +2634,11 @@ test('board improvements', async () => {
 test('handling', async () => {
   test.setTimeout(180_000);
   freshProjects();
-  const { page, close } = await start({ settings: { theme: 'light' } });
+  const suppliers = await startSupplierServer();
+  const { page, close } = await start({
+    settings: { theme: 'light' },
+    env: { EW_SUPPLIER_BASE: suppliers.url },
+  });
   await createProjectWithWizard(page, 'LED board');
   const canvas = await openDocument(page, 'Root');
   await page.getByTestId('guide-close').click();
@@ -2674,6 +2679,25 @@ test('handling', async () => {
   await shoot(page.getByTestId('parts-table'), 'parts-table');
   await page.getByTestId('parts-table-apply').click();
   await expect(page.getByTestId('parts-table')).toBeHidden();
+
+  // Prices and stock with the keys of the settings (a stand-in for the APIs).
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('supplier-settings').locator('summary').click();
+  await page.getByTestId('supplier-mouser-key').fill('mouser-key');
+  await page.getByTestId('supplier-digikey-id').fill('client-id');
+  await page.getByTestId('supplier-digikey-secret').fill('client-secret');
+  await page.getByTestId('supplier-save').click();
+  await page.getByTestId('supplier-settings').scrollIntoViewIfNeeded();
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('supplier-settings'), 'settings-suppliers');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('action-parts-table').click();
+  await page.getByTestId('parts-table-boards').fill('10');
+  await page.getByTestId('parts-table-prices').click();
+  await expect(page.getByTestId('parts-offer-603-RC0603FR-0710KL')).toBeVisible();
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('parts-table'), 'parts-table-prices');
+  await page.keyboard.press('Escape');
 
   // The context menu of a part.
   const [rx, ry] = await toScreen(canvas, resistor);
@@ -2744,6 +2768,28 @@ test('handling', async () => {
   await shoot(page.locator('.viewer__area'), 'align-guides');
   await page.mouse.up();
 
+  // Parts without a 3D model get a body made from their footprint.
+  await page.getByTestId('viewer-open-3d').click();
+  await expect(page.locator('[data-testid="view3d-canvas"][data-ready="true"]')).toBeVisible({
+    timeout: 30_000,
+  });
+  // Closer to the parts, which sit at the far corner of the board.
+  const view = await page.getByTestId('view3d-canvas').boundingBox();
+  await page.mouse.move(
+    (view?.x ?? 0) + (view?.width ?? 0) * 0.47,
+    (view?.y ?? 0) + (view?.height ?? 0) * 0.3,
+  );
+  for (let i = 0; i < 10; i += 1) {
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(80);
+  }
+  await page.waitForTimeout(1500);
+  await shoot(page.locator('.workspace__main'), 'view3d-generated');
+  await page
+    .locator('[data-testid^="tab-"]', { hasText: /^LED board$/u })
+    .first()
+    .click();
+
   // The sheet beside the board.
   await page.getByTestId('split-toggle').click();
   await expect(page.getByTestId('split-view')).toBeVisible();
@@ -2753,6 +2799,7 @@ test('handling', async () => {
   await shoot(page.locator('.workspace__main'), 'split-view');
   await page.getByTestId('split-toggle').click();
   await close();
+  await suppliers.close();
 });
 
 test('stitching vias', async () => {
@@ -3604,6 +3651,21 @@ test('part catalog', async () => {
   await page.mouse.move(10, 840);
   await page.waitForTimeout(400);
   await shoot(page, 'part-catalog-favorites');
+
+  // Parameters: LDOs with a 3.3 V output for 0.5 to 2 A.
+  await page.getByTestId('library-category-*').click();
+  await page.getByTestId('library-search').fill('LDO');
+  await page.getByTestId('library-params').locator('summary').click();
+  await page.getByTestId('library-param-voltageMin').fill('3.3');
+  await page.getByTestId('library-param-voltageMax').fill('3.3');
+  await page.getByTestId('library-param-currentMin').fill('500m');
+  await page.getByTestId('library-param-currentMax').fill('2');
+  await expect(page.locator('.library-row').first()).toBeVisible();
+  await page.locator('.library-row').first().click();
+  await page.mouse.move(10, 840);
+  await page.waitForTimeout(400);
+  await shoot(page, 'part-catalog-params');
+  await page.getByTestId('library-params-clear').click();
 
   // A complete part: a microcontroller with its own package.
   await page.getByTestId('library-category-ic').click();

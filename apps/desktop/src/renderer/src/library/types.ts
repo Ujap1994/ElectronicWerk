@@ -46,6 +46,15 @@ export interface SearchQuery {
   readonly category?: string;
   /** Only these entries (`library:name`), in this order. */
   readonly names?: readonly string[];
+  /** Parametric filters of the part catalog. */
+  readonly pinsMin?: number;
+  readonly pinsMax?: number;
+  readonly package?: string;
+  readonly partMounting?: string;
+  readonly voltageMin?: number;
+  readonly voltageMax?: number;
+  readonly currentMin?: number;
+  readonly currentMax?: number;
   readonly offset: number;
   readonly limit: number;
 }

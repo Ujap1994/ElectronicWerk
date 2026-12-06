@@ -81,6 +81,7 @@ pub const METHODS: &[&str] = &[
     "block.place",
     "block.save",
     "board3d.export",
+    "board3d.packageMesh",
     "board3d.parts",
     "board3d.resolve",
     "board3d.scene",
@@ -1549,10 +1550,11 @@ impl Engine {
         }
         let symbol = ew_schematic::starter::starter_symbols()
             .into_iter()
+            .chain(ew_schematic::starter::extra_symbols())
             .find(|def| def.name == params.symbol && !def.power)
             .ok_or_else(|| {
                 EngineError::invalid_params(format!(
-                    "`{}` is not a basic part (R, C, C_Polarized, L, D, LED)",
+                    "`{}` is not a basic part (R, C, C_Polarized, L, D, LED, Q_NPN_BEC, Q_NMOS_GSD …)",
                     params.symbol
                 ))
             })?;

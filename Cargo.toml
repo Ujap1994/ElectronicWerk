@@ -39,7 +39,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
 rayon = "1.12"
 roxmltree = "0.20"
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled", "functions"] }
 sha2 = "0.11"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 tempfile = "3.27"

@@ -177,6 +177,43 @@ fn searches_by_name_part_number_and_filters() {
 }
 
 #[test]
+fn parametric_filters_narrow_the_parts() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = built(dir.path()).library;
+    // Parametric filters: pins, package, voltage named in the description.
+    let filtered = |query: Query| {
+        library
+            .search(&Query {
+                kind: Some(Kind::Symbol),
+                limit: 50,
+                ..query
+            })
+            .unwrap()
+            .items
+            .into_iter()
+            .map(|item| item.name)
+            .collect::<Vec<_>>()
+    };
+    let three_or_more = filtered(Query {
+        pins_min: Some(3),
+        ..Query::default()
+    });
+    assert_ne!(three_or_more.len(), 0);
+    assert!(
+        !three_or_more.iter().any(|name| name == "R"),
+        "{three_or_more:?}"
+    );
+    assert_eq!(
+        filtered(Query {
+            voltage_min: Some(1.0),
+            ..Query::default()
+        }),
+        Vec::<String>::new(),
+        "no description of the fixture names a voltage"
+    );
+}
+
+#[test]
 fn details_link_footprints_to_models() {
     let dir = tempfile::tempdir().unwrap();
     let library = built(dir.path()).library;

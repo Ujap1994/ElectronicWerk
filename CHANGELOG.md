@@ -52,6 +52,21 @@ project uses [Semantic Versioning](https://semver.org/).
   with equal parts grouped into one row; edits go in together as one undo
   step (engine: `design.setMany`; `design.components` now lists properties
   and flags).
+- **Prices and stock** from Mouser and DigiKey in the parts table, with your
+  own API keys (kept encrypted by the main process): the best offer per part
+  for the number of boards, its stock, unit price and total.
+- **Parametric search** in the part catalog: pins from – to, package,
+  SMD or THT, and the voltage and current named in the descriptions (engine:
+  `library.search` with `pinsMin`, `pinsMax`, `package`, `partMounting`,
+  `voltageMin`, `voltageMax`, `currentMin`, `currentMax`).
+- **Bodies for parts without a 3D model** in the 3D view, made from the
+  footprint: chips with end caps, gull-wing and no-lead packages, ball
+  grids, DIP and TO packages, blocks for connectors (engine:
+  `board3d.packageMesh`).
+- **Basic parts by part number**: `BC847`, `2N3904`, `BC547`, `2N7002`,
+  `AO3401`, `1N4148W`, `SS14` and other common transistors and diodes come
+  with the pin order of their package (new transistor and MOSFET symbols,
+  SOD-123, SOD-323, SMA and SMB in the footprint wizard).
 - **Alignment guides** in the layout editor: a part moved with the mouse
   snaps to the edges and centres of the other parts, with a guide line.
 - **Split view**: a sheet and its board side by side, both editable.

@@ -238,6 +238,161 @@ fn connector(count: i64) -> SymbolDef {
     })
 }
 
+/// A bipolar transistor: `numbers` are the pin numbers of base, collector
+/// and emitter (the package's order: `BEC` for SOT-23, `EBC` or `CBE` for
+/// TO-92).
+fn bjt(name: &str, numbers: [&str; 3], pnp: bool) -> SymbolDef {
+    let arrow = if pnp {
+        // Into the transistor, at the base end of the emitter.
+        polygon(
+            &[
+                p(1_016, -1_016),
+                p(2_032, -1_524),
+                p(1_524, -2_032),
+                p(1_016, -1_016),
+            ],
+            Fill::Solid,
+        )
+    } else {
+        polygon(
+            &[
+                p(1_524, -2_032),
+                p(2_032, -1_524),
+                p(2_540, -2_540),
+                p(1_524, -2_032),
+            ],
+            Fill::Solid,
+        )
+    };
+    let kind = if pnp { "PNP" } else { "NPN" };
+    symbol(Spec {
+        name,
+        description: &format!(
+            "{kind} transistor, pins: {} base, {} collector, {} emitter",
+            numbers[0], numbers[1], numbers[2]
+        ),
+        keywords: &format!("transistor {kind} BJT"),
+        prefix: "Q",
+        value: kind,
+        pins: vec![
+            pin(
+                numbers[0],
+                "B",
+                PinKind::Input,
+                p(-5_080, 0),
+                PinDirection::Right,
+                um(5_715),
+            ),
+            pin(
+                numbers[1],
+                "C",
+                PinKind::Passive,
+                p(2_540, 5_080),
+                PinDirection::Down,
+                um(2_540),
+            ),
+            pin(
+                numbers[2],
+                "E",
+                PinKind::Passive,
+                p(2_540, -5_080),
+                PinDirection::Up,
+                um(2_540),
+            ),
+        ],
+        graphics: vec![
+            circle(p(1_270, 0), um(2_819), Fill::Background),
+            thick(p(635, 1_905), p(635, -1_905)),
+            line(p(635, 635), p(2_540, 2_540)),
+            line(p(635, -635), p(2_540, -2_540)),
+            arrow,
+        ],
+        hide_names: true,
+        power: false,
+    })
+}
+
+/// An enhancement MOSFET with pins gate, source, drain (`GSD`, SOT-23).
+fn mosfet(name: &str, p_channel: bool) -> SymbolDef {
+    let arrow = if p_channel {
+        polygon(
+            &[p(1_270, 0), p(508, 381), p(508, -381), p(1_270, 0)],
+            Fill::Solid,
+        )
+    } else {
+        polygon(
+            &[p(254, 0), p(1_016, 381), p(1_016, -381), p(254, 0)],
+            Fill::Solid,
+        )
+    };
+    let kind = if p_channel { "P" } else { "N" };
+    symbol(Spec {
+        name,
+        description: &format!(
+            "{kind}-channel MOSFET (enhancement), pins: 1 gate, 2 source, 3 drain"
+        ),
+        keywords: &format!("transistor MOSFET FET {kind}-channel"),
+        prefix: "Q",
+        value: if p_channel { "PMOS" } else { "NMOS" },
+        pins: vec![
+            pin(
+                "1",
+                "G",
+                PinKind::Input,
+                p(-5_080, 0),
+                PinDirection::Right,
+                um(4_318),
+            ),
+            pin(
+                "2",
+                "S",
+                PinKind::Passive,
+                p(2_540, -5_080),
+                PinDirection::Up,
+                um(3_556),
+            ),
+            pin(
+                "3",
+                "D",
+                PinKind::Passive,
+                p(2_540, 5_080),
+                PinDirection::Down,
+                um(3_556),
+            ),
+        ],
+        graphics: vec![
+            thick(p(-762, 1_524), p(-762, -1_524)),
+            thick(p(0, 1_905), p(0, 1_143)),
+            thick(p(0, 381), p(0, -381)),
+            thick(p(0, -1_143), p(0, -1_905)),
+            line(p(0, 1_524), p(2_540, 1_524)),
+            line(p(0, -1_524), p(2_540, -1_524)),
+            line(p(0, 0), p(2_540, 0)),
+            line(p(2_540, 0), p(2_540, -1_524)),
+            arrow,
+        ],
+        hide_names: true,
+        power: false,
+    })
+}
+
+/// More symbols for basic parts typed by their part number (`BC847`,
+/// `2N7002`): transistors in the pin orders of their packages. Not part of
+/// a new project; a basic part brings its symbol along.
+#[must_use]
+pub fn extra_symbols() -> Vec<SymbolDef> {
+    vec![
+        bjt("Q_NPN_BEC", ["1", "3", "2"], false),
+        bjt("Q_PNP_BEC", ["1", "3", "2"], true),
+        bjt("Q_NPN_EBC", ["2", "3", "1"], false),
+        bjt("Q_PNP_EBC", ["2", "3", "1"], true),
+        bjt("Q_NPN_CBE", ["2", "1", "3"], false),
+        bjt("Q_PNP_CBE", ["2", "1", "3"], true),
+        mosfet("Q_NMOS_GSD", false),
+        mosfet("Q_PMOS_GSD", true),
+    ]
+}
+
 /// The starter symbols (new ids on every call).
 #[must_use]
 #[allow(clippy::too_many_lines, reason = "one block per symbol")]
@@ -463,5 +618,16 @@ mod tests {
         }
         let names: Vec<&str> = symbols.iter().map(|s| s.name.as_str()).collect();
         assert!(names.contains(&"R") && names.contains(&"PWR_FLAG"));
+        for def in extra_symbols() {
+            let pins = &def.units[0].pins;
+            assert_eq!(pins.len(), 3, "{}", def.name);
+            for pin in pins {
+                assert_eq!(pin.at.x % grid, 0, "{} pin {}", def.name, pin.number);
+                assert_eq!(pin.at.y % grid, 0, "{} pin {}", def.name, pin.number);
+            }
+            let mut numbers: Vec<&str> = pins.iter().map(|p| p.number.as_str()).collect();
+            numbers.sort_unstable();
+            assert_eq!(numbers, ["1", "2", "3"], "{}", def.name);
+        }
     }
 }

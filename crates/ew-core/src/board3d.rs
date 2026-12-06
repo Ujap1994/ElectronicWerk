@@ -386,6 +386,38 @@ struct PartsParams {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PackageParams {
+    doc: Id,
+    /// The footprint (object id on the board).
+    footprint: Id,
+}
+
+/// The generated body of a footprint as meshes in the form of the STEP
+/// tessellation (`occt-import-js`): millimetres, z up, one mesh per colour.
+#[must_use]
+pub fn package_mesh_json(fp: &ew_model::pcb::FootprintInstance) -> Value {
+    let Some(meshes) = ew_board3d::generated::package_meshes(fp) else {
+        return serde_json::json!({ "success": false, "meshes": [] });
+    };
+    let meshes: Vec<Value> = meshes
+        .into_iter()
+        .map(|(color, mesh)| {
+            let flat = |list: &[[f32; 3]]| -> Vec<f32> { list.iter().flatten().copied().collect() };
+            serde_json::json!({
+                "color": color,
+                "attributes": {
+                    "position": { "array": flat(&mesh.positions) },
+                    "normal": { "array": flat(&mesh.normals) },
+                },
+                "index": { "array": mesh.indices },
+            })
+        })
+        .collect();
+    serde_json::json!({ "success": true, "meshes": meshes })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ResolveParams {
     path: String,
 }
@@ -451,6 +483,15 @@ pub fn call(
     params: &Value,
 ) -> Result<Value, EngineError> {
     match method {
+        "board3d.packageMesh" => {
+            let session = session.ok_or_else(EngineError::no_project)?;
+            let params: PackageParams = parse(params)?;
+            let pcb = board_of(session, params.doc)?;
+            let fp = pcb.footprints.get(params.footprint).ok_or_else(|| {
+                EngineError::not_found(format!("no footprint {}", params.footprint))
+            })?;
+            Ok(package_mesh_json(fp))
+        }
         "board3d.parts" => {
             let session = session.ok_or_else(EngineError::no_project)?;
             let params: PartsParams = parse(params)?;

@@ -42,5 +42,26 @@ parts_). **Cancel** forgets them.
   yet; fill it in and apply.
 
 Units of one part (the gates of an op amp) are one row: an edit changes every
-unit. The same changes can be scripted with
+unit.
+
+## Prices and stock
+
+With a Mouser or DigiKey key in the [settings](./settings#prices-and-stock),
+**Prices** asks both distributors about every part number (**MPN**) of the
+table and adds four columns:
+
+| Column         | What it shows                                                                           |
+| -------------- | --------------------------------------------------------------------------------------- |
+| **Stock**      | What the distributor of the best offer has in stock — red when it is less than you need |
+| **Each**       | The unit price at the quantity you need (its price break)                               |
+| **Total**      | The price of the row's parts for all boards                                             |
+| **Best offer** | The distributor and its order number; a click opens the product page in your browser    |
+
+The quantity is the number of parts in the row times **Boards**. The best
+offer is the cheapest one that has enough in stock (or the cheapest at all
+when none has). The line at the bottom adds up the parts for all boards and
+counts the parts without a price — no MPN, or not found. The answers are kept
+while the app runs, so changing **Boards** asks nobody again.
+
+![Prices and stock of the parts for ten boards](/screenshots/parts-table-prices.png) The same changes can be scripted with
 [`design.setMany`](../reference/engine-api#design-set).

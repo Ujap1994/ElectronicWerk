@@ -107,6 +107,22 @@ pub struct Query {
     /// Only these entries, as `library:name`, in this order (favourites,
     /// recently used parts).
     pub names: Vec<String>,
+    /// Parts with at least this many pins.
+    pub pins_min: Option<u32>,
+    /// Parts with at most this many pins.
+    pub pins_max: Option<u32>,
+    /// Parts whose package contains this text (`SOT-23`, `0603`).
+    pub package: Option<String>,
+    /// Parts whose package is mounted so (`smd`, `tht`).
+    pub part_mounting: Option<String>,
+    /// Parts whose description names a voltage of at least this (volts).
+    pub voltage_min: Option<f64>,
+    /// Parts whose description names a voltage of at most this (volts).
+    pub voltage_max: Option<f64>,
+    /// Parts whose description names a current of at least this (amperes).
+    pub current_min: Option<f64>,
+    /// Parts whose description names a current of at most this (amperes).
+    pub current_max: Option<f64>,
     /// First result.
     pub offset: u32,
     /// Number of results (at most 500).
@@ -412,6 +428,7 @@ impl Library {
         }
         conn.execute_batch("PRAGMA journal_mode = DELETE; PRAGMA cache_size = -32000;")
             .map_err(sql_error)?;
+        register_functions(&conn)?;
         Ok(Self {
             conn,
             dir: dir.to_path_buf(),
@@ -568,6 +585,7 @@ impl Library {
         if !query.names.is_empty() {
             filters.push(names_condition(&query.names, &mut values));
         }
+        parametric_conditions(query, &mut filters, &mut values);
         let columns = "i.id, i.kind, i.library, i.name, i.description, i.value, i.package, i.pins, \
                        i.mounting, i.canonical, (SELECT count(*) FROM members m WHERE m.item = i.id)";
         // Parameters only the ordering uses (not the count).
@@ -1330,6 +1348,128 @@ fn insert_groups(
     Ok(())
 }
 
+/// The parametric filters of a query (pins, package, mounting, voltage and
+/// current) as SQL conditions.
+fn parametric_conditions(
+    query: &Query,
+    filters: &mut Vec<String>,
+    values: &mut Vec<rusqlite::types::Value>,
+) {
+    if let Some(min) = query.pins_min {
+        values.push(i64::from(min).into());
+        filters.push(format!("i.pins >= ?{}", values.len()));
+    }
+    if let Some(max) = query.pins_max {
+        values.push(i64::from(max).into());
+        filters.push(format!("i.pins <= ?{}", values.len()));
+    }
+    if let Some(package) = query.package.as_ref().filter(|p| !p.trim().is_empty()) {
+        values.push(format!("%{}%", package.trim().to_lowercase()).into());
+        filters.push(format!("lower(i.package) LIKE ?{}", values.len()));
+    }
+    if let Some(mounting) = query.part_mounting.as_ref().filter(|m| !m.is_empty()) {
+        values.push(mounting.clone().into());
+        filters.push(format!(
+            "EXISTS (SELECT 1 FROM items f WHERE f.kind = {} AND f.name = i.package \
+             AND f.mounting = ?{})",
+            Kind::Footprint.code(),
+            values.len()
+        ));
+    }
+    for (unit, min, max) in [
+        ("V", query.voltage_min, query.voltage_max),
+        ("A", query.current_min, query.current_max),
+    ] {
+        if min.is_none() && max.is_none() {
+            continue;
+        }
+        values.push(unit.to_owned().into());
+        let u = values.len();
+        values.push(min.unwrap_or(f64::NEG_INFINITY).into());
+        let lo = values.len();
+        values.push(max.unwrap_or(f64::INFINITY).into());
+        let hi = values.len();
+        filters.push(format!("ew_quantity(i.description, ?{u}, ?{lo}, ?{hi})"));
+    }
+}
+
+/// The quantities of a unit a text names: `3.3V`, `20VIN`, `150mA`, `1.5 A`,
+/// `5µA` (in volts or amperes). Numbers glued to letters (`LGA-133`,
+/// `TPS7A20`) are no quantities.
+#[must_use]
+pub fn quantities(text: &str, unit: char) -> Vec<f64> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let start_ok = i == 0 || !(chars[i - 1].is_alphanumeric() || chars[i - 1] == '.');
+        if !(chars[i].is_ascii_digit() && start_ok) {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j < chars.len() && (chars[j].is_ascii_digit() || chars[j] == '.') {
+            j += 1;
+        }
+        let number: String = chars[i..j].iter().collect();
+        let mut k = j;
+        if k < chars.len() && chars[k] == ' ' {
+            k += 1;
+        }
+        let scale = match chars.get(k) {
+            Some('m') => Some(1e-3),
+            Some('µ' | 'u') => Some(1e-6),
+            Some('k') => Some(1e3),
+            _ => None,
+        };
+        if scale.is_some() {
+            k += 1;
+        }
+        if chars.get(k) == Some(&unit) {
+            let mut end = k + 1;
+            // `VIN`, `VOUT`, `VDC`: the unit with a word the parts use.
+            let rest: String = chars[end..].iter().take(3).collect();
+            for suffix in ["OUT", "IN", "DC", "AC", "pp"] {
+                if rest.starts_with(suffix) {
+                    end += suffix.len();
+                    break;
+                }
+            }
+            let glued = chars.get(end).is_some_and(|c| c.is_alphanumeric());
+            if !glued && let Ok(value) = number.trim_end_matches('.').parse::<f64>() {
+                out.push(value * scale.unwrap_or(1.0));
+            }
+        }
+        i = j.max(i + 1);
+    }
+    out
+}
+
+/// Registers `ew_quantity(text, unit, min, max)`: 1 when the text names a
+/// quantity of the unit within the range.
+fn register_functions(conn: &Connection) -> Result<(), LibraryError> {
+    use rusqlite::functions::FunctionFlags;
+    conn.create_scalar_function(
+        "ew_quantity",
+        4,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            let text: String = ctx.get(0).unwrap_or_default();
+            let unit: String = ctx.get(1).unwrap_or_default();
+            let min: f64 = ctx.get(2).unwrap_or(f64::NEG_INFINITY);
+            let max: f64 = ctx.get(3).unwrap_or(f64::INFINITY);
+            let Some(unit) = unit.chars().next() else {
+                return Ok(false);
+            };
+            // Equal within rounding (3.3 V written as 3.30).
+            Ok(quantities(&text, unit)
+                .into_iter()
+                .any(|q| q >= min - 1e-9 && q <= max + 1e-9))
+        },
+    )
+    .map_err(sql_error)
+}
+
 /// `library:name` in a list (its values are pushed as parameters).
 fn names_condition(names: &[String], values: &mut Vec<rusqlite::types::Value>) -> String {
     let mut slots = Vec::new();
@@ -1343,6 +1483,20 @@ fn names_condition(names: &[String], values: &mut Vec<rusqlite::types::Value>) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn descriptions_name_voltages_and_currents() {
+        let text =
+            "Ultralow Power LDO, 150mA, 3.3V output, 20VIN max, TPS7A20, LGA-133, 5 µA quiescent";
+        assert_eq!(quantities(text, 'V'), [3.3, 20.0]);
+        let amps = quantities(text, 'A');
+        assert_eq!(amps.len(), 2);
+        assert!((amps[0] - 0.15).abs() < 1e-12);
+        assert!((amps[1] - 5e-6).abs() < 1e-15);
+        assert_eq!(quantities("Resistor 1/10W 0603", 'V'), Vec::<f64>::new());
+        assert_eq!(quantities("±15V supply, 1.5 A", 'V'), [15.0]);
+        assert_eq!(quantities("12VDC fan", 'V'), [12.0]);
+    }
 
     #[test]
     fn user_input_becomes_prefix_phrases() {

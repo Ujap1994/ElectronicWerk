@@ -126,8 +126,30 @@ board opens at once.
 
 The status line at the bottom left counts the models: **Loading models 3 of
 8…** while they load, then **8 of 8 models**. Models that were not found are
-listed under **… not found**, with hints where to put them. Parts without a
-model are still on the board: select them with a click on their pads.
+listed under **… not found**, with hints where to put them.
+
+### Parts without a 3D model
+
+A part whose footprint names no 3D model gets a **body made from its
+footprint**, so the board looks complete and heights can be judged:
+
+| Footprint                                         | Body                                                  |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| Two surface-mount pads (resistor, capacitor, LED) | A chip with metal end caps, its height from its width |
+| Pads outside a body (SOIC, SSOP, QFP, SOT)        | A black body with gull-wing leads                     |
+| Pads under the body edge (QFN, DFN)               | A flat body with terminals and the exposed pad        |
+| A grid of round pads (BGA)                        | A body on solder balls                                |
+| Two rows of through-hole pins (DIP)               | A DIP body with its pins through the board            |
+| One row of three pins (TO-92, TO-220)             | A standing body (TO-220 with its tab)                 |
+| Connectors and everything else                    | A plain block over the outline, with the pins         |
+
+The body follows the fabrication outline of the footprint (else its
+courtyard, else its pads). The part's status says _No 3D model: a body made
+from the footprint_. Parts with a single pad — mounting holes, fiducials,
+test points — get none. The bodies are for looking only: the
+[enclosure check](./enclosure) and the STEP export use the real models.
+
+![Starter parts on a new board, with bodies made from their footprints](/screenshots/view3d-generated.png)
 
 ::: tip Models of an imported KiCad project
 A KiCad project that keeps its own models in its folder (`${KIPRJMOD}/…`)

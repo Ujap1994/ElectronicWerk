@@ -151,6 +151,12 @@ test('the part catalog: categories, packages, add and place with the package', a
   await expect(page.getByTestId('library-kind-part')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('library-category-*')).toContainText('All parts');
   await page.getByTestId('library-category-other').click();
+  // Parameters: parts with three pins or more are the op amps, not R and C.
+  await page.getByTestId('library-params').locator('summary').click();
+  await page.getByTestId('library-param-pinsMin').fill('3');
+  await expect(row(page, 'Demo:R')).toHaveCount(0);
+  await expect(page.locator('.library-row').first()).toBeVisible();
+  await page.getByTestId('library-params-clear').click();
   await page.getByTestId('library-search').fill('R');
   await row(page, 'Demo:R').click();
   const details = page.getByTestId('part-details');

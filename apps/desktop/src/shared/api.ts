@@ -5,6 +5,7 @@ import type { RecentState } from './recent';
 import type { Settings, SettingsPatch } from './settings';
 import type { UpdateCheckResult } from './update';
 import type { ProviderDownload, ProviderId, ProviderPage, ProviderStatus } from './providers';
+import type { PriceResult, SupplierKeys, SupplierStatus } from './suppliers';
 import type {
   DeviceResult,
   DeviceStart,
@@ -73,6 +74,10 @@ export const IPC = {
   providersSignOut: 'providers:sign-out',
   providersStatus: 'providers:status',
   providersDownload: 'providers:download',
+  suppliersStatus: 'suppliers:status',
+  suppliersSetKeys: 'suppliers:set-keys',
+  suppliersPrices: 'suppliers:prices',
+  suppliersOpen: 'suppliers:open',
   dialogChooseDownload: 'dialog:choose-download',
   dialogChooseDatasheet: 'dialog:choose-datasheet',
   dialogChooseStep: 'dialog:choose-step',
@@ -327,6 +332,16 @@ export interface EwApi {
     log: (root: string, file: string) => Promise<readonly FileRevision[]>;
     /** The file's content at a commit, or `null`. */
     file: (root: string, file: string, oid: string) => Promise<string | null>;
+  };
+  /** Prices and stock of distributors, with the user's own API keys. */
+  readonly suppliers: {
+    status: () => Promise<SupplierStatus>;
+    /** New keys (empty text removes one); the keys stay in the main process. */
+    setKeys: (keys: SupplierKeys) => Promise<SupplierStatus>;
+    /** Offers for manufacturer part numbers. */
+    prices: (mpns: readonly string[]) => Promise<readonly PriceResult[]>;
+    /** Opens a distributor's product page in the browser. */
+    open: (url: string) => void;
   };
   readonly providers: {
     /** Opens a provider's website in its provider window. */

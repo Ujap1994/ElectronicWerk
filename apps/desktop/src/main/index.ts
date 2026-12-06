@@ -9,6 +9,7 @@ import {
   Menu,
   nativeImage,
   nativeTheme,
+  safeStorage,
   shell,
 } from 'electron';
 
@@ -51,6 +52,7 @@ import { buildMenu } from './menu';
 import { projectFromArgv } from './open-path';
 import { LIBRARY_TAG } from '@shared/library';
 import { isProviderId, isProviderPage, isProviderUrl, providerUrl } from '@shared/providers';
+import { isSupplierUrl } from '@shared/suppliers';
 
 import { LibraryDownloader } from './library';
 import {
@@ -69,6 +71,7 @@ import { runSmokeTest, SMOKE_TEST_FLAG } from './smoke-test';
 import { UpdateService } from './updates';
 import { DownloadWatch } from './download-watch';
 import { ProviderWindows } from './providers';
+import { DEFAULT_ENDPOINTS, SupplierClient } from './suppliers';
 import { registerGithubIpc, type GithubIpc } from './github/ipc';
 import { createMainWindow, createViewWindow } from './window';
 
@@ -592,6 +595,45 @@ function main(): void {
       const window = BrowserWindow.fromWebContents(event.sender);
       if (isTrustedSender(event.senderFrame) && window !== null) {
         window.setFullScreen(!window.isFullScreen());
+      }
+    });
+
+    // --- Distributors' prices --------------------------------------------
+
+    const supplierBase = process.env['EW_SUPPLIER_BASE'];
+    const suppliers = new SupplierClient(
+      app.getPath('userData'),
+      {
+        available: () => safeStorage.isAsyncEncryptionAvailable(),
+        encrypt: async (text) =>
+          (await safeStorage.isAsyncEncryptionAvailable())
+            ? `safe:${(await safeStorage.encryptStringAsync(text)).toString('base64')}`
+            : `plain:${Buffer.from(text).toString('base64')}`,
+        decrypt: async (data) =>
+          data.startsWith('safe:')
+            ? (await safeStorage.decryptStringAsync(Buffer.from(data.slice(5), 'base64'))).result
+            : Buffer.from(data.replace(/^plain:/u, ''), 'base64').toString(),
+      },
+      testHooksEnabled() && supplierBase !== undefined && supplierBase !== ''
+        ? { mouser: supplierBase, digikey: supplierBase }
+        : DEFAULT_ENDPOINTS,
+    );
+    ipcMain.handle(IPC.suppliersStatus, (event) =>
+      isTrustedSender(event.senderFrame) ? suppliers.status() : null,
+    );
+    ipcMain.handle(IPC.suppliersSetKeys, (event, keys: unknown) =>
+      isTrustedSender(event.senderFrame) ? suppliers.setKeys(keys) : null,
+    );
+    ipcMain.handle(IPC.suppliersPrices, (event, mpns: unknown) =>
+      isTrustedSender(event.senderFrame) ? suppliers.prices(mpns) : [],
+    );
+    ipcMain.on(IPC.suppliersOpen, (event, url: unknown) => {
+      if (isTrustedSender(event.senderFrame) && typeof url === 'string' && isSupplierUrl(url)) {
+        if (testHooksEnabled()) {
+          externalPages.push(url);
+        } else {
+          void shell.openExternal(url);
+        }
       }
     });
 

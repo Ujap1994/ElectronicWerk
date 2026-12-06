@@ -113,6 +113,23 @@ capacitors get 0603, inductors and LEDs 0805. A tolerance (`1%`) may follow
 the value; it is left out. The packages come from the
 [footprint wizard](./footprint-wizard).
 
+Common transistors and diodes work by their **part number**, with the pin
+order of their package — the symbol shows which pin is which:
+
+| You type (examples)                              | You get                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------ |
+| `BC847`, `BC817`, `MMBT3904`, `MMBT2222A`        | NPN transistor, SOT-23 (1 base, 2 emitter, 3 collector)      |
+| `BC857`, `BC807`, `MMBT3906`                     | PNP transistor, SOT-23                                       |
+| `2N3904`, `2N2222A` / `2N3906`                   | NPN / PNP transistor, TO-92 (1 emitter, 2 base, 3 collector) |
+| `BC547`, `BC337` / `BC557`, `BC327`              | NPN / PNP transistor, TO-92 (1 collector, 2 base, 3 emitter) |
+| `2N7002`, `BSS138`, `AO3400` / `BSS84`, `AO3401` | N / P-channel MOSFET, SOT-23 (1 gate, 2 source, 3 drain)     |
+| `1N4148W`, `B5819W` / `1N4148WS`                 | Diode, SOD-123 / SOD-323 (pin 1 cathode)                     |
+| `SS14`, `S1M`, `M7`, `ES1D` / `SS34`, `S2M`      | Diode, SMA / SMB                                             |
+
+With the [base library](./library) set up, the list below also finds these
+and thousands more parts by their name, each with KiCad's footprint; the
+entry shows the package next to the library.
+
 After you choose a symbol, it hangs at the cursor as a blue outline:
 
 ![Placing a resistor](/screenshots/schematic-place.png)

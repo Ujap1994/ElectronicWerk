@@ -9,6 +9,7 @@ import { GithubSettings } from '../github/GithubSettings';
 import { ProviderSettings } from '../parts/OnlineParts';
 import { Modal } from './Modal';
 import { ShortcutSettings } from './ShortcutSettings';
+import { SupplierSettings } from './SupplierSettings';
 
 interface SettingsDialogProps {
   readonly onClose: () => void;
@@ -116,6 +117,8 @@ export function SettingsDialog({ onClose, onCheckUpdates }: SettingsDialogProps)
       </label>
 
       <ShortcutSettings />
+
+      <SupplierSettings />
 
       <fieldset className="field field--group">
         <legend className="field__label">{t('settings.updates')}</legend>

@@ -2569,18 +2569,23 @@ are kept.
 
 ### `library.search`
 
-| Parameter         | Type     | Meaning                                                                                         |
-| ----------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `text`            | string   | Search text (empty: browse by library and name)                                                 |
-| `kind`            | string   | `symbol`, `footprint` or `model`                                                                |
-| `libraries`       | string[] | Only these libraries                                                                            |
-| `mounting`        | string   | Footprints: `smd`, `tht` or `other`                                                             |
-| `withModel`       | boolean  | Footprints with a 3D model only                                                                 |
-| `duplicates`      | boolean  | Entries in a duplicate group only                                                               |
-| `includeMerged`   | boolean  | Also entries merged into another one                                                            |
-| `category`        | string   | Only symbols of a part category and below it (`passive/resistor`, `ic/mcu/ST`; `*`: every part) |
-| `names`           | string[] | Only these entries as `library:name`, in this order (favourites, recently used parts)           |
-| `offset`, `limit` | number   | Paging (`limit` at most 500)                                                                    |
+| Parameter                  | Type     | Meaning                                                                                         |
+| -------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `text`                     | string   | Search text (empty: browse by library and name)                                                 |
+| `kind`                     | string   | `symbol`, `footprint` or `model`                                                                |
+| `libraries`                | string[] | Only these libraries                                                                            |
+| `mounting`                 | string   | Footprints: `smd`, `tht` or `other`                                                             |
+| `withModel`                | boolean  | Footprints with a 3D model only                                                                 |
+| `duplicates`               | boolean  | Entries in a duplicate group only                                                               |
+| `includeMerged`            | boolean  | Also entries merged into another one                                                            |
+| `category`                 | string   | Only symbols of a part category and below it (`passive/resistor`, `ic/mcu/ST`; `*`: every part) |
+| `names`                    | string[] | Only these entries as `library:name`, in this order (favourites, recently used parts)           |
+| `pinsMin`, `pinsMax`       | number   | Parts with at least / at most this many pins                                                    |
+| `package`                  | string   | Parts whose package contains the text                                                           |
+| `partMounting`             | string   | Parts whose package is `smd` or `tht`                                                           |
+| `voltageMin`, `voltageMax` | number   | Parts whose description names a voltage in the range (V)                                        |
+| `currentMin`, `currentMax` | number   | Parts whose description names a current in the range (A)                                        |
+| `offset`, `limit`          | number   | Paging (`limit` at most 500)                                                                    |
 
 An entry named exactly like the search text comes first. Returns `{"total", "items", "elapsedMs"}`. Each item: `id`, `kind`,
 `library`, `name`, `description`, `value`, `package`, `pins`, `mounting`,

@@ -415,6 +415,31 @@ fn quick_parts_bring_value_and_package() {
     );
     assert_eq!(placed["value"], "4k7");
     assert_eq!(placed["footprint"], "Chip_0603_1608Metric");
+    // A transistor by its part number: the SOT-23 pin order (B, E, C).
+    let q = call(
+        &mut engine,
+        "library.quickPart",
+        json!({"symbol": "Q_NPN_BEC", "value": "BC847B", "package": "SOT-23"}),
+    );
+    let placed = call(
+        &mut engine,
+        "design.place",
+        json!({"component": q["component"]}),
+    );
+    let pins: Vec<(String, String)> = placed["pins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["number"].as_str().unwrap().to_owned(),
+                p["name"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    assert!(pins.contains(&("1".into(), "B".into())), "{pins:?}");
+    assert!(pins.contains(&("2".into(), "E".into())), "{pins:?}");
+    assert!(pins.contains(&("3".into(), "C".into())), "{pins:?}");
     assert!(
         error(
             &mut engine,

@@ -1693,6 +1693,11 @@ pub fn presets() -> Vec<Preset> {
         ("1210", 3_200, 2_500, 500),
         ("2010", 5_000, 2_500, 600),
         ("2512", 6_300, 3_200, 600),
+        // Two-terminal diode packages, as chips over their leads.
+        ("SOD-123", 3_700, 1_600, 400),
+        ("SOD-323", 2_600, 1_300, 350),
+        ("SMA", 5_200, 2_600, 1_100),
+        ("SMB", 5_400, 3_600, 1_100),
     ] {
         out.push(Preset {
             name: name.to_owned(),

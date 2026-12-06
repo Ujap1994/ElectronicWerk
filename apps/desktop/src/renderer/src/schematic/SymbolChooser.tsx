@@ -284,7 +284,7 @@ export function SymbolChooser({
                   >
                     <span className="chooser__name">
                       {t('schematic.chooser.quickItem', {
-                        kind: t(`schematic.chooser.quickKinds.${quick.symbol}`),
+                        kind: t(`schematic.chooser.quickKinds.${quick.kind}`),
                         value: quick.value,
                         package: quick.package,
                       })}
@@ -398,7 +398,9 @@ export function SymbolChooser({
                   }}
                 >
                   <span className="chooser__name">{entry.name}</span>
-                  <span className="chooser__meta">{entry.library}</span>
+                  <span className="chooser__meta">
+                    {entry.package === '' ? entry.library : `${entry.library} · ${entry.package}`}
+                  </span>
                 </button>
               </li>
             ))}
@@ -409,7 +411,7 @@ export function SymbolChooser({
             <>
               <p className="chooser__title">
                 {t('schematic.chooser.quickItem', {
-                  kind: t(`schematic.chooser.quickKinds.${current.part.symbol}`),
+                  kind: t(`schematic.chooser.quickKinds.${current.part.kind}`),
                   value: current.part.value,
                   package: current.part.package,
                 })}

@@ -42,6 +42,7 @@ test('shows the start screen with a secure, sandboxed renderer', async () => {
       'projects',
       'providers',
       'settings',
+      'suppliers',
       'sync',
       'updates',
       'view3d',
