@@ -53,7 +53,7 @@ export const schematicEn = {
   },
   hints: {
     select:
-      'Click to select · drag to move (wires follow, Alt: they stay) · R rotate · X/Y mirror · Del delete',
+      'Click to select · drag to move (wires follow, Alt: they stay) · R rotate · X/Y mirror · Del delete · right-click for the menu · ? all keys',
     wire: 'Click to start · click to bend · / changes the bend · a pin, Enter or a double-click ends it · Esc discards it',
     wireEnded: 'Wire ended · click starts the next one · Esc again: back to the select tool',
     label: 'Click where the label connects (a wire end or a pin) · R rotates',
@@ -95,7 +95,12 @@ export const schematicEn = {
   clearNet: 'Clear the highlight',
   chooser: {
     title: 'Add symbol',
-    search: 'Search symbols',
+    search: 'Search symbols, or type a basic part: 10k 0603, 100n, 10uH, LED red',
+    quickHeading: 'Basic part',
+    quickKinds: { R: 'Resistor', C: 'Capacitor', L: 'Inductor', LED: 'LED' },
+    quickItem: '{kind} {value} · {package}',
+    quickHint:
+      'Made in the project library: the symbol, the {package} package from the footprint wizard and the value. Works without the base library.',
     catalog: 'Part catalog…',
     catalogTip: 'Browse complete parts by category and choose their package',
     project: 'Project library',

@@ -27,6 +27,8 @@ import { ErcPanel, ErcSettingsDialog, runErc, useErcUpdates } from '../schematic
 import { BlocksDialog } from '../schematic/BlocksDialog';
 import { AnnotateDialog, FindPanel } from '../schematic/FindPanel';
 import { ExportMenu, Guide, GridAssistant } from '../schematic/Panels';
+import { CanvasMenu } from './CanvasMenu';
+import { ShortcutHelp } from './ShortcutHelp';
 import { NetNavigator } from '../schematic/NetNavigator';
 import {
   activeSheet,
@@ -117,25 +119,49 @@ function Overlay({ controller }: { readonly controller: ViewerController }): Rea
   );
 }
 
+/**
+ * What the active tool expects next, at the bottom of the drawing: whole
+ * (it wraps instead of being cut off) and never in the way of a click.
+ */
+function HintBar({
+  sheet,
+  board,
+}: {
+  readonly sheet: SchematicEditor | null;
+  readonly board: BoardEditor | null;
+}): ReactNode {
+  const { t } = useAppState();
+  const source = sheet ?? board;
+  const subscribe = source?.subscribe ?? noSubscribe;
+  const hint = useSyncExternalStore(subscribe, () => source?.snapshot().hint ?? null);
+  if (hint === null) {
+    return null;
+  }
+  const next = hint === 'board.hints.routeEnded' || hint === 'schematic.hints.wireEnded';
+  const idle = hint === 'board.hints.select' || hint === 'schematic.hints.select';
+  return (
+    <p
+      className="viewer__hintbar"
+      data-next={next}
+      data-idle={idle}
+      role="status"
+      data-testid="editor-hint"
+    >
+      {t(hint)}
+    </p>
+  );
+}
+
+function noSubscribe(): () => void {
+  return () => undefined;
+}
+
 function BoardStatus({ editor }: { readonly editor: BoardEditor }): ReactNode {
   const { t } = useAppState();
   const state = useSyncExternalStore(editor.subscribe, editor.snapshot);
   const route = state.route;
   return (
     <>
-      {state.hint !== null && (
-        <span
-          className={
-            state.hint === 'board.hints.routeEnded'
-              ? 'viewer__hint viewer__hint--next'
-              : 'viewer__hint'
-          }
-          title={t(state.hint)}
-          data-testid="editor-hint"
-        >
-          {t(state.hint)}
-        </span>
-      )}
       {route !== null && (
         <span className="viewer__hint" data-testid="route-status">
           {route.pair === null
@@ -188,19 +214,6 @@ function EditorStatus({ editor }: { readonly editor: SchematicEditor }): ReactNo
   const state = useSyncExternalStore(editor.subscribe, editor.snapshot);
   return (
     <>
-      {state.hint !== null && (
-        <span
-          className={
-            state.hint === 'schematic.hints.wireEnded'
-              ? 'viewer__hint viewer__hint--next'
-              : 'viewer__hint'
-          }
-          title={t(state.hint)}
-          data-testid="editor-hint"
-        >
-          {t(state.hint)}
-        </span>
-      )}
       {state.net !== null && (
         <>
           <button
@@ -349,6 +362,7 @@ export function DocumentViewer({
   // The design blocks dialog, with the selection it was opened with.
   const [blocks, setBlocks] = useState<readonly string[] | null>(null);
   const [ercSettings, setErcSettings] = useState(false);
+  const [shortcutHelp, setShortcutHelp] = useState(false);
   const [popover, setPopover] = useState<'export' | 'grid' | null>(null);
   const empty = (document.stats.symbols ?? 0) === 0 && (document.stats.wires ?? 0) === 0;
   const [guide, setGuide] = useState(sheet && empty && !guideDismissed.has(doc));
@@ -578,7 +592,18 @@ export function DocumentViewer({
 
   const board = snapshot.kind === 'pcb';
   return (
-    <div className="viewer" data-testid="viewer" data-kind={snapshot.kind ?? ''}>
+    <div
+      className="viewer"
+      data-testid="viewer"
+      data-kind={snapshot.kind ?? ''}
+      onKeyDown={(event) => {
+        // ? on the drawing: the keys of the editor.
+        if (event.key === '?' && event.target === canvasRef.current && (sheet || board)) {
+          event.preventDefault();
+          setShortcutHelp(true);
+        }
+      }}
+    >
       <div className="viewer__main">
         <div className="viewer__toolbar" role="toolbar" aria-label={t('viewer.toolbar')}>
           <ToolButton
@@ -719,6 +744,19 @@ export function DocumentViewer({
           {boardEditor !== null && (
             <BoardToolPalette editor={boardEditor} commands={boardUi.commands} />
           )}
+          <CanvasMenu
+            controller={controller}
+            sheet={editor}
+            sheetCommands={commands}
+            board={boardEditor}
+            boardCommands={boardUi.commands}
+            canvas={() => canvasRef.current}
+            onShortcuts={() => {
+              setShortcutHelp(true);
+            }}
+          />
+          <HintBar sheet={editor} board={boardEditor} />
+          {boardUi.guide}
           {editor !== null && guide && (
             <Guide
               doc={doc}
@@ -851,6 +889,15 @@ export function DocumentViewer({
         />
       )}
       {boardUi.dialogs}
+      {shortcutHelp && (
+        <ShortcutHelp
+          context={board ? 'board' : 'schematic'}
+          onClose={() => {
+            setShortcutHelp(false);
+            canvasRef.current?.focus();
+          }}
+        />
+      )}
       {ercSettings && (
         <ErcSettingsDialog
           onClose={() => {

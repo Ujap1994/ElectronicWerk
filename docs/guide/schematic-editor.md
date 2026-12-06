@@ -15,7 +15,9 @@ missing.
 | **Tool palette** | The drawing tools in a column at the left edge of the drawing. The pressed tool is active. Hover a tool to see its name, its key and a short explanation.                                     |
 | **View toolbar** | Zoom and selection tools (see [Viewing sheets and boards](./viewer)), then **Rotate**, **Mirror**, **Delete**, **Annotate**, the **check**, **Find**, **Export**, **Grid** and the **Guide**. |
 | **Drawing area** | The sheet. The cursor snaps to the grid; drawing tools show a small blue cross where the next point lands, and a dashed blue preview of what you are drawing.                                 |
-| **Status line**  | The cursor position, the object under the cursor, a hint for the active tool and, while a net is highlighted, its name.                                                                       |
+| **Hint bar**     | At the bottom of the drawing: what the active tool expects next, in full. It never takes a click.                                                                                             |
+| **Context menu** | A right click (or the menu key, <kbd>Shift</kbd>+<kbd>F10</kbd>) offers what can be done with the selection or at the pointer; see [The context menu](#the-context-menu).                     |
+| **Status line**  | The cursor position, the object under the cursor and, while a net is highlighted, its name.                                                                                                   |
 | **Properties**   | The selected object. Symbols, labels, power ports, texts and sheets can be edited right there (see [Editing properties](#editing-properties)).                                                |
 
 A new project starts with an empty top sheet. Double-click the sheet in the
@@ -56,6 +58,8 @@ symbols of the [base library](./library).
 
 - Type to filter: every word must occur in the name, description or keywords
   (`res`, `cap 100n`, `led`).
+- Type a value to get a [basic part](#basic-parts-by-value) with its package
+  (`10k 0603`, `100n`, `LED red`).
 - Click a symbol to see a preview, double-click it or press <kbd>Enter</kbd> to
   place it.
 - A symbol of the base library is copied into the project library first
@@ -72,7 +76,42 @@ symbols of the [base library](./library).
 Every new project brings **starter symbols**, so you can draw a first circuit
 without setting up the base library: `R`, `C`, `C_Polarized`, `L`, `D`, `LED`,
 `Q_NPN_BCE`, `Conn_01x02`, `Conn_01x03`, `SW_Push` and `PWR_FLAG`. Their pins
-lie on the 1.27 mm (50 mil) grid, like KiCad's.
+lie on the 1.27 mm (50 mil) grid, like KiCad's. Most of them come with a
+package, so a first board needs no base library either:
+
+| Symbol                     | Package (footprint wizard)                |
+| -------------------------- | ----------------------------------------- |
+| `R`, `C`, `LED`            | 0805 chip (`Chip_0805_2013Metric`)        |
+| `C_Polarized`, `L`, `D`    | 1206 chip (`Chip_1206_3216Metric`)        |
+| `Q_NPN_BCE`                | TO-92, pins in a row                      |
+| `Conn_01x02`, `Conn_01x03` | Pin header 2.54 mm, one row               |
+| `SW_Push`, `PWR_FLAG`      | None (choose a switch; a flag is no part) |
+
+Change the package of a placed part in its **Footprint** property.
+
+### Basic parts by value
+
+Type a value into the search field of **Add symbol** and the first entry is a
+**basic part**: `10k 0603` is a 10 kΩ resistor in an 0603 package, `100n` a
+100 nF capacitor, `10uH 1206` an inductor, `LED red` a red LED. Press
+<kbd>Enter</kbd> and it hangs at the pointer with its value and package; the
+part is added to the project library once (`R_10k_0603`) and works without
+the base library.
+
+![The symbol chooser offers a 10 kΩ resistor in an 0603 package for “10k 0603”](/screenshots/schematic-quick-part.png)
+
+| You type                         | You get                                       |
+| -------------------------------- | --------------------------------------------- |
+| `10k`, `4k7`, `4R7`, `330`, `1M` | A resistor (`R`); `R` or `k` mark the decimal |
+| `100n`, `2u2`, `4.7µF`, `22pF`   | A capacitor (`C`)                             |
+| `10uH`, `4.7uH`                  | An inductor (`L`)                             |
+| `LED`, `LED green`               | An LED with the colour as its value           |
+
+Add a chip size (`0402`, `0603`, `0805`, `1206`, `1210`, `2010`, `2512`, also
+in metric such as `1608`) for the package; without one, resistors and
+capacitors get 0603, inductors and LEDs 0805. A tolerance (`1%`) may follow
+the value; it is left out. The packages come from the
+[footprint wizard](./footprint-wizard).
 
 After you choose a symbol, it hangs at the cursor as a blue outline:
 
@@ -105,7 +144,7 @@ Press <kbd>W</kbd>, then:
 ![Drawing a wire from a resistor to a capacitor](/screenshots/schematic-wire.png)
 
 <kbd>Backspace</kbd> removes the last corner, <kbd>Esc</kbd> throws the wire
-away. After a wire, the status line shows in green that the next click starts
+away. After a wire, the hint bar shows in colour that the next click starts
 another wire and <kbd>Esc</kbd> once more returns to **Select and move**. Straight runs are merged: three points on a line give one wire.
 
 Two wires are connected where an end of one meets the other, at its end or in
@@ -178,6 +217,26 @@ From the keyboard:
 A single object turns about its anchor; several objects turn about their
 common centre on the grid, so everything on the grid stays there. Moving
 always goes in whole grid steps.
+
+### The context menu
+
+A right click that does not move the view opens the **context menu** at the
+pointer (dragging with the right button still moves the view). A click on an
+object that is not selected selects it first; a click on empty space clears
+the selection. The menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> opens it from
+the keyboard.
+
+![The context menu of a resistor](/screenshots/schematic-context-menu.png)
+
+| Right click on …       | The menu offers                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| A selection            | Rotate, mirror, highlight the net, show every place of the net, design blocks, cut, copy, duplicate, delete, zoom to the selection |
+| Empty space            | Paste here, add a symbol, wire, power port or label, find, the electrical rules check, show everything                             |
+| While a tool is active | Finish (a wire), cancel, back to the select tool                                                                                   |
+
+Each entry shows its key. **Keyboard shortcuts** (<kbd>?</kbd>) at the
+bottom lists every key of the editor, with the keys you set in the
+[settings](./keyboard-shortcuts).
 
 ### Copy and paste across sheets
 
@@ -353,7 +412,9 @@ lightbulb button brings it back.
 ![The guide on an empty sheet (dark theme)](/screenshots/schematic-guide-dark.png)
 
 Every tool also explains itself: hover a tool to see its key and what it
-does, and read the status line for the next step of the active tool.
+does, and read the hint bar at the bottom of the drawing for the next step
+of the active tool. A right click opens the [context menu](#the-context-menu);
+<kbd>?</kbd> lists every key.
 
 ## Commands in the command palette
 

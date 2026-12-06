@@ -14,22 +14,25 @@ The editor is built for the usual way of designing a board:
    arrive below the board outline, with their pads connected to the nets.
 3. [Set up the board](./board-setup): pick a preset for your board maker,
    check the layer stack-up and draw or import the outline.
-4. Place the footprints. The **ratsnest** (thin dashed lines) shows the
-   connections still to make.
+4. Place the footprints — by hand, or let
+   [Arrange the parts on the board](#arranging-parts) put them in rows first.
+   The **ratsnest** (thin dashed lines) shows the connections still to make.
 5. [Route the tracks](./routing) and [pour copper zones](./zones).
 6. Fix what the [design rules check](./drc) reports until it is clean.
 
 ## The screen
 
-| Area                   | What it holds                                                                                                                                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **View toolbar** (top) | Zoom, fit, box and lasso selection, the **active copper layer**, the [corner mode](./routing#_45°-and-90°-corners) of the router, edit actions, board commands, high contrast and the bottom view. |
-| **Tools** (left)       | The layout tools, one column (see below).                                                                                                                                                          |
-| **Board**              | The drawing. Previews of the tool in use, the ratsnest and the markers of the design rules check are drawn over it.                                                                                |
-| **DRC panel** (bottom) | The findings of the [design rules check](./drc), opened with the check button.                                                                                                                     |
-| **Layers** (right)     | Visibility, opacity and the active layer of every board layer, as in the [viewer](./viewer#layers).                                                                                                |
-| **Properties** (right) | The selected object: its details, and fields to edit footprints, tracks, vias and texts ([below](#editing-in-the-properties-panel)).                                                               |
-| **Status line**        | Cursor position, the object under the cursor, a hint for the tool in use, the net and width while routing, the grid and the zoom.                                                                  |
+| Area                   | What it holds                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **View toolbar** (top) | Zoom, fit, box and lasso selection, the **active copper layer**, the [corner mode](./routing#_45°-and-90°-corners) of the router, edit actions, the main board commands, the **Tools** menu, high contrast and the bottom view. |
+| **Tools** (left)       | The layout tools, one column (see below).                                                                                                                                                                                       |
+| **Board**              | The drawing. Previews of the tool in use, the ratsnest and the markers of the design rules check are drawn over it.                                                                                                             |
+| **DRC panel** (bottom) | The findings of the [design rules check](./drc), opened with the check button.                                                                                                                                                  |
+| **Layers** (right)     | Visibility, opacity and the active layer of every board layer, as in the [viewer](./viewer#layers).                                                                                                                             |
+| **Properties** (right) | The selected object: its details, and fields to edit footprints, tracks, vias and texts ([below](#editing-in-the-properties-panel)).                                                                                            |
+| **Hint bar**           | At the bottom of the board: what the tool in use expects next, in full. It never takes a click.                                                                                                                                 |
+| **Guide** (right)      | On a new board: [the guide for a first board](#the-guide-for-a-first-board).                                                                                                                                                    |
+| **Status line**        | Cursor position, the object under the cursor, the net and width while routing, the grid and the zoom.                                                                                                                           |
 
 ![The layout tools](/screenshots/layout-tools.png)
 
@@ -37,7 +40,7 @@ The editor is built for the usual way of designing a board:
 
 Pick a tool in the column on the left or with its key. **Esc** ends what is
 in progress, and a second **Esc** returns to the select tool. After a route
-the status line says so in green — _Route ended · click starts the next one ·
+the hint bar says so in colour — _Route ended · click starts the next one ·
 Esc again: back to the select tool_ — so you can draw the next track right
 away or leave the tool.
 
@@ -99,6 +102,25 @@ turning it moves or turns its footprint.
 Every edit is one undo step, with a name in the **Undo** button (`move`,
 `rotate`, `flip`, `route`, …).
 
+### The context menu
+
+A right click that does not move the view opens the **context menu** at the
+pointer (dragging with the right button still moves the view). A part, pad,
+track or via that is not selected yet is selected first; empty space clears
+the selection. The menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> opens it from
+the keyboard.
+
+![The context menu on empty space of the board](/screenshots/layout-context-menu.png)
+
+| Right click on …       | The menu offers                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A selection            | Turn, flip to the other side, lock, unlock, highlight the net, arrange the selection on the board, group, delete, zoom to it         |
+| Empty space            | Update from the schematic, arrange the parts on the board, place a footprint, route, copper zone, fill zones, autorouter, DRC, setup |
+| While a tool is active | Finish (a route, bus or shape), cancel, back to the select tool                                                                      |
+
+Each entry shows its key; **Keyboard shortcuts** (<kbd>?</kbd>) lists every
+key of the editor.
+
 For many objects at once — the [selection filter](./selecting-and-editing#the-selection-filter),
 [select similar](./selecting-and-editing#select-similar),
 [editing many objects](./selecting-and-editing#editing-many-objects-at-once)
@@ -138,6 +160,25 @@ board — mounting holes, fiducials, logos, test points — are placed with the
 **Place footprint** tool (**A**): pick a footprint of the project libraries
 in the chooser, then click on the board. They get designators `X1`, `X2`, …
 which you can change in the properties panel.
+
+### Arranging parts
+
+**Arrange the parts on the board** (in the **Tools** menu, in the context
+menu on empty space, and in the command palette) puts every unlocked part
+that lies outside the board outline onto the board, in rows from the top
+left corner:
+
+- Connected parts end up next to each other: the part with the most pads
+  starts, then always the part with the most connections to those already
+  placed. A net counts less the more pads it has, so `GND` and the supply
+  nets do not pull everything together.
+- Parts that are on the board already stay where they are; the rows go
+  around them.
+- What does not fit is listed in the message and stays where it was.
+
+With parts selected, the context menu offers **Arrange the selection on the
+board** for just those. It is a first placement to start from, one undo
+step; the fine placement is yours.
 
 ### Placing designators
 
@@ -185,29 +226,49 @@ and their symbols are selected on their sheets. This works across tabs, so
 you can keep both open and switch with a click. The **cross-probe** button
 in the toolbar switches it off.
 
+## The guide for a first board
+
+A new board opens with **Your first board** at the top right: five steps
+from the schematic to a checked board, each ticked off by itself when it is
+done — the parts are on the board after the update, all of them lie inside
+the outline, no ratsnest line is left, a copper zone exists, and the design
+rules check finds no errors. Close it with its **×**; **Tools → Your first
+board** (or the command palette) shows it again.
+
+![The guide of a first board right after the board update: the parts wait below the outline](/screenshots/board-guide.png)
+
 ## Board commands
 
-| Command                                   | Toolbar button            | Command palette                                                    |
-| ----------------------------------------- | ------------------------- | ------------------------------------------------------------------ |
-| Update from the schematic                 | Update from the schematic | Board: update from the schematic                                   |
-| Fill all zones (Shift+B)                  | Fill all zones            | Board: fill all zones                                              |
-| Design rules check                        | Design rules check        | Board: run the design rules check                                  |
-| Board setup                               | Board setup               | Board: set up the board                                            |
-| Design rules                              | Design rules              | Board: design rules and net classes                                |
-| Import a DXF drawing                      | Import a DXF drawing      | Board: import a DXF drawing                                        |
-| [Gerber reference](./gerber-reference)    | Gerber reference          | Board: import Gerber files as a reference drawing                  |
-| [Autorouter](./autorouter)                | Autorouter                | Board: autorouter (built-in, or external through Specctra DSN/SES) |
-| [Fan-out](./fanout)                       | Fan-out                   | Board: fan out the pads of BGA and QFN parts                       |
-| [Round corners](./arc-tracks)             | Round corners             | Board: round the corners of tracks with arcs                       |
-| [Lengths](./lengths)                      | Lengths                   | Board: lengths and length matching                                 |
-| [Teardrops](./teardrops)                  | Teardrops                 | Board: add or remove teardrops                                     |
-| [Widen tracks](./routing#widening-tracks) |                           | Board: widen tracks to their net class width where there is room   |
-| [Place designators](#placing-designators) |                           | Board: place hidden designators on the silkscreen                  |
-| [Stitching vias](./stitching)             | Stitching vias            | Board: stitching vias and via fences                               |
-| [Channels](./channels)                    | Channels                  | Board: copy the layout of a channel                                |
-| Place a footprint                         | Place footprint (tool)    | Board: place a footprint                                           |
-| [Net inspector](./nets)                   | Nets                      |                                                                    |
-| [Logo or QR code](./logos-and-qr-codes)   | Logo or QR code           | Board: add a logo or picture / Board: add a QR code                |
+The buttons used all the time sit in the view toolbar. The others are in the
+**Tools** menu at its end, with their names, in four groups: the board
+(setup, the guide), placement, routing and imports.
+
+![The Tools menu of the layout editor](/screenshots/layout-tools-menu.png)
+
+| Command                                          | Where                                | Command palette                                                    |
+| ------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------ |
+| Update from the schematic                        | Toolbar                              | Board: update from the schematic                                   |
+| Fill all zones (Shift+B)                         | Toolbar                              | Board: fill all zones                                              |
+| Design rules check                               | Toolbar                              | Board: run the design rules check                                  |
+| Design rules                                     | Toolbar                              | Board: design rules and net classes                                |
+| [Autorouter](./autorouter)                       | Toolbar                              | Board: autorouter (built-in, or external through Specctra DSN/SES) |
+| [Net inspector](./nets)                          | Toolbar (Nets)                       |                                                                    |
+| Board setup                                      | Tools                                | Board: set up the board                                            |
+| [Your first board](#the-guide-for-a-first-board) | Tools                                | Board: show or hide the guide of a first board                     |
+| [Arrange the parts](#arranging-parts)            | Tools, context menu                  | Board: arrange the parts outside the outline on the board          |
+| [Place designators](#placing-designators)        | Tools                                | Board: place hidden designators on the silkscreen                  |
+| [Rooms from the sheets](./rooms)                 | Tools                                | Board: a room for the parts of each schematic sheet                |
+| [Channels](./channels)                           | Tools                                | Board: copy the layout of a channel                                |
+| [Fan-out](./fanout)                              | Tools                                | Board: fan out the pads of BGA and QFN parts                       |
+| [Lengths](./lengths)                             | Tools                                | Board: lengths and length matching                                 |
+| [Round corners](./arc-tracks)                    | Tools                                | Board: round the corners of tracks with arcs                       |
+| [Teardrops](./teardrops)                         | Tools                                | Board: add or remove teardrops                                     |
+| [Widen tracks](./routing#widening-tracks)        | Tools                                | Board: widen tracks to their net class width where there is room   |
+| [Stitching vias](./stitching)                    | Tools                                | Board: stitching vias and via fences                               |
+| Import a DXF drawing                             | Tools                                | Board: import a DXF drawing                                        |
+| [Gerber reference](./gerber-reference)           | Tools                                | Board: import Gerber files as a reference drawing                  |
+| [Logo or QR code](./logos-and-qr-codes)          | Tools                                | Board: add a logo or picture / Board: add a QR code                |
+| Place a footprint                                | Place footprint (tool), context menu | Board: place a footprint                                           |
 
 The [keyboard shortcuts](./keyboard-shortcuts#layout-editor) page lists all
 keys of the layout editor.

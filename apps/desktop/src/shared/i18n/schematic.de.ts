@@ -58,7 +58,7 @@ export const schematicDe: Messages['schematic'] = {
   },
   hints: {
     select:
-      'Klicken wählt aus · Ziehen verschiebt (Leitungen folgen, mit Alt nicht) · R drehen · X/Y spiegeln · Entf löschen',
+      'Klicken wählt aus · Ziehen verschiebt (Leitungen folgen, mit Alt nicht) · R drehen · X/Y spiegeln · Entf löschen · Rechtsklick öffnet das Menü · ? alle Tasten',
     wire: 'Klicken beginnt · Klicken knickt · / wechselt die Knickrichtung · ein Pin, Enter oder Doppelklick beendet · Esc verwirft',
     wireEnded:
       'Leitung beendet · Klicken beginnt die nächste · Esc noch einmal: zurück zum Auswahl-Werkzeug',
@@ -101,7 +101,12 @@ export const schematicDe: Messages['schematic'] = {
   clearNet: 'Hervorhebung aufheben',
   chooser: {
     title: 'Symbol hinzufügen',
-    search: 'Symbole suchen',
+    search: 'Symbole suchen oder ein Standardbauteil tippen: 10k 0603, 100n, 10uH, LED rot',
+    quickHeading: 'Standardbauteil',
+    quickKinds: { R: 'Widerstand', C: 'Kondensator', L: 'Spule', LED: 'LED' },
+    quickItem: '{kind} {value} · {package}',
+    quickHint:
+      'Wird in der Projektbibliothek angelegt: das Symbol, das Gehäuse {package} aus dem Footprint-Assistenten und der Wert. Funktioniert ohne Basisbibliothek.',
     catalog: 'Bauteil-Katalog …',
     catalogTip: 'Fertige Bauteile nach Kategorien durchsuchen und ihr Gehäuse wählen',
     project: 'Projektbibliothek',

@@ -64,7 +64,8 @@ fn symbols_footprints_and_components() {
             .iter()
             .any(|s| s["name"] == "R")
     );
-    assert_eq!(list["footprints"].as_array().unwrap().len(), 0);
+    // The packages of the starter symbols (0805, 1206, TO-92, two headers).
+    assert_eq!(list["footprints"].as_array().unwrap().len(), 5);
 
     // A footprint from a wizard preset.
     let presets = call(&mut engine, "libedit.presets", Value::Null);

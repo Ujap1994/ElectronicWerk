@@ -309,7 +309,12 @@ export function LibraryManager({ onClose }: { readonly onClose: () => void }): R
               >
                 {t(`library.tabs.${key}`)}
                 {key === 'duplicates' && pending > 0 && (
-                  <span className="library__badge">{pending}</span>
+                  <span
+                    className="library__badge library__badge--quiet"
+                    title={t('library.pendingTip', { count: pending })}
+                  >
+                    {pending}
+                  </span>
                 )}
               </button>
             ))}

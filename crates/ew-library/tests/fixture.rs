@@ -152,6 +152,25 @@ fn searches_by_name_part_number_and_filters() {
         })
         .unwrap();
     assert_eq!(smd.total, 4);
+    // A list of names (favourites, recent parts) comes back in its order.
+    let listed = library
+        .search(&Query {
+            names: vec![
+                "Demo:R_0805_Wide".to_owned(),
+                "Demo:R".to_owned(),
+                "Nowhere:X".to_owned(),
+            ],
+            limit: 50,
+            ..Query::default()
+        })
+        .unwrap();
+    let names: Vec<String> = listed
+        .items
+        .iter()
+        .map(|item| format!("{}:{}", item.library, item.name))
+        .collect();
+    assert_eq!(names, ["Demo:R_0805_Wide", "Demo:R"]);
+    assert_eq!(listed.total, 2);
     let facets = library.facets(Kind::Footprint).unwrap();
     assert_eq!(facets.len(), 1);
     assert_eq!(facets[0].count, 5);

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import type { MessageKey } from '@shared/i18n';
 import type { ProbeResult } from '@shared/project';
+import { DOCS_URL } from '@shared/links';
 import type { RecentProject } from '@shared/recent';
 
 import { cloneOpen } from '../github/stores';
@@ -266,6 +267,52 @@ export function StartScreen({ onOpenLibrary }: { readonly onOpenLibrary: () => v
         ))}
       </ul>
 
+      <section className="start__learn" aria-labelledby="learn-title">
+        <h2 id="learn-title" className="start__section-title">
+          {t('start.learnTitle')}
+        </h2>
+        <ul className="learn">
+          <li>
+            <button
+              type="button"
+              className="learn__item"
+              data-testid="learn-tutorial"
+              onClick={() => {
+                window.ew.app.openExternal(`${DOCS_URL}guide/tutorial`);
+              }}
+            >
+              <Icon name="guide" size={20} />
+              <span className="learn__text">
+                <span className="learn__title">{t('start.tutorial')}</span>
+                <span className="learn__hint">{t('start.tutorialHint')}</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className="learn__item"
+              data-testid="learn-docs"
+              onClick={() => {
+                window.ew.app.openExternal(DOCS_URL);
+              }}
+            >
+              <Icon name="info" size={20} />
+              <span className="learn__text">
+                <span className="learn__title">{t('start.docs')}</span>
+                <span className="learn__hint">{t('start.docsHint')}</span>
+              </span>
+            </button>
+          </li>
+          <li className="learn__item learn__item--static">
+            <Icon name="pointer" size={20} />
+            <span className="learn__text">
+              <span className="learn__title">{t('start.keys')}</span>
+              <span className="learn__hint">{t('start.keysHint')}</span>
+            </span>
+          </li>
+        </ul>
+      </section>
       <section className="start__recent" aria-labelledby="recent-title">
         <h2 id="recent-title" className="start__section-title">
           {t('start.recentTitle')}

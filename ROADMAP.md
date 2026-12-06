@@ -1200,6 +1200,13 @@ missing from the Gerber profile. See ADR-0024.
   the board out of view, wires that did not end on a pin, no pin header for
   KiCad's `Connector` library, silkscreen warnings on stock parts, messages
   that covered the drawing area, dialogs taller than the window.
+- Handling, chosen after the tutorial — **done**: a context menu in both
+  editors, basic parts typed by value (`10k 0603`), packages for the
+  starter symbols, arranging parts by their connections, a guide for a
+  first board, the key overview (`?`), a Tools menu instead of a third
+  toolbar row, the tool hint in full, a folding layer list, favourites and
+  recently used parts in the catalog, a Learn section on the start screen,
+  no autorouter stubs.
 - **Acceptance on real designs** before the release, planned with the
   maintainer: an existing board of the maintainer rebuilt in ElectronicWerk
   (schematic and a clean layout, every check automated as a test, kept
@@ -1343,4 +1350,5 @@ missing from the Gerber profile. See ADR-0024.
 | 2026-11-29 | v0.36      | M22 complete: v0.23.0 with layout routing — arc corners and rounded corners, fan-out of BGA and QFN parts, bus routing, the built-in autorouter (ADR-0023).                                                                                                                                                                                                                                                                                                |
 | 2026-11-29 | v0.37      | M23 complete: v0.24.0 with exchange — ODB++ export, Gerber files to an editable board, version comparison of sheets and boards with Git revisions (ADR-0024).                                                                                                                                                                                                                                                                                              |
 | 2026-12-01 | v0.38      | M24 phases 1, 2 and the rebuild done: incremental online DRC, leaner findings and copper model, the quadratic part lookup removed (XL DRC 29 s → 5 s), fuzzing of the new readers, a leak test of views and the engine, 60 fps on an integrated GPU; the maintainer's board rebuilt one to one and improved (current capacity check, widen tracks, place designators). File format matrix: ODB++ and Gerber to board (M23).                                |
+| 2026-12-06 | v0.39      | M24 handling: context menu, basic parts by value, packages for the starter symbols, arranging by connections, a guide for a first board, the key overview, the board's Tools menu, the full tool hint, a folding layer list, favourites and recent parts in the catalog.                                                                                                                                                                                   |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |

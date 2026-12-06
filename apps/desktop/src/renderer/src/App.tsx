@@ -267,6 +267,12 @@ export function App(): ReactNode {
             { id: 'run-drc', label: 'commands.runDrc', run: boardCommands.drc },
             { id: 'fill-zones', label: 'commands.fillZones', run: boardCommands.fillZones },
             { id: 'update-board', label: 'commands.updateBoard', run: boardCommands.update },
+            { id: 'board-guide', label: 'commands.boardGuide', run: boardCommands.guide },
+            {
+              id: 'arrange-parts',
+              label: 'commands.arrangeParts',
+              run: boardCommands.arrangeParts,
+            },
             { id: 'board-setup', label: 'commands.boardSetup', run: boardCommands.setup },
             { id: 'design-rules', label: 'commands.designRules', run: boardCommands.rules },
             { id: 'import-dxf', label: 'commands.importDxf', run: boardCommands.importDxf },

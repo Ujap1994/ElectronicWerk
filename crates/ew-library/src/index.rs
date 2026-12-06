@@ -104,6 +104,9 @@ pub struct Query {
     pub category: Option<String>,
     /// Also entries merged into another one.
     pub include_merged: bool,
+    /// Only these entries, as `library:name`, in this order (favourites,
+    /// recently used parts).
+    pub names: Vec<String>,
     /// First result.
     pub offset: u32,
     /// Number of results (at most 500).
@@ -559,8 +562,11 @@ impl Library {
             values.push(category.clone().into());
             filters.push(self.category_condition(values.len())?);
         }
-        if !query.include_merged {
+        if !query.include_merged && query.names.is_empty() {
             filters.push("i.canonical IS NULL".to_owned());
+        }
+        if !query.names.is_empty() {
+            filters.push(names_condition(&query.names, &mut values));
         }
         let columns = "i.id, i.kind, i.library, i.name, i.description, i.value, i.package, i.pins, \
                        i.mounting, i.canonical, (SELECT count(*) FROM members m WHERE m.item = i.id)";
@@ -579,6 +585,18 @@ impl Library {
                     "search JOIN items i ON i.id = search.rowid",
                     format!(
                         "lower(i.name) = ?{exact} DESC, bm25(search, {WEIGHTS}), length(i.name), i.name, i.id"
+                    ),
+                )
+            }
+            None if !query.names.is_empty() => {
+                // In the order of the list.
+                values.push(format!("|{}|", query.names.join("|")).into());
+                order_only = 1;
+                (
+                    "items i",
+                    format!(
+                        "instr(?{}, '|' || i.library || ':' || i.name || '|'), i.id",
+                        values.len()
                     ),
                 )
             }
@@ -1310,6 +1328,16 @@ fn insert_groups(
         }
     }
     Ok(())
+}
+
+/// `library:name` in a list (its values are pushed as parameters).
+fn names_condition(names: &[String], values: &mut Vec<rusqlite::types::Value>) -> String {
+    let mut slots = Vec::new();
+    for name in names {
+        values.push(name.clone().into());
+        slots.push(format!("?{}", values.len()));
+    }
+    format!("(i.library || ':' || i.name) IN ({})", slots.join(", "))
 }
 
 #[cfg(test)]

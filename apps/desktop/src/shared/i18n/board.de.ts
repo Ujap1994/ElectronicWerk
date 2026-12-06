@@ -53,7 +53,8 @@ export const boardDe: Messages['board'] = {
     room: 'Zeichne einen Raum: einen benannten Bereich zum Platzieren und für Regeln. Zwei Klicks zeichnen ein Rechteck; / wechselt zum Polygon.',
   },
   hints: {
-    select: 'R dreht, Umschalt+F wechselt die Seite, D zieht eine Leiterbahn, Entf löscht',
+    select:
+      'Klicken wählt aus · Ziehen verschiebt · R dreht · Umschalt+F wechselt die Seite · D zieht eine Leiterbahn · Entf löscht · Rechtsklick öffnet das Menü · ? alle Tasten',
     route:
       'Klick legt fest · V Via und Lagenwechsel · / Ecke zuerst · Rücktaste zurück · Enter, Doppelklick oder Esc beendet',
     routeEnded:
@@ -112,6 +113,17 @@ export const boardDe: Messages['board'] = {
       'Das Via, das beim Lagenwechsel gesetzt wird. Sackloch-, vergrabene und Mikrovias verbinden nur einen Teil der Lagen; die Designregeln müssen sie erlauben.',
     flip: 'Auf die andere Seite',
     lock: 'Sperren (Umschalt+L entsperrt)',
+    tools: 'Werkzeuge',
+    toolsTip: 'Weitere Platinenwerkzeuge: Einrichtung, Platzierung, Routing und Importe',
+    placeDesignators: 'Versteckte Bezeichner platzieren',
+    roomsFromSheets: 'Räume aus den Schaltplanblättern',
+    widenTracks: 'Leiterbahnen auf Netzklassenbreite verbreitern',
+    lockOnly: 'Sperren',
+    unlock: 'Entsperren',
+    arrangeParts: 'Bauteile auf der Platine anordnen',
+    arrangePartsTip:
+      'Setzt jedes Bauteil, das außerhalb der Platinenkontur liegt, in Reihen auf die Platine; verbundene Bauteile landen nebeneinander, platzierte bleiben, wo sie sind',
+    arrangeSelected: 'Auswahl auf der Platine anordnen',
     arrange: 'Ausrichten und verteilen',
     delete: 'Löschen',
     update: 'Aus dem Schaltplan aktualisieren',
@@ -234,6 +246,28 @@ export const boardDe: Messages['board'] = {
     place: 'Die {count} ausgewählten Bauteile in den Raum setzen',
     noRoom: 'Kein Platz mehr für {parts}: Vergrößere den Raum.',
     fromSheetsDone: '{count|Raum|Räume} mit den Bauteilen ihrer Blätter',
+  },
+  guide: {
+    title: 'Deine erste Platine',
+    intro:
+      'Fünf Schritte vom Schaltplan zur geprüften Platine. Jeder Schritt hakt sich selbst ab, sobald er erledigt ist.',
+    steps: {
+      update:
+        'Bauteile übernehmen: Aus dem Schaltplan aktualisieren (die Pfeile in der Werkzeugleiste), dann Übernehmen.',
+      place:
+        'Auf der Platine platzieren: jedes Bauteil in die Kontur ziehen oder Rechtsklick → Bauteile auf der Platine anordnen.',
+      route:
+        'Pads verbinden: X drücken und von Pad zu Pad klicken oder den Autorouter nutzen, bis keine Luftlinie mehr übrig ist.',
+      zone: 'Masse gießen: Z drücken, die Ecken der Platine anklicken, GND wählen und die Zonen füllen (Umschalt+B).',
+      drc: 'Platine prüfen: die Designregelprüfung starten (✓), bis sie keine Fehler mehr findet.',
+    },
+    done: 'Fertig! Ausgaben in der Projektleiste erzeugt die Dateien für den Platinenhersteller.',
+    hide: 'Anleitung ausblenden',
+  },
+  arrangeParts: {
+    done: '{count|Bauteil|Bauteile} auf der Platine angeordnet',
+    noRoom: '{count|Bauteil|Bauteile} angeordnet; kein Platz mehr für {parts}',
+    none: 'Alle Bauteile liegen schon auf der Platine',
   },
   designators: {
     done: '{count} Bezeichner auf den Bestückungsdruck gesetzt',

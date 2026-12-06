@@ -170,7 +170,8 @@ library (as it is, from a wizard preset or from the base library) →
 
 `{"board"?}` → `{"board", "id", "outline": {"min", "max"} | null,
 "copperLayers", "footprints": [{"designator", "value", "footprint", "at",
-"rotation", "side", "onBoard"}], "tracks", "vias", "unrouted"}`.
+"rotation", "side", "onBoard"}], "tracks", "vias", "zones", "unrouted"}`
+(`zones`: copper zones, without keep-out areas).
 
 ### `design.updateBoard`
 
@@ -183,10 +184,15 @@ library (as it is, from a wizard preset or from the base library) →
 "top" | "bottom", "board"?}` moves, turns and flips a footprint to an exact
 place → `{"designator", "at", "rotation", "side"}`.
 
-`design.arrange` `{"designators"?, "gap"? (mm, default 2), "board"?}` puts
-footprints in rows inside the board outline, in designator order (default:
-every unlocked footprint that is not on the board) → `{"placed", "noRoom"}`.
-Both are `place-footprints`.
+`design.arrange` `{"designators"?, "ids"?, "gap"? (mm, default 2),
+"board"?}` puts footprints in rows inside the board outline (default: every
+unlocked footprint that is not on the board; `ids` takes footprint object
+ids, as the editor's selection) → `{"placed", "noRoom"}`. Connected parts
+follow each other: the part with the most pads starts, then always the one
+with the most connections to those placed (a net counts less the more pads
+it has, so ground and supply nets do not pull everything together). The rows
+go around the footprints that are on the board already. Both are
+`place-footprints`.
 
 ### `design.route`
 
@@ -2549,6 +2555,7 @@ are kept.
 | `duplicates`      | boolean  | Entries in a duplicate group only                                                               |
 | `includeMerged`   | boolean  | Also entries merged into another one                                                            |
 | `category`        | string   | Only symbols of a part category and below it (`passive/resistor`, `ic/mcu/ST`; `*`: every part) |
+| `names`           | string[] | Only these entries as `library:name`, in this order (favourites, recently used parts)           |
 | `offset`, `limit` | number   | Paging (`limit` at most 500)                                                                    |
 
 An entry named exactly like the search text comes first. Returns `{"total", "items", "elapsedMs"}`. Each item: `id`, `kind`,
@@ -2573,9 +2580,11 @@ content hash of a model), `aliases` (merged entries), `duplicateGroups`,
 
 ### `library.preview`
 
-`{"id": 42, "unit": 1}`. The 2D scene of a symbol (one unit) or footprint, in
-the same form as `view.scene` (the desktop app receives the
-buffer separately). 3D models have no 2D preview (`invalidParams`).
+`{"id": 42, "unit": 1, "plain"?: true}`. The 2D scene of a symbol (one unit)
+or footprint, in the same form as `view.scene` (the desktop app receives the
+buffer separately); `plain` leaves out the texts of a footprint (`REF**`, the
+value), as the part catalog shows it. 3D models have no 2D preview
+(`invalidParams`).
 
 ### `library.groups`
 
@@ -2659,6 +2668,18 @@ component is named after the footprint (`R_0603_1608Metric`, or
 `Conn_01x04_PinHeader_1x04_P2.54mm_Vertical` when the footprint's name does
 not start with the symbol's); `added` is `false` if the library already has
 it. Place it with `schematic.place` and `component`.
+
+### `library.quickPart`
+
+`{"symbol": "R", "value": "10k", "package": "0603", "doc"?}` →
+`{"component", "symbol", "footprint", "added", "history"}`. A basic part
+without the base library: the starter symbol (`R`, `C`, `C_Polarized`, `L`,
+`D` or `LED`, added to the project library if it is missing), the package
+generated from a footprint wizard preset (see `design.presets`) and a component
+`R_10k_0603` with the value, as one undoable step (`add-from-library`).
+Parts that exist are used as they are (`added: false`). The symbol chooser
+of the schematic offers it when the search reads like a value (`10k 0603`,
+`100n`, `10uH 1206`, `LED red`).
 
 ### Library events
 

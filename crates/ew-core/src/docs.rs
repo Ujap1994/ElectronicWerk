@@ -267,7 +267,7 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "design.arrange",
-        "{\"designators\"?, \"gap\"? (mm, default 2), \"board\"?}. Puts footprints in rows inside the board outline, in designator order (default: those not on the board).",
+        "{\"designators\"?, \"ids\"?, \"gap\"? (mm, default 2), \"board\"?}. Puts footprints in rows inside the board outline (default: those not on the board): connected parts next to each other, around the parts already on the board; reply `{\"placed\", \"noRoom\"}`.",
     ),
     (
         "design.board",
@@ -511,8 +511,12 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"id\": 42}` (a symbol). The packages of the part: `{\"fixed\", \"packages\"}`. A symbol that names its footprint has just that one (`fixed: true`). A basic part (resistor, capacitor, LED, pin header …) lists the footprints its KiCad footprint filters allow with as many pads as it has pins, the common ones first (`recommended`). Each package: `id` (0 if the library lacks it), `library`, `name`, `pads`, `mounting`, `model` (has a 3D model), `recommended`.",
     ),
     (
+        "library.quickPart",
+        "`{\"symbol\": \"R\", \"value\": \"10k\", \"package\": \"0603\", \"doc\"?}`. A basic part without the base library: the starter symbol (`R`, `C`, `C_Polarized`, `L`, `D`, `LED`), the package from a footprint wizard preset (see `design.presets`) and a component `R_10k_0603` with the value, in a project library (default: the first one), as one undoable step (`add-from-library`). Parts that exist are reused. Returns `{\"component\", \"symbol\", \"footprint\", \"added\", \"history\"}`.",
+    ),
+    (
         "library.preview",
-        "`{\"id\": 42, \"unit\": 1}`. The 2D scene of a symbol (one unit) or footprint, in the same form as `view.scene` (the desktop app receives the buffer separately). 3D models have no 2D preview (`invalidParams`).",
+        "`{\"id\": 42, \"unit\": 1, \"plain\"?: true}`. The 2D scene of a symbol (one unit) or footprint, in the same form as `view.scene` (the desktop app receives the buffer separately); `plain` leaves out the texts of a footprint. 3D models have no 2D preview (`invalidParams`).",
     ),
     (
         "library.report",

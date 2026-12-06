@@ -105,9 +105,20 @@ export interface Interaction {
   pointerLeave?(): void;
 }
 
+/** A right click on the canvas: where, and what it hit (already selected). */
+export interface ContextRequest {
+  /** Window coordinates for the menu. */
+  readonly clientX: number;
+  readonly clientY: number;
+  /** The point in the drawing (absolute nm). */
+  readonly point: readonly [number, number];
+  /** The object under the pointer (`null`: empty space). */
+  readonly hit: number | null;
+}
+
 type Drag =
   | { kind: 'tool'; pointer: number }
-  | { kind: 'pan'; x: number; y: number }
+  | { kind: 'pan'; x: number; y: number; startX: number; startY: number; button: number }
   | { kind: 'pending'; x: number; y: number; pointer: number }
   | { kind: 'box'; x: number; y: number; pointer: number }
   | { kind: 'lasso'; points: number[]; pointer: number };
@@ -639,6 +650,73 @@ export class ViewerController {
     this.updateFlags();
     this.changed();
     this.requestRender();
+  }
+
+  // --- Context menu ---------------------------------------------------------
+
+  private contextListeners = new Set<(request: ContextRequest) => void>();
+
+  /** Right clicks (and the menu key) on the canvas. */
+  onContextMenu(listener: (request: ContextRequest) => void): () => void {
+    this.contextListeners.add(listener);
+    return () => this.contextListeners.delete(listener);
+  }
+
+  /**
+   * Asks for the context menu at a canvas point: an object under it that
+   * is not selected yet becomes the selection (empty space clears it).
+   */
+  private requestContext(x: number, y: number, clientX: number, clientY: number): void {
+    const scene = this.scene;
+    if (scene === null || this.contextListeners.size === 0) {
+      return;
+    }
+    const [sx, sy] = this.camera.toScene(x, y);
+    const tolerance = HIT_TOLERANCE_PX / this.camera.scale;
+    const hit = pick(
+      scene,
+      sx,
+      sy,
+      tolerance,
+      this.isLayerVisible,
+      this.active,
+      tolerance / 2,
+      this.isSelectable,
+    );
+    if (hit === null) {
+      this.clearSelection();
+    } else if (!this.isSelected(hit)) {
+      this.applySelection([hit], false, false);
+    }
+    const request: ContextRequest = { clientX, clientY, point: this.absolute(x, y), hit };
+    for (const listener of this.contextListeners) {
+      listener(request);
+    }
+  }
+
+  /** The menu key or Shift+F10: the menu at the pointer (or the middle). */
+  private contextFromKeyboard(): void {
+    const canvas = this.canvas;
+    if (canvas === null) {
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const [x, y] = this.pointer ?? [this.camera.width / 2, this.camera.height / 2];
+    const scene = this.scene;
+    if (scene === null || this.contextListeners.size === 0) {
+      return;
+    }
+    // With a selection, the menu is about it: keep it as it is.
+    const hit = this.selected.size > 0 ? ([...this.selected][0] ?? null) : null;
+    const request: ContextRequest = {
+      clientX: rect.left + x,
+      clientY: rect.top + y,
+      point: this.absolute(x, y),
+      hit,
+    };
+    for (const listener of this.contextListeners) {
+      listener(request);
+    }
   }
 
   // --- Editing support ------------------------------------------------------
@@ -1214,7 +1292,7 @@ export class ViewerController {
     canvas.setPointerCapture(event.pointerId);
     if (event.button === 1 || event.button === 2 || (event.button === 0 && this.spaceDown)) {
       event.preventDefault();
-      this.drag = { kind: 'pan', x, y };
+      this.drag = { kind: 'pan', x, y, startX: x, startY: y, button: event.button };
       canvas.style.cursor = 'grabbing';
       return;
     }
@@ -1252,7 +1330,7 @@ export class ViewerController {
     if (drag?.kind === 'pan') {
       this.navigated();
       this.camera.pan(x - drag.x, y - drag.y);
-      this.drag = { kind: 'pan', x, y };
+      this.drag = { ...drag, x, y };
       this.requestRender();
     } else if (drag?.kind === 'pending') {
       if (Math.hypot(x - drag.x, y - drag.y) > DRAG_THRESHOLD) {
@@ -1299,6 +1377,14 @@ export class ViewerController {
       return;
     }
     const scene = this.scene;
+    if (drag?.kind === 'pan' && drag.button === 2) {
+      const [x, y] = this.local(event);
+      // A right click that did not move the view opens the menu.
+      if (Math.hypot(x - drag.startX, y - drag.startY) <= DRAG_THRESHOLD) {
+        this.requestContext(x, y, event.clientX, event.clientY);
+      }
+      return;
+    }
     if (drag === null || drag.kind === 'pan' || scene === null) {
       return;
     }
@@ -1483,6 +1569,11 @@ export class ViewerController {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+      event.preventDefault();
+      this.contextFromKeyboard();
+      return;
+    }
     if (this.interaction?.keyDown(event) === true) {
       event.preventDefault();
       event.stopPropagation();

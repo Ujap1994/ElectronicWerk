@@ -306,6 +306,11 @@ test('tutorial', async () => {
   await director.glide((boardBox?.x ?? 0) + 40, (boardBox?.y ?? 0) + 12);
   await openDocument(page, 'LED board');
   await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
+  await expect(page.getByTestId('board-guide')).toBeVisible();
+  await director.caption('A new board opens with its guide: five steps that tick themselves off');
+  await director.pause(1800);
+  await director.click(page.getByTestId('board-guide-close'));
+  await director.caption('The board: bring the parts over from the schematic');
   await director.click(page.getByTestId('board-update'));
   await expect(page.getByTestId('sync-list')).toBeVisible();
   await director.pause(1500);

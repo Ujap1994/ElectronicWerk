@@ -102,9 +102,12 @@ Click **Save** in the project toolbar (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>S</kb
 
 ## 7. Bring the parts to the board
 
-Double-click the board in the project tree and click **Update from the
-schematic** in the board toolbar. The dialog lists what the update does:
-three nets and three footprints.
+Double-click the board in the project tree. A new board opens with
+[its guide](./layout-editor#the-guide-for-a-first-board) at the top right:
+the steps of this page from here on, each ticked off when it is done. Close
+it with its **×** (**Tools → Your first board** brings it back), then click
+**Update from the schematic** in the board toolbar. The dialog lists what the
+update does: three nets and three footprints.
 
 ![The board update: three nets and three footprints to add](/screenshots/tutorial-update.png)
 
@@ -115,7 +118,8 @@ See [Schematic and board](./schematic-to-board) for every kind of change.
 
 Press <kbd>Esc</kbd> so the selection lets go, then drag each part onto the
 board: the header on the left, the resistor in the middle, the LED on the
-right. Select the LED and press <kbd>R</kbd> twice so its anode faces the
+right. (On a bigger board, right-click empty space and choose **Arrange the
+parts on the board** first: connected parts land next to each other.) Select the LED and press <kbd>R</kbd> twice so its anode faces the
 resistor. The thin dashed lines — the **ratsnest** — show the connections
 that are still to be routed.
 

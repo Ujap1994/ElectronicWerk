@@ -20,6 +20,7 @@ import {
   type ZoneJson,
 } from './dialogs';
 import { AutorouterDialog } from './AutorouterDialog';
+import { BoardGuide } from './BoardGuide';
 import { FanoutDialog } from './FanoutDialog';
 import { GerberReferenceDialog } from './GerberReferenceDialog';
 import { LengthsDialog } from './LengthsDialog';
@@ -59,9 +60,14 @@ type Dialog =
   | { kind: 'picture'; tab: PictureTab; center: [number, number] }
   | null;
 
+/** Boards whose guide was closed in this session. */
+const guideDismissed = new Set<string>();
+
 export interface BoardUi {
   readonly editor: BoardEditor | null;
   readonly commands: BoardCommands;
+  /** The guide of a first board (shown on an empty board until closed). */
+  readonly guide: ReactNode;
   readonly dialogs: ReactNode;
   /** Shows a DRC finding: zooms to it and selects its objects. */
   readonly showFinding: (finding: DrcFinding) => void;
@@ -95,6 +101,9 @@ export function useBoardEditor({
   const { notify } = useProject();
   const doc = document.id;
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [guide, setGuide] = useState(
+    enabled && (document.stats.footprints ?? 0) === 0 && !guideDismissed.has(doc),
+  );
 
   const editor = useMemo(
     () =>
@@ -274,6 +283,36 @@ export function useBoardEditor({
                         parts: reply.noRoom.join(', '),
                       }),
                 'info',
+              );
+            },
+            (error: unknown) => {
+              notify(errorMessage(t, error), 'error');
+            },
+          );
+      },
+      guide: () => {
+        guideDismissed.delete(doc);
+        setGuide((shown) => !shown);
+      },
+      arrangeParts: () => {
+        const ids = selectedOfType(controller, 'footprint');
+        engine
+          .call<{ placed: string[]; noRoom: string[] }>('design.arrange', {
+            board: doc,
+            ...(ids.length > 0 ? { ids } : {}),
+          })
+          .then(
+            (reply) => {
+              notify(
+                reply.placed.length === 0 && reply.noRoom.length === 0
+                  ? t('board.arrangeParts.none')
+                  : reply.noRoom.length === 0
+                    ? t('board.arrangeParts.done', { count: reply.placed.length })
+                    : t('board.arrangeParts.noRoom', {
+                        count: reply.placed.length,
+                        parts: reply.noRoom.join(', '),
+                      }),
+                reply.noRoom.length === 0 ? 'info' : 'error',
               );
             },
             (error: unknown) => {
@@ -475,6 +514,16 @@ export function useBoardEditor({
     editor,
     commands,
     dialogs,
+    guide:
+      enabled && guide ? (
+        <BoardGuide
+          doc={doc}
+          onClose={() => {
+            guideDismissed.add(doc);
+            setGuide(false);
+          }}
+        />
+      ) : null,
     showFinding: (finding) => {
       controller.focusOn(finding.at);
       controller.selectIds(finding.targets.map((target) => target.id));

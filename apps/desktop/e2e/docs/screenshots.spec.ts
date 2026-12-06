@@ -35,12 +35,13 @@ import { startFakeGithub, type FakeGithub } from '../../test/github-server';
 import { commitAll } from '../git-helpers';
 import { auditPage } from './ui-audit';
 import {
+  boardTool,
   openDocument,
   settle,
   toScreen,
+  type Point,
   viewerCanvas,
   zoomAt,
-  type Point,
 } from '../viewer-helpers';
 
 /** A tidy, anonymous project folder for the screenshots. */
@@ -1393,7 +1394,7 @@ test('layout editor', async () => {
   await shoot(rules, 'layout-rules-checks');
   await rules.getByRole('button', { name: 'Cancel' }).click();
 
-  await page.getByTestId('board-setup').click();
+  await boardTool(page, 'board-setup');
   const setup = page.getByTestId('setup-dialog');
   await expect(page.getByTestId('preset-standard-2l')).toBeVisible();
   await shoot(setup, 'layout-setup-presets');
@@ -1458,7 +1459,7 @@ test('layout editor', async () => {
     ].join('\n'),
   );
   await queueDialogAnswer(app, dxf);
-  await page.getByTestId('board-dxf').click();
+  await boardTool(page, 'board-dxf');
   await page.getByTestId('dxf-choose').click();
   await expect(page.getByTestId('dxf-summary')).toBeVisible();
   await shoot(page.getByTestId('dxf-dialog'), 'layout-dxf');
@@ -1622,7 +1623,7 @@ test('everyday editing', async () => {
   const logo = join(folder, 'volta-logo.svg');
   writeFileSync(logo, LOGO_SVG);
   await centerOn(page, [(part('J1')[0] + part('U1')[0]) / 2 + 4_000_000, part('J1')[1]]);
-  await page.getByTestId('board-picture').click();
+  await boardTool(page, 'board-picture');
   const dialog = page.getByTestId('picture-dialog');
   await dialog.getByTestId('picture-file').setInputFiles(logo);
   await dialog.getByTestId('picture-width').fill('14');
@@ -1631,7 +1632,7 @@ test('everyday editing', async () => {
   await dialog.getByTestId('picture-add').click();
   await edited(page, /Add picture/u);
   await centerOn(page, [part('D1')[0] - 3_000_000, (part('D1')[1] + part('J1')[1]) / 2]);
-  await page.getByTestId('board-picture').click();
+  await boardTool(page, 'board-picture');
   await dialog.getByTestId('picture-tab-qr').click();
   await dialog.getByTestId('picture-text').fill('https://example.com/volta/rev-a');
   await dialog.getByTestId('picture-width').fill('9');
@@ -2125,7 +2126,7 @@ test('layout routing', async () => {
   await page.keyboard.press('Escape');
 
   // Round the corners of every track on the board.
-  await page.getByTestId('board-round-corners').click();
+  await boardTool(page, 'board-round-corners');
   const roundDialog = page.getByTestId('round-corners-dialog');
   await page.getByTestId('round-corners-scope').selectOption('board');
   await page.getByTestId('round-corners-radius').fill('1');
@@ -2169,7 +2170,7 @@ test('layout routing', async () => {
   await p.keyboard.down('Shift');
   await clickPoint(p, [38 * MM, 22 * MM]);
   await p.keyboard.up('Shift');
-  await p.getByTestId('board-fanout').click();
+  await boardTool(p, 'board-fanout');
   const fanout = p.getByTestId('fanout-dialog');
   await expect(p.getByTestId('fanout-part-U1')).toContainText('Grid');
   await expect(p.getByTestId('fanout-part-U2')).toContainText('Rows');
@@ -2464,7 +2465,7 @@ test('length matching', async () => {
   await expect(rules).toBeHidden();
 
   // The report, then matched.
-  await page.getByTestId('board-lengths').click();
+  await boardTool(page, 'board-lengths');
   const dialog = page.getByTestId('lengths-dialog');
   await expect(page.getByTestId('lengths-pair-status-0')).toHaveText('Too much skew');
   await shoot(dialog, 'lengths-report');
@@ -2521,7 +2522,7 @@ test('teardrops', async () => {
   await settle(page);
   await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
 
-  await page.getByTestId('board-teardrops').click();
+  await boardTool(page, 'board-teardrops');
   const dialog = page.getByTestId('teardrop-dialog');
   await expect(page.getByTestId('teardrop-settings')).toBeVisible();
   await shoot(dialog, 'teardrops-dialog');
@@ -2626,6 +2627,86 @@ test('board improvements', async () => {
   await close();
 });
 
+test('handling', async () => {
+  test.setTimeout(180_000);
+  freshProjects();
+  const { page, close } = await start({ settings: { theme: 'light' } });
+  await createProjectWithWizard(page, 'LED board');
+  const canvas = await openDocument(page, 'Root');
+  await page.getByTestId('guide-close').click();
+
+  // Basic parts by value in the symbol chooser.
+  const resistor: Point = [60.96 * MM, 152.4 * MM];
+  const led: Point = [91.44 * MM, 152.4 * MM];
+  await zoomAt(page, [76 * MM, 150 * MM], 4);
+  const place = async (text: string, at: Point, last = false): Promise<void> => {
+    await canvas.focus();
+    await page.keyboard.press('a');
+    await page.getByTestId('chooser-search').fill(text);
+    await expect(page.getByTestId('chooser-quick-part')).toBeVisible();
+    if (last) {
+      await page.mouse.move(10, 10);
+      await shoot(page.getByTestId('symbol-chooser'), 'schematic-quick-part');
+    }
+    await page.getByTestId('chooser-search').press('Enter');
+    await expect(page.getByTestId('symbol-chooser')).toBeHidden();
+    const [x, y] = await toScreen(canvas, at);
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+    await page.keyboard.press('Escape');
+  };
+  await place('LED red', led);
+  await place('10k 0603', resistor, true);
+  await settle(page);
+
+  // The context menu of a part.
+  const [rx, ry] = await toScreen(canvas, resistor);
+  await page.mouse.click(rx, ry, { button: 'right' });
+  await expect(page.getByTestId('canvas-menu')).toBeVisible();
+  await page.getByTestId('canvas-menu-rotate').hover();
+  await shoot(page.locator('.workspace__main'), 'schematic-context-menu');
+  await page.keyboard.press('Escape');
+
+  // The key overview.
+  await canvas.focus();
+  await page.keyboard.press('?');
+  await expect(page.getByTestId('shortcut-help')).toBeVisible();
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('shortcut-help'), 'shortcut-overview');
+  await page.keyboard.press('Escape');
+
+  // The board: its guide, the Tools menu, arranging and the context menu.
+  await openDocument(page, 'LED board');
+  await expect(page.getByTestId('board-guide')).toBeVisible();
+  await page.getByTestId('board-update').click();
+  await page.getByTestId('sync-apply').click();
+  await expect(page.getByTestId('board-guide-update')).toHaveAttribute('data-done', 'true');
+  await viewerCanvas(page).focus();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('viewer-fit').click();
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'board-guide');
+  await page.getByTestId('board-tools').click();
+  await expect(page.getByTestId('board-tools-menu')).toBeVisible();
+  await page.getByTestId('board-arrange-parts').hover();
+  await shoot(page.locator('.workspace__main'), 'layout-tools-menu');
+  await page.getByTestId('board-arrange-parts').click();
+  await expect(page.getByTestId('board-guide-place')).toHaveAttribute('data-done', 'true');
+  await closeToasts(page);
+  await page.getByTestId('viewer-fit').click();
+  await settle(page);
+  const box = await viewerCanvas(page).boundingBox();
+  await page.mouse.click((box?.x ?? 0) + 120, (box?.y ?? 0) + (box?.height ?? 400) - 120, {
+    button: 'right',
+  });
+  await expect(page.getByTestId('canvas-menu')).toBeVisible();
+  await page.getByTestId('canvas-menu-arrange').hover();
+  await shoot(page.locator('.workspace__main'), 'layout-context-menu');
+  await page.keyboard.press('Escape');
+  await close();
+});
+
 test('stitching vias', async () => {
   test.setTimeout(180_000);
   freshProjects();
@@ -2676,7 +2757,7 @@ test('stitching vias', async () => {
     await clickPoint(page, middle);
     await page.keyboard.up('Shift');
   }
-  await page.getByTestId('board-stitch').click();
+  await boardTool(page, 'board-stitch');
   const dialog = page.getByTestId('stitch-dialog');
   await expect(page.getByTestId('stitch-tracks')).toBeVisible();
   const pitch = page.getByTestId('stitch-pitch');
@@ -2738,7 +2819,7 @@ test('channels and variants', async () => {
   await expect(page.getByTestId('viewer')).toHaveAttribute('data-kind', 'pcb');
   await page.mouse.move(10, 10);
   await shoot(page.locator('.viewer__area'), 'channels-before');
-  await page.getByTestId('board-channels').click();
+  await boardTool(page, 'board-channels');
   const dialog = page.getByTestId('channels-dialog');
   await expect(page.getByTestId('channels-instances')).toBeVisible();
   await shoot(dialog, 'channels-dialog');
@@ -3467,6 +3548,14 @@ test('part catalog', async () => {
   await page.waitForTimeout(400);
   await shoot(page, 'part-catalog');
   await shoot(page.getByTestId('library-categories'), 'part-categories');
+  // A favourite: the star, and the list above the categories.
+  await page.getByTestId('part-favorite').click();
+  await page.getByTestId('library-category-@favorites').click();
+  await expect(page.locator('.library-row[data-name="Device:R"]')).toBeVisible();
+  await page.locator('.library-row[data-name="Device:R"]').click();
+  await page.mouse.move(10, 840);
+  await page.waitForTimeout(400);
+  await shoot(page, 'part-catalog-favorites');
 
   // A complete part: a microcontroller with its own package.
   await page.getByTestId('library-category-ic').click();
@@ -4088,7 +4177,7 @@ test('interoperability', async () => {
     .dblclick();
   await settle(page);
   await queueDialogAnswer(app, `${join(gerbers, copper)}\n${join(gerbers, drill)}`);
-  await page.getByTestId('board-gerber-ref').click();
+  await boardTool(page, 'board-gerber-ref');
   await page.getByTestId('gerber-ref-choose').click();
   await expect(page.getByTestId('gerber-ref-files').locator('tbody tr')).toHaveCount(2);
   // The board's own files lie where the board is: keep their coordinates.

@@ -48,7 +48,8 @@ export const boardEn = {
     room: 'Draw a room: a named area for placing parts and for rules. Two clicks draw a rectangle; / switches to a polygon.',
   },
   hints: {
-    select: 'R turns, Shift+F flips to the other side, D drags a track, Del deletes',
+    select:
+      'Click to select · drag to move · R turns · Shift+F flips to the other side · D drags a track · Del deletes · right-click for the menu · ? all keys',
     route:
       'Click fixes the route · V via and layer change · / corner first · Backspace back · Enter, double-click or Esc ends',
     routeEnded: 'Route ended · click starts the next one · Esc again: back to the select tool',
@@ -101,6 +102,17 @@ export const boardEn = {
       'The via placed when a route changes layers. Blind, buried and microvias connect only some layers; the design rules must allow them.',
     flip: 'Flip to the other side',
     lock: 'Lock (Shift+L unlocks)',
+    tools: 'Tools',
+    toolsTip: 'More board tools: setup, placement, routing and imports',
+    placeDesignators: 'Place hidden designators',
+    roomsFromSheets: 'Rooms from the schematic sheets',
+    widenTracks: 'Widen tracks to their net class',
+    lockOnly: 'Lock',
+    unlock: 'Unlock',
+    arrangeParts: 'Arrange the parts on the board',
+    arrangePartsTip:
+      'Put every part that lies outside the board outline onto the board, in rows; connected parts end up next to each other and placed parts stay where they are',
+    arrangeSelected: 'Arrange the selection on the board',
     arrange: 'Align and distribute',
     delete: 'Delete',
     update: 'Update from the schematic',
@@ -221,6 +233,28 @@ export const boardEn = {
     place: 'Place the {count} selected parts in the room',
     noRoom: 'No room left for {parts}: make the room larger.',
     fromSheetsDone: '{count|room|rooms} with the parts of their sheets',
+  },
+  guide: {
+    title: 'Your first board',
+    intro:
+      'Five steps from the schematic to a checked board. Each step ticks itself off when it is done.',
+    steps: {
+      update:
+        'Bring the parts over: Update from the schematic (the arrows in the toolbar), then Apply.',
+      place:
+        'Place them on the board: drag each part inside the outline, or right-click → Arrange the parts on the board.',
+      route:
+        'Connect the pads: press X and click from pad to pad, or let the Autorouter do it, until no ratsnest line is left.',
+      zone: 'Pour ground: press Z, click the corners of the board, choose GND, then fill the zones (Shift+B).',
+      drc: 'Check the board: run the design rules check (✓) until it finds no errors.',
+    },
+    done: 'Done! Outputs in the project toolbar makes the files for the board maker.',
+    hide: 'Hide the guide',
+  },
+  arrangeParts: {
+    done: '{count|part|parts} arranged on the board',
+    noRoom: '{count|part|parts} arranged; no room left for {parts}',
+    none: 'Every part is on the board already',
   },
   designators: {
     done: '{count|designator|designators} placed on the silkscreen',

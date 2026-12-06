@@ -224,6 +224,10 @@ export interface BoardCommands {
   readonly roomsFromSheets: () => void;
   readonly roundCorners: () => void;
   readonly fanout: () => void;
+  /** Puts the selected parts (else every part outside the outline) onto the board. */
+  readonly arrangeParts: () => void;
+  /** Shows or hides the guide of a first board. */
+  readonly guide: () => void;
 }
 
 export const activeBoard = new Store<BoardCommands | null>(null);

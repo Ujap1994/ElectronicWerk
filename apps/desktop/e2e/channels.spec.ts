@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { APP_DIR, launchApp, queueDialogAnswer, type LaunchedApp } from './fixtures';
-import { settle } from './viewer-helpers';
+import { boardTool, settle } from './viewer-helpers';
 
 const REPO = resolve(APP_DIR, '../..');
 
@@ -62,7 +62,7 @@ test('copies the layout of one channel to the others', async () => {
   await page.locator('[data-testid^="tree-doc:"]', { hasText: 'Board' }).first().dblclick();
   await settle(page);
 
-  await page.getByTestId('board-channels').click();
+  await boardTool(page, 'board-channels');
   const dialog = page.getByTestId('channels-dialog');
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('channels-instances').locator('tbody tr')).toHaveCount(3);

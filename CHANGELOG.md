@@ -20,8 +20,47 @@ project uses [Semantic Versioning](https://semver.org/).
   schematic, parts and libraries, board layout, routing, rules and checks,
   manufacturing, 3D and mechanics, and exchange; the home page shows what
   ElectronicWerk does today.
+- **Context menu** in the schematic and layout editors: a right click (or
+  the menu key, Shift+F10) offers what can be done with the selection or at
+  the pointer — rotate, mirror or flip, lock, highlight the net, copy,
+  delete; on empty space paste, the tools, the board update, arranging, the
+  checks — each with its key. Dragging with the right button still moves the
+  view.
+- **Basic parts by value**: typing `10k 0603`, `100n`, `10uH 1206` or
+  `LED red` in the schematic's **Add symbol** dialog offers the part with
+  its value and package, made in the project library without the base
+  library (engine: `library.quickPart`).
+- **Packages for the starter symbols**: a new project's `R`, `C`, `LED`,
+  `L`, `D`, `C_Polarized`, `Q_NPN_BCE` and connectors come with a package
+  from the footprint wizard, so a first board needs no base library.
+- **Arrange the parts on the board** (Tools menu, context menu, command
+  palette): parts outside the outline go onto the board in rows, connected
+  parts next to each other and around the parts already placed.
+- **Your first board**: a guide on a new board with five steps from the
+  board update to a clean design rules check, ticked off by themselves.
+- **Keyboard overview**: <kbd>?</kbd> on the drawing lists every key of the
+  editor, with the keys set in the settings.
+- **Favourites and recently used parts** in the part catalog (a star next
+  to a part's name); the catalog's footprint preview leaves out `REF**` and
+  the value.
+- **Learn** on the start screen: the tutorial, the documentation and a
+  reminder of the context menu and <kbd>?</kbd>.
 
 ### Changed
+
+- The layout editor's toolbar keeps the buttons used all the time; setup,
+  placement, routing and import tools moved into a **Tools** menu with their
+  names, in groups (the toolbar needed three rows at 1280 pixels).
+- The hint of the active tool shows in full in a bar at the bottom of the
+  drawing instead of being cut off in the status line; it mentions the
+  context menu and <kbd>?</kbd>.
+- The layer list beside the drawing folds away (and is shorter), so the
+  properties below it have room.
+- The number of open duplicate decisions in the library no longer shows as
+  a warning badge; the catalog works without them.
+- The autorouter leaves out end segments shorter than half the track width
+  (stubs of a few micrometres at pads and vias); the track's round end still
+  covers the pad centre.
 
 - The minimum silkscreen line width of new projects and of the board-maker
   presets is 0.12 mm, the width of KiCad's library footprints, so stock

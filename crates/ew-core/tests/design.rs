@@ -231,7 +231,14 @@ fn builds_a_circuit_from_schematic_to_routed_board() {
         json!({"min": [0.0, 0.0], "max": [40.0, 30.0]})
     );
     let arranged = call(&mut engine, "design.arrange", Value::Null);
-    assert_eq!(arranged["placed"], json!(["C7", "D1", "R1"]));
+    let mut placed: Vec<&str> = arranged["placed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    placed.sort_unstable();
+    assert_eq!(placed, ["C7", "D1", "R1"]);
     let board = call(&mut engine, "design.board", Value::Null);
     assert!(
         board["footprints"]
@@ -269,6 +276,110 @@ fn builds_a_circuit_from_schematic_to_routed_board() {
     let board = call(&mut engine, "design.board", Value::Null);
     assert_eq!(board["unrouted"], 3);
     assert_eq!(board["tracks"], 0);
+}
+
+#[test]
+fn arranging_keeps_clear_of_placed_parts_and_puts_connected_ones_together() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = Engine::without_journal();
+    new_project(&mut engine, dir.path());
+    for _ in 0..4 {
+        call(
+            &mut engine,
+            "design.place",
+            json!({"symbol": "R", "footprint": "0805"}),
+        );
+    }
+    // R4 hangs on R1; R2 and R3 are on their own.
+    call(
+        &mut engine,
+        "design.connect",
+        json!({"net": "MID", "pins": ["R1.2", "R4.1"]}),
+    );
+    call(&mut engine, "design.updateBoard", Value::Null);
+    // R2 sits where the first row starts.
+    call(
+        &mut engine,
+        "design.placeFootprint",
+        json!({"designator": "R2", "at": [3.7, 27.0]}),
+    );
+    let arranged = call(&mut engine, "design.arrange", Value::Null);
+    let placed: Vec<&str> = arranged["placed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let r1 = placed.iter().position(|d| *d == "R1").unwrap();
+    let r4 = placed.iter().position(|d| *d == "R4").unwrap();
+    assert_eq!(
+        r1.abs_diff(r4),
+        1,
+        "connected parts follow each other: {placed:?}"
+    );
+    assert!(!placed.contains(&"R2"), "R2 was on the board already");
+    let board = call(&mut engine, "design.board", Value::Null);
+    let at = |designator: &str| -> (f64, f64) {
+        let fp = board["footprints"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["designator"] == designator)
+            .unwrap();
+        (fp["at"][0].as_f64().unwrap(), fp["at"][1].as_f64().unwrap())
+    };
+    let r2 = at("R2");
+    for other in ["R1", "R3", "R4"] {
+        let p = at(other);
+        assert!(
+            (p.0 - r2.0).abs() > 3.0 || (p.1 - r2.1).abs() > 1.5,
+            "{other} at {p:?} overlaps R2 at {r2:?}"
+        );
+    }
+}
+
+#[test]
+fn quick_parts_bring_value_and_package() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = Engine::without_journal();
+    new_project(&mut engine, dir.path());
+    let part = call(
+        &mut engine,
+        "library.quickPart",
+        json!({"symbol": "R", "value": "4k7", "package": "0603"}),
+    );
+    assert_eq!(part["component"], "R_4k7_0603");
+    assert_eq!(part["footprint"], "Chip_0603_1608Metric");
+    assert_eq!(part["added"], true);
+    let again = call(
+        &mut engine,
+        "library.quickPart",
+        json!({"symbol": "R", "value": "4k7", "package": "0603"}),
+    );
+    assert_eq!(again["added"], false);
+    let placed = call(
+        &mut engine,
+        "design.place",
+        json!({"component": "R_4k7_0603"}),
+    );
+    assert_eq!(placed["value"], "4k7");
+    assert_eq!(placed["footprint"], "Chip_0603_1608Metric");
+    assert!(
+        error(
+            &mut engine,
+            "library.quickPart",
+            json!({"symbol": "PWR_FLAG", "value": "x", "package": "0603"})
+        )
+        .contains("not a basic part")
+    );
+    assert!(
+        error(
+            &mut engine,
+            "library.quickPart",
+            json!({"symbol": "C", "value": "100n", "package": "0604"})
+        )
+        .contains("not a package")
+    );
 }
 
 #[test]

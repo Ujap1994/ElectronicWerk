@@ -49,3 +49,15 @@ export async function zoomAt(page: Page, at: Point, notches: number): Promise<vo
   }
   await settle(page);
 }
+
+/**
+ * Runs a board tool of the Tools menu of the layout editor (`board-stitch`,
+ * `board-setup` …): opens the menu first when the item is not shown.
+ */
+export async function boardTool(page: Page, testId: string): Promise<void> {
+  const item = page.getByTestId(testId);
+  if (!(await item.isVisible())) {
+    await page.getByTestId('board-tools').click();
+  }
+  await item.click();
+}

@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon';
 import { useProject } from '../project/ProjectProvider';
 import { activeSheet } from '../schematic/stores';
 import { useAppState } from '../state';
+import { favoriteParts, markUsed, partKey, toggleFavorite } from './favorites';
 import { modelPlacement, previewBoard } from './LibraryDetails';
 import { ModelPreview } from './ModelPreview';
 import { ScenePreview } from './ScenePreview';
@@ -33,6 +34,7 @@ export function PartDetails({
   const [chosen, setChosen] = useState<number | null>(null);
   const [footprint, setFootprint] = useState<EntryDetails | null>(null);
   const [tab, setTab] = useState<'2d' | '3d'>('2d');
+  const favorites = useSyncExternalStore(favoriteParts.subscribe, favoriteParts.get);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,8 +97,15 @@ export function PartDetails({
       .join(' · ');
   const footprintId = chosen !== null && chosen > 0 ? chosen : null;
   // Placing needs no message: the part hangs at the pointer.
-  const add = async (quiet = false): Promise<{ component: string; symbol: string } | null> =>
-    addPart(id, packages.fixed ? null : footprintId, quiet);
+  const key = partKey(symbol.library, symbol.name);
+  const favorite = favorites.includes(key);
+  const add = async (quiet = false): Promise<{ component: string; symbol: string } | null> => {
+    const part = await addPart(id, packages.fixed ? null : footprintId, quiet);
+    if (part !== null) {
+      markUsed(key);
+    }
+    return part;
+  };
 
   return (
     <div
@@ -109,6 +118,19 @@ export function PartDetails({
           {symbol.name}
         </h2>
         <span className="library-details__library">{symbol.library}</span>
+        <button
+          type="button"
+          className="icon-button part-details__star"
+          aria-pressed={favorite}
+          aria-label={favorite ? t('library.unfavorite') : t('library.favorite')}
+          title={favorite ? t('library.unfavorite') : t('library.favorite')}
+          data-testid="part-favorite"
+          onClick={() => {
+            toggleFavorite(key);
+          }}
+        >
+          <Icon name="star" size={18} />
+        </button>
       </header>
       {symbol.description !== '' && (
         <p className="part-details__description">{symbol.description}</p>
@@ -185,6 +207,7 @@ export function PartDetails({
               key={footprintId}
               id={footprintId}
               label={shown?.name ?? ''}
+              plain
               testId="part-footprint"
             />
           )}

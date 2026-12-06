@@ -181,6 +181,17 @@ test('the part catalog: categories, packages, add and place with the package', a
   await expect(page.getByTestId('library-manager')).toBeVisible();
   await expect(page.getByTestId('library-kind-part')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('library-search')).toHaveValue('LM');
+
+  // The part placed above is among the recently used ones; the star makes
+  // it a favourite.
+  await page.getByTestId('library-search').fill('');
+  await page.getByTestId('library-category-@recent').click();
+  await row(page, 'Demo:R').click();
+  await page.getByTestId('part-favorite').click();
+  await expect(page.getByTestId('part-favorite')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('library-category-@favorites').click();
+  await expect(page.getByTestId('library-category-@favorites')).toContainText('1');
+  await expect(row(page, 'Demo:R')).toBeVisible();
 });
 
 test('downloads the library and its 3D models from a release', async () => {

@@ -44,6 +44,8 @@ export interface SearchQuery {
   readonly includeMerged?: boolean;
   /** A part category (`passive/resistor`, `ic/mcu/ST`; `*`: every part). */
   readonly category?: string;
+  /** Only these entries (`library:name`), in this order. */
+  readonly names?: readonly string[];
   readonly offset: number;
   readonly limit: number;
 }

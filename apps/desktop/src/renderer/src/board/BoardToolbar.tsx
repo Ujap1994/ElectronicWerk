@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import type { MessageKey } from '@shared/i18n';
 
+import { ContextMenu, SEPARATOR, type MenuEntry } from '../components/ContextMenu';
 import { Icon, type IconName } from '../components/Icon';
 import { useAppState } from '../state';
 import type { BoardEditor, BoardTool, RouteMode, ViaChoice } from './editor';
@@ -377,6 +378,120 @@ function ArrangeMenu({
 }
 
 /** Edit actions and board commands in the view toolbar. */
+/**
+ * The board tools that are not needed all the time, with their names, in
+ * groups: the board, placement, routing and imports.
+ */
+function ToolsMenu({ commands }: { readonly commands: BoardCommands }): ReactNode {
+  const { t } = useAppState();
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const item = (
+    id: string,
+    icon: IconName,
+    label: MessageKey,
+    run: () => void,
+    tip?: MessageKey,
+  ): MenuEntry => ({
+    id,
+    icon,
+    label: t(label),
+    run,
+    ...(tip === undefined ? {} : { tip: t(tip) }),
+  });
+  const entries: MenuEntry[] = [
+    item('setup', 'setup', 'board.actions.setup', commands.setup),
+    item('guide', 'guide', 'board.guide.title', commands.guide),
+    SEPARATOR,
+    item(
+      'arrange-parts',
+      'distribute',
+      'board.actions.arrangeParts',
+      commands.arrangeParts,
+      'board.actions.arrangePartsTip',
+    ),
+    item('place-designators', 'text', 'board.actions.placeDesignators', commands.placeDesignators),
+    item('rooms-from-sheets', 'room', 'board.actions.roomsFromSheets', commands.roomsFromSheets),
+    item(
+      'channels',
+      'channels',
+      'board.actions.channels',
+      commands.channels,
+      'board.actions.channelsTip',
+    ),
+    SEPARATOR,
+    item('fanout', 'fanout', 'board.actions.fanout', commands.fanout, 'board.actions.fanoutTip'),
+    item(
+      'lengths',
+      'length',
+      'board.actions.lengths',
+      commands.lengths,
+      'board.actions.lengthsTip',
+    ),
+    item(
+      'round-corners',
+      'roundCorners',
+      'board.actions.roundCorners',
+      commands.roundCorners,
+      'board.actions.roundCornersTip',
+    ),
+    item(
+      'teardrops',
+      'teardrop',
+      'board.actions.teardrops',
+      commands.teardrops,
+      'board.actions.teardropsTip',
+    ),
+    item('widen-tracks', 'track', 'board.actions.widenTracks', commands.widenTracks),
+    item('stitch', 'stitch', 'board.actions.stitch', commands.stitch, 'board.actions.stitchTip'),
+    SEPARATOR,
+    item('dxf', 'importFile', 'board.actions.dxf', commands.importDxf),
+    item(
+      'gerber-ref',
+      'layers',
+      'board.actions.gerberRef',
+      commands.gerberReference,
+      'board.actions.gerberRefTip',
+    ),
+    item('picture', 'image', 'board.picture.open', commands.picture, 'board.picture.openTip'),
+  ];
+  return (
+    <>
+      <button
+        type="button"
+        className="viewer-tool viewer-tool--text"
+        aria-haspopup="menu"
+        aria-expanded={at !== null}
+        title={t('board.actions.toolsTip')}
+        data-testid="board-tools"
+        onClick={(event) => {
+          if (at !== null) {
+            setAt(null);
+            return;
+          }
+          const rect = event.currentTarget.getBoundingClientRect();
+          setAt({ x: rect.left, y: rect.bottom + 2 });
+        }}
+      >
+        <Icon name="more" size={18} />
+        <span>{t('board.actions.tools')}</span>
+      </button>
+      {at !== null && (
+        <ContextMenu
+          x={at.x}
+          y={at.y}
+          entries={entries}
+          label={t('board.actions.tools')}
+          testId="board-tools-menu"
+          itemPrefix="board-"
+          onClose={() => {
+            setAt(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function BoardActions({
   editor,
   commands,
@@ -528,81 +643,11 @@ export function BoardActions({
         }}
       />
       <Button
-        icon="setup"
-        label={t('board.actions.setup')}
-        tip={t('board.actions.setup')}
-        testId="board-setup"
-        onClick={commands.setup}
-      />
-      <Button
         icon="rules"
         label={t('board.actions.rules')}
         tip={t('board.actions.rules')}
         testId="board-rules"
         onClick={commands.rules}
-      />
-      <Button
-        icon="importFile"
-        label={t('board.actions.dxf')}
-        tip={t('board.actions.dxf')}
-        testId="board-dxf"
-        onClick={commands.importDxf}
-      />
-      <Button
-        icon="image"
-        label={t('board.picture.open')}
-        tip={t('board.picture.openTip')}
-        testId="board-picture"
-        onClick={commands.picture}
-      />
-      <Button
-        icon="layers"
-        label={t('board.actions.gerberRef')}
-        tip={t('board.actions.gerberRefTip')}
-        testId="board-gerber-ref"
-        onClick={commands.gerberReference}
-      />
-      <Button
-        icon="channels"
-        label={t('board.actions.channels')}
-        tip={t('board.actions.channelsTip')}
-        testId="board-channels"
-        onClick={commands.channels}
-      />
-      <Button
-        icon="stitch"
-        label={t('board.actions.stitch')}
-        tip={t('board.actions.stitchTip')}
-        testId="board-stitch"
-        onClick={commands.stitch}
-      />
-      <Button
-        icon="teardrop"
-        label={t('board.actions.teardrops')}
-        tip={t('board.actions.teardropsTip')}
-        testId="board-teardrops"
-        onClick={commands.teardrops}
-      />
-      <Button
-        icon="fanout"
-        label={t('board.actions.fanout')}
-        tip={t('board.actions.fanoutTip')}
-        testId="board-fanout"
-        onClick={commands.fanout}
-      />
-      <Button
-        icon="roundCorners"
-        label={t('board.actions.roundCorners')}
-        tip={t('board.actions.roundCornersTip')}
-        testId="board-round-corners"
-        onClick={commands.roundCorners}
-      />
-      <Button
-        icon="length"
-        label={t('board.actions.lengths')}
-        tip={t('board.actions.lengthsTip')}
-        testId="board-lengths"
-        onClick={commands.lengths}
       />
       <Button
         icon="track"
@@ -611,6 +656,7 @@ export function BoardActions({
         testId="board-autorouter"
         onClick={commands.autorouter}
       />
+      <ToolsMenu commands={commands} />
     </>
   );
 }

@@ -1081,6 +1081,7 @@ fn board_summary(project: &Project, params: &BoardParams) -> Result<Outcome, Eng
         "footprints": footprints,
         "tracks": pcb.tracks.len(),
         "vias": pcb.vias.len(),
+        "zones": pcb.zones.iter().filter(|zone| zone.keepout.is_none()).count(),
         "unrouted": connectivity.airwires.len(),
     })))
 }
@@ -1244,6 +1245,10 @@ struct ArrangeParams {
     /// Only these parts (default: every footprint that is not on the board).
     #[serde(default)]
     designators: Option<Vec<String>>,
+    /// Only these footprints, by object id (the editor's selection; other
+    /// selected objects are left out).
+    #[serde(default)]
+    ids: Option<Vec<String>>,
     /// Gap between footprints in millimetres.
     #[serde(default = "default_gap")]
     gap: f64,
@@ -1264,6 +1269,14 @@ fn arrange(project: &Project, params: &ArrangeParams) -> Result<Outcome, EngineE
         x >= area.min.x && x <= area.max.x && y >= area.min.y && y <= area.max.y
     };
     let mut chosen: Vec<FootprintInstance> = match &params.designators {
+        None if params.ids.is_some() => {
+            let ids: BTreeSet<&str> = params.ids.iter().flatten().map(String::as_str).collect();
+            pcb.footprints
+                .iter()
+                .filter(|fp| ids.contains(fp.id.to_string().as_str()) && !fp.locked)
+                .cloned()
+                .collect()
+        }
         Some(list) => list
             .iter()
             .map(|d| {
@@ -1282,8 +1295,17 @@ fn arrange(project: &Project, params: &ArrangeParams) -> Result<Outcome, EngineE
             .collect(),
     };
     chosen.sort_by(|a, b| ew_schematic::connectivity::natural_cmp(&a.designator, &b.designator));
+    let chosen = connected_order(pcb, chosen);
     let gap = fl(nm(params.gap.max(0.0)));
     let margin = 1_000_000.0_f64.max(gap);
+    // Parts already on the board stay where they are; the rows go around them.
+    let moving: BTreeSet<Id> = chosen.iter().map(|fp| fp.id).collect();
+    let obstacles: Vec<BBox> = pcb
+        .footprints
+        .iter()
+        .filter(|fp| inside(fp) && !moving.contains(&fp.id))
+        .map(|fp| ew_pcb::edit::footprint_box(fp).grow(gap / 2.0))
+        .collect();
     let mut stage = Stage::new(project);
     let mut x = area.min.x + margin;
     let mut y = area.max.y - margin;
@@ -1293,27 +1315,106 @@ fn arrange(project: &Project, params: &ArrangeParams) -> Result<Outcome, EngineE
     for fp in &chosen {
         let bbox = ew_pcb::edit::footprint_box(fp);
         let (w, h) = (bbox.max.x - bbox.min.x, bbox.max.y - bbox.min.y);
-        if x + w > area.max.x - margin && x > area.min.x + margin {
-            x = area.min.x + margin;
-            y -= row_height + gap;
-            row_height = 0.0;
-        }
-        if y - h < area.min.y + margin {
+        let spot = loop {
+            if x + w > area.max.x - margin && x > area.min.x + margin {
+                x = area.min.x + margin;
+                y -= row_height.max(1_000_000.0) + gap;
+                row_height = 0.0;
+            }
+            if y - h < area.min.y + margin {
+                break None;
+            }
+            let rect = BBox {
+                min: V::new(x, y - h),
+                max: V::new(x + w, y),
+            }
+            .grow(gap / 2.0);
+            match obstacles.iter().find(|ob| ob.intersects(rect)) {
+                Some(ob) => x = (ob.max.x + gap / 2.0).max(x) + 1.0,
+                None => break Some((x, y)),
+            }
+        };
+        let Some((x0, y0)) = spot else {
             overflow.push(fp.designator.clone());
             continue;
-        }
+        };
         // The footprint's origin relative to its box.
         let origin = V::new(fl(fp.at.x) - bbox.min.x, fl(fp.at.y) - bbox.max.y);
-        let at = Point::new(rnd(x + origin.x), rnd(y + origin.y));
+        let at = Point::new(rnd(x0 + origin.x), rnd(y0 + origin.y));
         put(&mut stage, doc, &fp.designator, at, None, None)?;
         placed.push(fp.designator.clone());
-        x += w + gap;
+        x = x0 + w + gap;
         row_height = row_height.max(h);
     }
     Ok(stage.commit(
         labels::PLACE_FOOTPRINTS,
         json!({ "placed": placed, "noRoom": overflow }),
     ))
+}
+
+/// Orders footprints so that connected ones follow each other: the part
+/// with the most pads first, then always the one most connected to those
+/// already taken (a net counts less the more pads it has, so ground and
+/// supply nets do not pull everything together). Ties keep the given order.
+fn connected_order(pcb: &Pcb, parts: Vec<FootprintInstance>) -> Vec<FootprintInstance> {
+    let mut pads_of_net: BTreeMap<Id, usize> = BTreeMap::new();
+    for fp in &pcb.footprints {
+        for pad in &fp.pads {
+            if let Some(net) = pad.net {
+                *pads_of_net.entry(net).or_default() += 1;
+            }
+        }
+    }
+    let nets: Vec<BTreeSet<Id>> = parts
+        .iter()
+        .map(|fp| fp.pads.iter().filter_map(|pad| pad.net).collect())
+        .collect();
+    let weight = |net: &Id| {
+        let pads = pads_of_net.get(net).copied().unwrap_or(1);
+        if pads < 2 {
+            0.0
+        } else {
+            1.0 / f64::from(u32::try_from(pads - 1).unwrap_or(u32::MAX))
+        }
+    };
+    let mut taken = vec![false; parts.len()];
+    let mut taken_nets: BTreeSet<Id> = BTreeSet::new();
+    let mut order = Vec::with_capacity(parts.len());
+    while order.len() < parts.len() {
+        let mut best: Option<(usize, f64)> = None;
+        for (index, part_nets) in nets.iter().enumerate() {
+            if taken[index] {
+                continue;
+            }
+            let shared: f64 = part_nets
+                .iter()
+                .filter(|net| taken_nets.contains(*net))
+                .map(weight)
+                .sum();
+            // Nothing connected yet: start a new cluster with the biggest part.
+            let score = if shared > 0.0 {
+                shared + 1_000.0
+            } else {
+                parts.get(index).map_or(0.0, |fp| {
+                    f64::from(u32::try_from(fp.pads.len()).unwrap_or(u32::MAX))
+                })
+            };
+            if best.is_none_or(|(_, best_score)| score > best_score) {
+                best = Some((index, score));
+            }
+        }
+        let Some((index, _)) = best else { break };
+        taken[index] = true;
+        if let Some(part_nets) = nets.get(index) {
+            taken_nets.extend(part_nets.iter().copied());
+        }
+        order.push(index);
+    }
+    let mut slots: Vec<Option<FootprintInstance>> = parts.into_iter().map(Some).collect();
+    order
+        .into_iter()
+        .filter_map(|index| slots.get_mut(index).and_then(Option::take))
+        .collect()
 }
 
 #[derive(Deserialize, Default)]

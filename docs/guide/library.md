@@ -97,7 +97,28 @@ package's footprint in 2D and 3D.
   `100n`) in the properties.
 
 The schematic's place dialog (<kbd>A</kbd>) leads here as well: **Part
-catalog…** opens the catalog with what you typed.
+catalog…** opens the catalog with what you typed. For a plain resistor,
+capacitor, inductor or LED you need neither: type its value there
+([basic parts by value](./schematic-editor#basic-parts-by-value)).
+
+### Favourites and recently used parts
+
+Above the categories:
+
+- **★ Favorites** lists the parts you marked with the **star** next to a
+  part's name. Click the star again to take a part off the list.
+- **Recently used** lists the last 20 parts you added or placed, the latest
+  first.
+
+![A favourite resistor: the star next to its name and the Favorites list](/screenshots/part-catalog-favorites.png)
+
+Both lists belong to this computer, not to a project, so they are the same in
+every project. They hold the library and the name of each part (`Device:R`),
+so they survive an update of the library; a part the library no longer has
+drops out of the list.
+
+The search field keeps your last search while the app runs; when you come
+back, the text is selected, so typing replaces it.
 
 ## Setting up the library
 

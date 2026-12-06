@@ -24,10 +24,19 @@ The cards are the entry points into your work:
 | **Import Gerber files**  | [Build an editable board](./gerber-import) from Gerber, drill and netlist files |
 | **Library**              | Search the symbols, footprints and 3D models of the [base library](./library)   |
 
-New to ElectronicWerk? [Your first board](./tutorial) walks through a whole
-design. With the [GitHub integration](./github) switched on, an **Open from
+With the [GitHub integration](./github) switched on, an **Open from
 GitHub** card [downloads a project](./github#opening-a-project-from-github)
 from GitHub.
+
+### Learn
+
+New to ElectronicWerk? The **Learn** cards below the actions open:
+
+| Card                  | What it opens                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Your first board**  | The [tutorial](./tutorial) with its videos: from an empty project to the files for the board maker               |
+| **Documentation**     | This documentation, in your web browser                                                                          |
+| **Right-click and ?** | A reminder: in the editors, a right click opens the context menu, and <kbd>?</kbd> lists every key of the editor |
 
 ### Recent projects
 

@@ -2,7 +2,7 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 
 import type { ViewerController } from '../viewer/controller';
 import { layerLabel } from '../viewer/labels';
-import { netColorsShown } from '../viewer/net-colors';
+import { layersOpen, netColorsShown, setLayersOpen } from '../viewer/net-colors';
 import { useAppState } from '../state';
 import { Icon } from './Icon';
 
@@ -16,6 +16,7 @@ export function LayerPanel({
   readonly hasNetColors?: boolean;
 }): ReactNode {
   const showNetColors = useSyncExternalStore(netColorsShown.subscribe, netColorsShown.get);
+  const open = useSyncExternalStore(layersOpen.subscribe, layersOpen.get);
   const { t } = useAppState();
   const snapshot = useSyncExternalStore(controller.subscribe, controller.snapshot);
   const { layers, active } = snapshot;
@@ -27,88 +28,111 @@ export function LayerPanel({
   return (
     <section className="viewer-panel" aria-label={board ? t('viewer.layers') : t('viewer.display')}>
       <header className="viewer-panel__header">
-        <Icon name="layers" size={16} />
-        <h2 className="viewer-panel__title">{board ? t('viewer.layers') : t('viewer.display')}</h2>
-        <div className="viewer-panel__actions">
+        <h2 className="viewer-panel__title">
           <button
             type="button"
-            className="button button--small"
-            data-testid="layers-show-all"
+            className="viewer-panel__toggle"
+            aria-expanded={open}
+            title={open ? t('viewer.collapse') : t('viewer.expand')}
+            data-testid="layers-toggle"
             onClick={() => {
-              controller.setAllVisible(true);
+              setLayersOpen(!open);
             }}
           >
-            {t('viewer.showAll')}
+            <Icon name="chevron" size={14} className="viewer-panel__chevron" />
+            <Icon name="layers" size={16} />
+            {board ? t('viewer.layers') : t('viewer.display')}
           </button>
-          {board && (
+        </h2>
+        {!open && activeLayer !== undefined && (
+          <span className="viewer-panel__note" data-testid="layers-active">
+            {layerLabel(t, activeLayer.key, activeLayer.name)}
+          </span>
+        )}
+        {open && (
+          <div className="viewer-panel__actions">
             <button
               type="button"
               className="button button--small"
-              data-testid="layers-only-active"
+              data-testid="layers-show-all"
               onClick={() => {
-                controller.setAllVisible(false);
+                controller.setAllVisible(true);
               }}
             >
-              {t('viewer.onlyActive')}
+              {t('viewer.showAll')}
             </button>
-          )}
-        </div>
+            {board && (
+              <button
+                type="button"
+                className="button button--small"
+                data-testid="layers-only-active"
+                onClick={() => {
+                  controller.setAllVisible(false);
+                }}
+              >
+                {t('viewer.onlyActive')}
+              </button>
+            )}
+          </div>
+        )}
       </header>
-      <ul className="layer-list" data-testid="layer-list">
-        {layers.map((layer) => {
-          const name = layerLabel(t, layer.key, layer.name);
-          const isActive = layer.index === active;
-          return (
-            <li
-              key={layer.key}
-              className="layer-list__row"
-              data-active={isActive}
-              data-visible={layer.visible}
-              data-empty={layer.empty}
-              data-testid={`layer-${layer.key}`}
-            >
-              <button
-                type="button"
-                className="layer-list__eye"
-                aria-pressed={layer.visible}
-                aria-label={t('viewer.toggleLayer', { name })}
-                title={t('viewer.toggleLayer', { name })}
-                data-testid={`layer-toggle-${layer.key}`}
-                onClick={() => {
-                  controller.setLayerVisible(layer.index, !layer.visible);
-                }}
-              >
-                <Icon name={layer.visible ? 'eye' : 'eyeOff'} size={16} />
-              </button>
-              <span
-                className="layer-list__swatch"
-                style={{ backgroundColor: layer.color, opacity: layer.visible ? 1 : 0.35 }}
-                aria-hidden="true"
-              />
-              <button
-                type="button"
-                className="layer-list__name"
+      {open && (
+        <ul className="layer-list" data-testid="layer-list">
+          {layers.map((layer) => {
+            const name = layerLabel(t, layer.key, layer.name);
+            const isActive = layer.index === active;
+            return (
+              <li
+                key={layer.key}
+                className="layer-list__row"
+                data-active={isActive}
+                data-visible={layer.visible}
                 data-empty={layer.empty}
-                aria-pressed={isActive}
-                title={t('viewer.activate', { name })}
-                data-testid={`layer-activate-${layer.key}`}
-                onClick={() => {
-                  controller.setActive(isActive ? null : layer.index);
-                }}
+                data-testid={`layer-${layer.key}`}
               >
-                {name}
-              </button>
-              {isActive && <span className="layer-list__badge">{t('viewer.active')}</span>}
-              {!isActive && layer.empty && (
-                <span className="layer-list__badge layer-list__badge--muted">
-                  {t('viewer.emptyLayer')}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {activeLayer !== undefined && (
+                <button
+                  type="button"
+                  className="layer-list__eye"
+                  aria-pressed={layer.visible}
+                  aria-label={t('viewer.toggleLayer', { name })}
+                  title={t('viewer.toggleLayer', { name })}
+                  data-testid={`layer-toggle-${layer.key}`}
+                  onClick={() => {
+                    controller.setLayerVisible(layer.index, !layer.visible);
+                  }}
+                >
+                  <Icon name={layer.visible ? 'eye' : 'eyeOff'} size={16} />
+                </button>
+                <span
+                  className="layer-list__swatch"
+                  style={{ backgroundColor: layer.color, opacity: layer.visible ? 1 : 0.35 }}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  className="layer-list__name"
+                  data-empty={layer.empty}
+                  aria-pressed={isActive}
+                  title={t('viewer.activate', { name })}
+                  data-testid={`layer-activate-${layer.key}`}
+                  onClick={() => {
+                    controller.setActive(isActive ? null : layer.index);
+                  }}
+                >
+                  {name}
+                </button>
+                {isActive && <span className="layer-list__badge">{t('viewer.active')}</span>}
+                {!isActive && layer.empty && (
+                  <span className="layer-list__badge layer-list__badge--muted">
+                    {t('viewer.emptyLayer')}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open && activeLayer !== undefined && (
         <label className="viewer-panel__opacity">
           <span>
             {t('viewer.opacity', { name: layerLabel(t, activeLayer.key, activeLayer.name) })}
@@ -127,7 +151,7 @@ export function LayerPanel({
           <output>{Math.round(activeLayer.opacity * 100)}&#8239;%</output>
         </label>
       )}
-      {hasNetColors && (
+      {open && hasNetColors && (
         <label className="viewer-panel__check">
           <input
             type="checkbox"

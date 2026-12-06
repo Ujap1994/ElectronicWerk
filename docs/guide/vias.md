@@ -63,7 +63,7 @@ change places while [routing](./routing#vias-and-layer-changes):
 | Microvia              | Places a microvia between neighbouring layers only; choose the next layer with **Page Up** or **Page Down**. |
 
 A blind, buried or microvia only needs room on its own layers: copper on the
-layers it does not reach is no obstacle. The status line tells you when the
+layers it does not reach is no obstacle. The hint bar tells you when the
 design rules do not allow the chosen type, when a microvia would skip a
 layer, or when no via fits at the end of the route.
 

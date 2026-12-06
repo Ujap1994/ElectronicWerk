@@ -239,9 +239,7 @@ pub fn build(options: &NewProject) -> Result<Project, EngineError> {
 
     let mut library = Library::new(Id::random(), "Project library");
     // Common parts, so a first schematic works without the base library.
-    for def in ew_schematic::starter::starter_symbols() {
-        library.symbols.insert(def);
-    }
+    add_starter_parts(&mut library);
     let mut pcb_id = None;
     if let Some(defaults) = template.board {
         let mut settings = options.board.unwrap_or(defaults);
@@ -282,6 +280,50 @@ pub fn build(options: &NewProject) -> Result<Project, EngineError> {
     );
     rename_documents(&mut project, &options.names);
     Ok(project)
+}
+
+/// The default package of each starter symbol: a footprint wizard preset.
+/// The push button and the power flag have none (no common package; no part).
+pub const STARTER_PACKAGES: &[(&str, &str)] = &[
+    ("R", "0805"),
+    ("C", "0805"),
+    ("C_Polarized", "1206"),
+    ("L", "1206"),
+    ("D", "1206"),
+    ("LED", "0805"),
+    ("Q_NPN_BCE", "TO-92"),
+    ("Conn_01x02", "Pin header 1x02 2.54 mm"),
+    ("Conn_01x03", "Pin header 1x03 2.54 mm"),
+];
+
+/// The starter symbols, each with its default package generated into the
+/// library, so a first board needs no base library either.
+fn add_starter_parts(library: &mut Library) {
+    let presets = ew_libedit::wizard::presets();
+    for mut def in ew_schematic::starter::starter_symbols() {
+        let preset = STARTER_PACKAGES
+            .iter()
+            .find(|(symbol, _)| *symbol == def.name)
+            .and_then(|(_, package)| presets.iter().find(|preset| preset.name == *package));
+        if let Some(preset) = preset {
+            let name = ew_libedit::wizard::suggest_name(&preset.wizard);
+            let exists = library.footprints.iter().any(|fp| fp.name == name);
+            if exists || add_generated(library, &preset.wizard, &name) {
+                def.footprint = Some(name);
+            }
+        }
+        library.symbols.insert(def);
+    }
+}
+
+fn add_generated(library: &mut Library, wizard: &ew_libedit::wizard::Wizard, name: &str) -> bool {
+    match ew_libedit::wizard::generate(wizard, name) {
+        Ok(def) => {
+            library.footprints.insert(def);
+            true
+        }
+        Err(_) => false,
+    }
 }
 
 fn add(project: &mut Project, document: Document, path: &str) {
@@ -433,6 +475,47 @@ mod tests {
             units: Units::Mm,
             names: DocumentNames::default(),
         }
+    }
+
+    #[test]
+    fn starter_symbols_come_with_their_packages() {
+        let project = build(&new("board-2l")).unwrap();
+        let library = project
+            .documents
+            .values()
+            .find_map(|document| match document {
+                Document::Library(library) => Some(library),
+                _ => None,
+            })
+            .unwrap();
+        for (symbol, _) in STARTER_PACKAGES {
+            let def = library
+                .symbols
+                .iter()
+                .find(|def| def.name == *symbol)
+                .unwrap();
+            let footprint = def
+                .footprint
+                .as_deref()
+                .unwrap_or_else(|| panic!("{symbol}"));
+            let fp = library
+                .footprints
+                .iter()
+                .find(|fp| fp.name == footprint)
+                .unwrap();
+            // Every pin of the symbol has its pad.
+            for unit in &def.units {
+                for pin in &unit.pins {
+                    assert!(
+                        fp.pads.iter().any(|pad| pad.number == pin.number),
+                        "{symbol} pin {} on {footprint}",
+                        pin.number
+                    );
+                }
+            }
+        }
+        let resistor = library.symbols.iter().find(|def| def.name == "R").unwrap();
+        assert_eq!(resistor.footprint.as_deref(), Some("Chip_0805_2013Metric"));
     }
 
     #[test]

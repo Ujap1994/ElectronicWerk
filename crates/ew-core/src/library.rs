@@ -188,6 +188,10 @@ pub(crate) struct PreviewParams {
     pub labels: Option<ew_scene::TitleLabels>,
     #[serde(default)]
     pub encoding: Option<String>,
+    /// Footprints without their texts (the part catalog shows the copper,
+    /// the outline and the courtyard, not `REF**` and the value).
+    #[serde(default)]
+    pub plain: bool,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(params: &Value) -> Result<T, EngineError> {

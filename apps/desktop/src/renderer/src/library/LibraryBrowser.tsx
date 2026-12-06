@@ -2,19 +2,30 @@
  * Search and browse the base library: search field, kind tabs, filters,
  * a virtualized result list and the details of the selected entry.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 
 import type { MessageKey } from '@shared/i18n';
 import type { LibraryKind } from '@shared/library';
 
 import { Icon } from '../components/Icon';
 import { useAppState } from '../state';
+import { favoriteParts, recentParts } from './favorites';
 import { LibraryDetails } from './LibraryDetails';
 import { PartDetails } from './PartDetails';
 import type { CategoryCount, EntrySummary, Facet, SearchQuery, SearchResult } from './types';
 import { VirtualList } from './VirtualList';
 
 const ROW_HEIGHT = 44;
+/** The catalog's own lists in the category tree. */
+const FAVORITES = '@favorites';
+const RECENT = '@recent';
 /** `part`: the part catalog (symbols by category, with their packages). */
 type BrowseKind = LibraryKind | 'all' | 'part';
 const KINDS: readonly BrowseKind[] = ['part', 'all', 'symbol', 'footprint', 'model'];
@@ -84,13 +95,27 @@ export function LibraryBrowser({
   const [libraryFilter, setLibraryFilter] = useState('');
 
   const parts = filters.kind === 'part';
+  const favorites = useSyncExternalStore(favoriteParts.subscribe, favoriteParts.get);
+  const recent = useSyncExternalStore(recentParts.subscribe, recentParts.get);
+  const list =
+    parts && filters.category === FAVORITES
+      ? favorites
+      : parts && filters.category === RECENT
+        ? recent
+        : null;
   const query = useMemo<Omit<SearchQuery, 'offset' | 'limit'>>(
     () => ({
       text,
       ...(filters.kind === 'all'
         ? {}
         : filters.kind === 'part'
-          ? { kind: 'symbol' as const, category: filters.category === '' ? '*' : filters.category }
+          ? list !== null
+            ? // An empty list matches nothing (no name is empty).
+              { kind: 'symbol' as const, names: list.length > 0 ? list : [''] }
+            : {
+                kind: 'symbol' as const,
+                category: filters.category === '' ? '*' : filters.category,
+              }
           : { kind: filters.kind }),
       libraries: filters.libraries,
       ...(filters.mounting === '' ? {} : { mounting: filters.mounting }),
@@ -100,6 +125,7 @@ export function LibraryBrowser({
     }),
     [
       text,
+      list,
       filters.kind,
       filters.category,
       filters.libraries,
@@ -190,6 +216,8 @@ export function LibraryBrowser({
         {parts && (
           <CategoryTree
             selected={filters.category === '' ? '*' : filters.category}
+            favorites={favorites.length}
+            recent={recent.length}
             version={version}
             onSelect={(category) => {
               set({ category });
@@ -321,6 +349,10 @@ export function LibraryBrowser({
             placeholder={t(parts ? 'library.partsPlaceholder' : 'library.searchPlaceholder')}
             aria-label={t(parts ? 'library.partsPlaceholder' : 'library.searchPlaceholder')}
             value={filters.text}
+            // The last search stays; typing replaces it.
+            onFocus={(event) => {
+              event.currentTarget.select();
+            }}
             data-testid="library-search"
             onChange={(event) => {
               set({ text: event.target.value });
@@ -394,10 +426,15 @@ export function LibraryBrowser({
  */
 function CategoryTree({
   selected,
+  favorites,
+  recent,
   version,
   onSelect,
 }: {
   readonly selected: string;
+  /** Number of favourite and recently used parts. */
+  readonly favorites: number;
+  readonly recent: number;
   readonly version: number;
   readonly onSelect: (category: string) => void;
 }): ReactNode {
@@ -452,6 +489,8 @@ function CategoryTree({
   return (
     <nav className="category-tree" aria-label={t('library.kinds.part')}>
       <ul data-testid="library-categories">
+        {row(FAVORITES, `★ ${t('library.favorites')}`, favorites, 0)}
+        {row(RECENT, t('library.recent'), recent, 0)}
         {row('*', t('library.categories.all'), total, 0)}
         {shown.map((c) => row(c.path, label(c.path), c.count, c.path.split('/').length - 1))}
       </ul>

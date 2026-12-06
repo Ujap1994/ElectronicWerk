@@ -7,6 +7,7 @@ import { openCatalog } from '../library/stores';
 import { openOnlineParts } from '../parts/stores';
 import { useAppState } from '../state';
 import type { SymbolDefJson } from './editor';
+import { parseQuickPart, type QuickPart } from './quick-part';
 import { SymbolPreview } from './SymbolShapes';
 
 /** A symbol of the project libraries (`schematic.symbols`). */
@@ -36,6 +37,7 @@ export interface ProjectComponent {
 }
 
 type Choice =
+  | { readonly source: 'quick'; readonly part: QuickPart }
   | { readonly source: 'component'; readonly component: ProjectComponent }
   | { readonly source: 'project'; readonly symbol: ProjectSymbol }
   | { readonly source: 'base'; readonly entry: EntrySummary };
@@ -118,6 +120,7 @@ export function SymbolChooser({
     () => project.filter((symbol) => matches(symbol, words)).slice(0, 200),
     [project, words],
   );
+  const quick = useMemo(() => parseQuickPart(query), [query]);
   const shownComponents = useMemo(
     () => components.filter((component) => componentMatches(component, words)).slice(0, 200),
     [components, words],
@@ -189,6 +192,15 @@ export function SymbolChooser({
     setBusy(true);
     setError(null);
     try {
+      if (picked.source === 'quick') {
+        const made = await engine.call<{ component: string; symbol: string }>('library.quickPart', {
+          symbol: picked.part.symbol,
+          value: picked.part.value,
+          package: picked.part.package,
+        });
+        onPick(made.symbol, made.component);
+        return;
+      }
       await engine.call('library.add', { ids: [picked.entry.id] }, 120_000);
       onPick(picked.entry.name);
     } catch (reason) {
@@ -199,13 +211,15 @@ export function SymbolChooser({
   };
 
   const first: Choice | null =
-    shownComponents[0] !== undefined && words.length > 0
-      ? { source: 'component', component: shownComponents[0] }
-      : shown[0] !== undefined
-        ? { source: 'project', symbol: shown[0] }
-        : baseItems[0] !== undefined
-          ? { source: 'base', entry: baseItems[0] }
-          : null;
+    quick !== null
+      ? { source: 'quick', part: quick }
+      : shownComponents[0] !== undefined && words.length > 0
+        ? { source: 'component', component: shownComponents[0] }
+        : shown[0] !== undefined
+          ? { source: 'project', symbol: shown[0] }
+          : baseItems[0] !== undefined
+            ? { source: 'base', entry: baseItems[0] }
+            : null;
   const current = choice ?? first;
 
   return (
@@ -251,6 +265,35 @@ export function SymbolChooser({
               }
             }}
           />
+          {quick !== null && (
+            <>
+              <h3 className="chooser__heading">{t('schematic.chooser.quickHeading')}</h3>
+              <ul className="chooser__items" data-testid="chooser-quick">
+                <li>
+                  <button
+                    type="button"
+                    className="chooser__item"
+                    aria-pressed={current?.source === 'quick'}
+                    data-testid="chooser-quick-part"
+                    onClick={() => {
+                      setChoice({ source: 'quick', part: quick });
+                    }}
+                    onDoubleClick={() => {
+                      void pick({ source: 'quick', part: quick });
+                    }}
+                  >
+                    <span className="chooser__name">
+                      {t('schematic.chooser.quickItem', {
+                        kind: t(`schematic.chooser.quickKinds.${quick.symbol}`),
+                        value: quick.value,
+                        package: quick.package,
+                      })}
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </>
+          )}
           {shownComponents.length > 0 && (
             <>
               <h3 className="chooser__heading">{t('schematic.chooser.components')}</h3>
@@ -362,6 +405,20 @@ export function SymbolChooser({
           </ul>
         </div>
         <div className="chooser__detail">
+          {current?.source === 'quick' && (
+            <>
+              <p className="chooser__title">
+                {t('schematic.chooser.quickItem', {
+                  kind: t(`schematic.chooser.quickKinds.${current.part.symbol}`),
+                  value: current.part.value,
+                  package: current.part.package,
+                })}
+              </p>
+              <p className="chooser__description">
+                {t('schematic.chooser.quickHint', { package: current.part.package })}
+              </p>
+            </>
+          )}
           {current?.source === 'project' && (
             <>
               {preview?.name === current.symbol.name && (

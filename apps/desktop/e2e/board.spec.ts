@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { APP_DIR, launchApp, queueDialogAnswer, type LaunchedApp } from './fixtures';
-import { settle, toScreen, viewerCanvas, type Point } from './viewer-helpers';
+import { boardTool, settle, toScreen, type Point, viewerCanvas } from './viewer-helpers';
 
 const FIXTURE = resolve(APP_DIR, '../../crates/ew-kicad/tests/fixtures/blinky');
 const MM = 1_000_000;
@@ -165,12 +165,12 @@ test('checks, fills, rules and presets of a board', async () => {
   await expect(page.getByTestId('notice').last()).toContainText('No designator to place');
 
   // A preset turns the four-layer board into a two-layer one.
-  await page.getByTestId('board-setup').click();
+  await boardTool(page, 'board-setup');
   await expect(page.getByTestId('setup-dialog')).toBeVisible();
   await page.getByTestId('preset-standard-2l').click();
   await expect(page.getByTestId('setup-dialog')).toBeHidden();
   await expect(page.getByTestId('board-layer').locator('option')).toHaveCount(2);
-  await page.getByTestId('board-setup').click();
+  await boardTool(page, 'board-setup');
   await page.getByTestId('setup-tab-stackup').click();
   await expect(page.getByTestId('stackup-count')).toHaveValue('2');
   await page.getByTestId('setup-dialog').getByRole('button', { name: 'Cancel' }).click();
@@ -438,7 +438,7 @@ test('reports the skew of a pair and matches it with meanders', async () => {
   await expect(rules).toBeHidden();
 
   // The lengths: too much skew, then matched with meanders.
-  await page.getByTestId('board-lengths').click();
+  await boardTool(page, 'board-lengths');
   const dialog = page.getByTestId('lengths-dialog');
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('lengths-pair-0')).toContainText('SIG_P');
@@ -458,7 +458,7 @@ test('adds and removes teardrops', async () => {
   await page.locator('[data-testid^="tree-doc:"]', { hasText: 'Teardrops' }).first().dblclick();
   await settle(page);
 
-  await page.getByTestId('board-teardrops').click();
+  await boardTool(page, 'board-teardrops');
   const dialog = page.getByTestId('teardrop-dialog');
   await expect(dialog).toBeVisible();
   // The beginner mode shows no settings.
@@ -472,7 +472,7 @@ test('adds and removes teardrops', async () => {
   await page.getByTestId('open-settings').click();
   await page.getByTestId('setting-work-mode').selectOption('advanced');
   await page.keyboard.press('Escape');
-  await page.getByTestId('board-teardrops').click();
+  await boardTool(page, 'board-teardrops');
   await expect(page.getByTestId('teardrop-settings')).toBeVisible();
   await page.getByTestId('teardrops-curved').uncheck();
   await page.getByTestId('teardrops-remove').click();
@@ -504,7 +504,7 @@ test('fences a selected track with ground vias', async () => {
   const [x, y] = await toScreen(canvas, middle);
   await page.mouse.click(x, y);
 
-  await page.getByTestId('board-stitch').click();
+  await boardTool(page, 'board-stitch');
   const dialog = page.getByTestId('stitch-dialog');
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('stitch-mode-fence')).toHaveAttribute('aria-selected', 'true');
@@ -649,7 +649,7 @@ test('drags a track while its 45° neighbours keep their direction', async () =>
   await expect(page.getByTestId('route-status')).toHaveCount(0);
   // Still routing: the hint says how to get back to the select tool.
   await expect(page.getByTestId('editor-hint')).toHaveText(/Esc again: back to the select tool/u);
-  await expect(page.getByTestId('editor-hint')).toHaveClass(/viewer__hint--next/u);
+  await expect(page.getByTestId('editor-hint')).toHaveAttribute('data-next', 'true');
   // The route is in the board (and selected) once the view has reloaded.
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Route/u);
   await settle(page);
@@ -843,7 +843,7 @@ test('puts a logo and a QR code onto the silkscreen', async () => {
       '<rect x="110" y="20" width="80" height="60" fill="black"/></svg>',
   );
 
-  await page.getByTestId('board-picture').click();
+  await boardTool(page, 'board-picture');
   const dialog = page.getByTestId('picture-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('picture-add')).toBeDisabled();
@@ -865,7 +865,7 @@ test('puts a logo and a QR code onto the silkscreen', async () => {
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Add picture/u);
 
   // A QR code next to it.
-  await page.getByTestId('board-picture').click();
+  await boardTool(page, 'board-picture');
   await dialog.getByTestId('picture-tab-qr').click();
   await dialog.getByTestId('picture-text').fill('https://example.com/board');
   await expect(preview).toBeVisible();
@@ -1104,7 +1104,7 @@ test('routes with arc corners and rounds the corners of routed tracks', async ()
   await page.keyboard.press('Escape');
 
   // Round the corners of every track of the board, then turn them back.
-  await page.getByTestId('board-round-corners').click();
+  await boardTool(page, 'board-round-corners');
   const dialog = page.getByTestId('round-corners-dialog');
   await expect(dialog).toBeVisible();
   // The new route is still selected: the dialog starts with it.
@@ -1123,7 +1123,7 @@ test('routes with arc corners and rounds the corners of routed tracks', async ()
 
   // The rounded tracks are selected now; the whole board has the other
   // arcs too.
-  await page.getByTestId('board-round-corners').click();
+  await boardTool(page, 'board-round-corners');
   await scope.selectOption('board');
   await page.getByTestId('round-corners-sharpen').click();
   await expect(page.getByTestId('toolbar-undo')).toHaveAttribute('title', /Arcs to corners/u);
@@ -1144,7 +1144,7 @@ test('fans out the free pads of a part with vias', async () => {
   const canvas = viewerCanvas(page);
 
   // Without a selection the dialog asks for the parts.
-  await page.getByTestId('board-fanout').click();
+  await boardTool(page, 'board-fanout');
   await expect(page.getByTestId('fanout-none')).toBeVisible();
   await page.getByTestId('fanout-dialog').getByRole('button', { name: 'Cancel' }).click();
 
@@ -1152,7 +1152,7 @@ test('fans out the free pads of a part with vias', async () => {
   await page.mouse.move(x, y);
   await page.mouse.click(x, y);
   await expect(page.getByTestId('inspector-title')).toContainText('U1');
-  await page.getByTestId('board-fanout').click();
+  await boardTool(page, 'board-fanout');
   const row = page.getByTestId('fanout-part-U1');
   await expect(row).toContainText('Rows');
   await expect(page.getByTestId('fanout-summary')).toContainText('already connected');
@@ -1405,7 +1405,7 @@ test('routes tracks, draws zones, updates from the schematic and imports DXF', a
     ].join('\n'),
   );
   await queueDialogAnswer(app, dxf);
-  await page.getByTestId('board-dxf').click();
+  await boardTool(page, 'board-dxf');
   await page.getByTestId('dxf-choose').click();
   await expect(page.getByTestId('dxf-summary')).toContainText('1 shape');
   await expect(page.getByTestId('dxf-summary')).toContainText('70 × 50');
@@ -1465,7 +1465,7 @@ test('routes tracks, draws zones, updates from the schematic and imports DXF', a
     (shapes ?? []).filter((s) => s.layer.startsWith('user.') && s.layer !== 'user.9').length;
   const userBefore = otherUser(readBoard(project).shapes);
   await queueDialogAnswer(app, `${gerber}\n${drills}`);
-  await page.getByTestId('board-gerber-ref').click();
+  await boardTool(page, 'board-gerber-ref');
   await page.getByTestId('gerber-ref-choose').click();
   const rows = page.getByTestId('gerber-ref-files').locator('tbody tr');
   await expect(rows).toHaveCount(2);

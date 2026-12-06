@@ -2,7 +2,10 @@
 
 The keys of the schematic and layout editors can be changed: see
 [your own keys](#your-own-keys) at the end of this page. The tables show the
-default keys.
+default keys. In an editor, <kbd>?</kbd> on the drawing shows the keys as they
+are set now:
+
+![The key overview of the schematic editor](/screenshots/shortcut-overview.png)
 
 | Action                        | macOS                                                   | Windows / Linux                                            |
 | ----------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
@@ -45,22 +48,24 @@ default keys.
 
 Click the drawing area first; see [Viewing sheets and boards](./viewer#navigating).
 
-| Key or gesture                                                        | Action                               |
-| --------------------------------------------------------------------- | ------------------------------------ |
-| Mouse wheel                                                           | Zoom around the cursor               |
-| Two-finger scroll (trackpad)                                          | Pan                                  |
-| Pinch (trackpad), <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + wheel                | Zoom continuously                    |
-| Middle or right button, <kbd>Space</kbd> + drag                       | Pan                                  |
-| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>                   | Pan (with <kbd>Shift</kbd>: farther) |
-| <kbd>+</kbd> / <kbd>-</kbd>                                           | Zoom in / out                        |
-| <kbd>Home</kbd>                                                       | Fit the document to the window       |
-| <kbd>F</kbd>                                                          | Zoom to the selection                |
-| <kbd>B</kbd>                                                          | View the board from the bottom       |
-| Click, <kbd>Shift</kbd> + click, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + click | Select, add, toggle                  |
-| Drag right / left                                                     | Box selection: inside / touching     |
-| <kbd>Alt</kbd> + drag                                                 | Lasso selection                      |
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>A</kbd>                           | Select every visible object          |
-| <kbd>Esc</kbd>                                                        | Clear the selection or cancel a drag |
+| Key or gesture                                                          | Action                                |
+| ----------------------------------------------------------------------- | ------------------------------------- |
+| Mouse wheel                                                             | Zoom around the cursor                |
+| Two-finger scroll (trackpad)                                            | Pan                                   |
+| Pinch (trackpad), <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + wheel                  | Zoom continuously                     |
+| Middle or right button, <kbd>Space</kbd> + drag                         | Pan                                   |
+| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>                     | Pan (with <kbd>Shift</kbd>: farther)  |
+| <kbd>+</kbd> / <kbd>-</kbd>                                             | Zoom in / out                         |
+| <kbd>Home</kbd>                                                         | Fit the document to the window        |
+| <kbd>F</kbd>                                                            | Zoom to the selection                 |
+| <kbd>B</kbd>                                                            | View the board from the bottom        |
+| Click, <kbd>Shift</kbd> + click, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + click   | Select, add, toggle                   |
+| Drag right / left                                                       | Box selection: inside / touching      |
+| <kbd>Alt</kbd> + drag                                                   | Lasso selection                       |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>A</kbd>                             | Select every visible object           |
+| <kbd>Esc</kbd>                                                          | Clear the selection or cancel a drag  |
+| Right click (without moving), menu key, <kbd>Shift</kbd>+<kbd>F10</kbd> | Context menu at the pointer (editors) |
+| <kbd>?</kbd>                                                            | Overview of every key of the editor   |
 
 ## In dialogs
 

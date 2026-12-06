@@ -970,6 +970,7 @@ impl<'a> Autorouter<'a> {
         let c = &self.classes[conn.class];
         let mut routed = Routed::default();
         for (layer, points) in runs {
+            let points = trim_stubs(points, c.width / 2.0);
             for w in points.windows(2) {
                 if w[0].dist(w[1]) < 1.0 {
                     continue;
@@ -1452,6 +1453,22 @@ impl<'a> Autorouter<'a> {
     }
 }
 
+/// Leaves out a first or last segment shorter than `reach` (half the track
+/// width): the round end of the next segment still covers the pad or via
+/// centre the short one ran to, so the track stays connected without a
+/// stub of a few micrometres.
+fn trim_stubs(points: &[V], reach: f64) -> Vec<V> {
+    let mut out: Vec<V> = points.to_vec();
+    if out.len() > 2 && out[0].dist(out[1]) < reach {
+        out.remove(0);
+    }
+    let n = out.len();
+    if n > 2 && out[n - 2].dist(out[n - 1]) < reach {
+        out.pop();
+    }
+    out
+}
+
 /// Routes the unrouted connections of a board (see the module docs).
 #[must_use]
 #[allow(clippy::too_many_lines, reason = "the passes read best in one piece")]
@@ -1743,6 +1760,22 @@ mod tests {
         let outcome = autoroute(pcb_ref, None, &options, &never_stop);
         assert_eq!(outcome.routed, 1, "{outcome:?}");
         assert_eq!(problems(&apply(pcb_ref, &outcome)), Vec::<String>::new());
+    }
+
+    #[test]
+    fn short_end_segments_are_left_out() {
+        let v = |x: f64, y: f64| V::new(x, y);
+        let points = [
+            v(0.0, 0.0),
+            v(30_000.0, 0.0),
+            v(2_000_000.0, 0.0),
+            v(2_000_000.0, 20_000.0),
+        ];
+        let trimmed = trim_stubs(&points, 100_000.0);
+        assert_eq!(trimmed, vec![v(30_000.0, 0.0), v(2_000_000.0, 0.0)]);
+        // One segment stays, however short.
+        let single = [v(0.0, 0.0), v(10_000.0, 0.0)];
+        assert_eq!(trim_stubs(&single, 100_000.0).len(), 2);
     }
 
     #[test]

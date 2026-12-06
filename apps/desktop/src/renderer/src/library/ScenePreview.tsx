@@ -16,12 +16,15 @@ export function ScenePreview({
   label,
   testId = 'library-preview',
   compact = false,
+  plain = false,
 }: {
   readonly id: number;
   readonly unit?: number;
   readonly label: string;
   readonly testId?: string;
   readonly compact?: boolean;
+  /** Footprints without their texts (`REF**`, the value). */
+  readonly plain?: boolean;
 }): ReactNode {
   const { engine, t } = useAppState();
   const controller = useMemo(() => new ViewerController(), []);
@@ -62,7 +65,13 @@ export function ScenePreview({
       }
     };
     void loadCanvasFont()
-      .then(() => engine.call<SceneReply>('library.preview', { id, unit: unit ?? 1 }))
+      .then(() =>
+        engine.call<SceneReply>('library.preview', {
+          id,
+          unit: unit ?? 1,
+          ...(plain ? { plain: true } : {}),
+        }),
+      )
       .then(
         (reply) => {
           if (!cancelled) {
@@ -77,7 +86,7 @@ export function ScenePreview({
     return () => {
       cancelled = true;
     };
-  }, [controller, engine, id, unit]);
+  }, [controller, engine, id, unit, plain]);
 
   return (
     <div
