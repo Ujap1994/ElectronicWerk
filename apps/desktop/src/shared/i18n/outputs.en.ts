@@ -91,6 +91,7 @@ export const outputsEn = {
     csv: 'CSV',
     xlsx: 'Excel workbook (XLSX)',
     html: 'HTML page',
+    interactive: 'Interactive HTML page for hand assembly',
     columns: 'Columns',
     addColumn: 'Add column',
     field: 'Field',

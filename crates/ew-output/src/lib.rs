@@ -43,6 +43,7 @@ pub mod font;
 pub mod fracture;
 pub mod gerber;
 pub mod gerber_board;
+pub mod ibom;
 pub mod ipc2581;
 pub mod ipc356;
 pub mod job;

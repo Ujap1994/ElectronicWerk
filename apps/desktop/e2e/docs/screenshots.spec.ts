@@ -30,6 +30,7 @@ import {
   queueDialogAnswer,
   type LaunchedApp,
   type LaunchOptions,
+  openHtmlWindow,
 } from '../fixtures';
 import { startFakeGithub, type FakeGithub } from '../../test/github-server';
 import { startSupplierServer } from '../supplier-server';
@@ -3133,6 +3134,20 @@ test('manufacturing outputs', async () => {
   await page.getByTestId('output-8').getByRole('button').click();
   await expect(page.getByTestId('output-content')).toHaveValue('assembly');
   await shoot(settings, 'outputs-print');
+
+  // The interactive BOM for assembling by hand, opened like in a browser.
+  await page.getByTestId('output-4').getByRole('button').click();
+  await page.getByTestId('output-bom-format').selectOption('interactive');
+  await page.getByTestId('output-generate-one').click();
+  await expect(page.getByTestId('output-4').locator('[data-status="done"]')).toBeVisible();
+  const ibomFile = filesBelow(generated).find((file) => file.endsWith('-ibom.html')) ?? '';
+  const ibom = await openHtmlWindow(app, join(generated, ibomFile), { width: 1400, height: 820 });
+  const ibomRows = ibom.locator('#rows tr');
+  await ibomRows.nth(1).locator('input').check();
+  await ibomRows.nth(3).click();
+  await ibom.mouse.move(5, 5);
+  await ibom.screenshot({ path: join(OUT, 'output-ibom.png'), animations: 'disabled' });
+  await ibom.close();
 
   // A board maker preset.
   await page.getByTestId('outputs-preset').selectOption('jlcpcb');

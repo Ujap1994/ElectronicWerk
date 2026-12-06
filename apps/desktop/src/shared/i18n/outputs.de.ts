@@ -93,6 +93,7 @@ export const outputsDe: Messages['outputs'] = {
     csv: 'CSV',
     xlsx: 'Excel-Arbeitsmappe (XLSX)',
     html: 'HTML-Seite',
+    interactive: 'Interaktive HTML-Seite zum Bestücken von Hand',
     columns: 'Spalten',
     addColumn: 'Spalte hinzufügen',
     field: 'Feld',

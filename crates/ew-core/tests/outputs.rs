@@ -204,6 +204,94 @@ fn documentation_runs_in_a_job() {
 }
 
 #[test]
+fn interactive_bom_shows_the_parts_on_the_board() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = Engine::without_journal();
+    let snapshot = call(
+        &mut engine,
+        "project.create",
+        json!({"path": dir.path().join("Ibom"), "name": "Ibom", "template": "demo"}),
+    );
+    let job = snapshot["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["kind"] == "outputJob")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut outputs = call(&mut engine, "document.properties", json!({"doc": job}))["outputs"]
+        .as_array()
+        .unwrap()
+        .clone();
+    outputs.push(json!({
+        "id": "00000000-0000-4000-8000-0000000000e1",
+        "name": "Interactive BOM",
+        "kind": "bom",
+        "options": {"format": "interactive"}
+    }));
+    call(
+        &mut engine,
+        "document.setProperties",
+        json!({"doc": job, "props": {"outputs": outputs}}),
+    );
+    let report = call(
+        &mut engine,
+        "outputs.run",
+        json!({"job": job, "outputs": ["00000000-0000-4000-8000-0000000000e1"]}),
+    );
+    let directory = std::path::PathBuf::from(report["directory"].as_str().unwrap());
+    let file = report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["path"].as_str().unwrap().to_owned())
+        .find(|f| f.ends_with("-ibom.html"))
+        .unwrap();
+    let page = std::fs::read_to_string(directory.join(file)).unwrap();
+    // One file without anything from the internet.
+    assert!(!page.contains("<script src") && !page.contains("<link "));
+    assert!(!page.contains("{{"));
+    let start = page
+        .find(r#"<script type="application/json" id="data">"#)
+        .unwrap();
+    let json_start = page[start..].find('>').unwrap() + start + 1;
+    let json_end = page[json_start..].find("</script>").unwrap() + json_start;
+    let data: Value = serde_json::from_str(&page[json_start..json_end]).unwrap();
+    assert_eq!(data["headers"][0], "Item");
+    let lines = data["lines"].as_array().unwrap();
+    assert!(lines.len() > 2);
+    // Every part of a line is drawn on the board with its pads.
+    let parts = data["parts"].as_array().unwrap();
+    for line in lines {
+        for designator in line["designators"].as_array().unwrap() {
+            let part = parts
+                .iter()
+                .find(|p| &p["designator"] == designator)
+                .unwrap_or_else(|| panic!("{designator} is not on the board"));
+            assert!(part["pads"].as_str().unwrap().starts_with('M'));
+            let b: Vec<f64> = part["bbox"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap())
+                .collect();
+            assert!(b[0] < b[2] && b[1] < b[3], "{designator}: {b:?}");
+        }
+    }
+    assert!(data["outline"].as_str().unwrap().starts_with('M'));
+    assert!(data["top"]["pads"].as_str().unwrap().starts_with('M'));
+    let bounds: Vec<f64> = data["bounds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
+    assert!(bounds[2] - bounds[0] > 10.0 && bounds[3] - bounds[1] > 10.0);
+}
+
+#[test]
 fn panels_make_the_board_outputs() {
     let dir = tempfile::tempdir().unwrap();
     let mut engine = Engine::without_journal();

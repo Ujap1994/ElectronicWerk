@@ -253,9 +253,10 @@ fn field(part: &Part, name: &str) -> String {
     }
 }
 
-/// Groups the parts and fills the columns.
+/// The lines of the bill of materials: the parts of each line, sorted by
+/// designator, the lines by their first designator.
 #[must_use]
-pub fn build(parts: &[Part], options: &BomOptions) -> Bom {
+pub fn lines<'a>(parts: &'a [Part], options: &BomOptions) -> Vec<Vec<&'a Part>> {
     let mut groups: Vec<(Vec<String>, Vec<&Part>)> = Vec::new();
     let mut index: BTreeMap<Vec<String>, usize> = BTreeMap::new();
     for part in parts.iter().filter(|p| options.include_dnp || !p.dnp) {
@@ -275,30 +276,39 @@ pub fn build(parts: &[Part], options: &BomOptions) -> Bom {
         members.sort_by(|a, b| natural_cmp(&a.designator, &b.designator));
     }
     groups.sort_by(|a, b| natural_cmp(&a.1[0].designator, &b.1[0].designator));
+    groups.into_iter().map(|(_, members)| members).collect()
+}
+
+/// The cells of line `index` (from 0) with the parts `members`.
+#[must_use]
+pub fn cells(members: &[&Part], index: usize, columns: &[Column]) -> Vec<Cell> {
+    columns
+        .iter()
+        .map(|column| match column.field.as_str() {
+            "item" => Cell::Number((index + 1) as f64),
+            "quantity" => Cell::Number(members.len() as f64),
+            "designators" => Cell::Text(
+                members
+                    .iter()
+                    .map(|p| p.designator.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ),
+            other => Cell::Text(members.first().map(|p| field(p, other)).unwrap_or_default()),
+        })
+        .collect()
+}
+
+/// Groups the parts and fills the columns.
+#[must_use]
+pub fn build(parts: &[Part], options: &BomOptions) -> Bom {
+    let lines = lines(parts, options);
     let headers = options.columns.iter().map(Column::heading).collect();
-    let mut count = 0;
-    let rows = groups
+    let count = lines.iter().map(Vec::len).sum();
+    let rows = lines
         .iter()
         .enumerate()
-        .map(|(i, (_, members))| {
-            count += members.len();
-            options
-                .columns
-                .iter()
-                .map(|column| match column.field.as_str() {
-                    "item" => Cell::Number((i + 1) as f64),
-                    "quantity" => Cell::Number(members.len() as f64),
-                    "designators" => Cell::Text(
-                        members
-                            .iter()
-                            .map(|p| p.designator.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", "),
-                    ),
-                    other => Cell::Text(field(members[0], other)),
-                })
-                .collect()
-        })
+        .map(|(i, members)| cells(members, i, &options.columns))
         .collect();
     Bom {
         headers,

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <style>
+      :root {
+        --bg: #f6f7f8;
+        --surface: #ffffff;
+        --text: #1d2125;
+        --muted: #5d6670;
+        --border: #d8dde2;
+        --board: #2f6f45;
+        --edge: #e8d27a;
+        --pad: #c9cfd6;
+        --silk: #f4f4ee;
+        --hl: #ff8c1a;
+        --hl-soft: rgba(255, 140, 26, 0.28);
+        --row: #fff4e6;
+        --placed: #9aa5b1;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15181b;
+          --surface: #1e2226;
+          --text: #e6e9ec;
+          --muted: #9aa5b1;
+          --border: #33393f;
+          --board: #24563a;
+          --pad: #b8bec6;
+          --row: #3a2c1a;
+          --placed: #66707a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 16px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 17px;
+      }
+      header .details {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      header .tools {
+        margin-left: auto;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      button,
+      input[type='search'] {
+        font: inherit;
+        color: inherit;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px 10px;
+      }
+      button[aria-pressed='true'] {
+        border-color: var(--hl);
+        color: var(--hl);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(320px, 40%) 1fr;
+        height: calc(100vh - 50px);
+      }
+      @media (max-width: 800px) {
+        main {
+          grid-template-columns: 1fr;
+          height: auto;
+        }
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .list .bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .list .bar input {
+        flex: 1;
+      }
+      .list .count {
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .scroll {
+        overflow: auto;
+        flex: 1;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: var(--surface);
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border);
+        font-weight: 600;
+        z-index: 1;
+      }
+      td {
+        padding: 5px 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      tr.group {
+        cursor: pointer;
+      }
+      tr.group:hover td {
+        background: var(--hl-soft);
+      }
+      tr.group.active td {
+        background: var(--row);
+      }
+      tr.group.placed td:not(:first-child) {
+        color: var(--placed);
+        text-decoration: line-through;
+      }
+      tr.group.dnp td {
+        color: var(--muted);
+        font-style: italic;
+      }
+      td.number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .views {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: 1px;
+        background: var(--border);
+        min-height: 0;
+      }
+      .views.one {
+        grid-template-rows: 1fr;
+      }
+      .view {
+        position: relative;
+        background: var(--bg);
+        min-height: 240px;
+        overflow: hidden;
+      }
+      .view .label {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        font-size: 12px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+      }
+      .board {
+        fill: var(--board);
+        fill-rule: evenodd;
+        stroke: var(--edge);
+        stroke-width: 0.15;
+      }
+      .pads {
+        fill: var(--pad);
+        fill-rule: nonzero;
+      }
+      .silk {
+        fill: none;
+        stroke: var(--silk);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.85;
+      }
+      .silk-fill {
+        fill: var(--silk);
+        opacity: 0.85;
+      }
+      .part {
+        fill: transparent;
+        stroke: none;
+        cursor: pointer;
+      }
+      .part.hl .box {
+        fill: var(--hl-soft);
+        stroke: var(--hl);
+        stroke-width: 0.2;
+      }
+      .part.hl .pads {
+        fill: var(--hl);
+      }
+      .part .pads {
+        fill: none;
+      }
+      footer {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title"></h1>
+      <span class="details" id="details"></span>
+      <span class="tools">
+        <button type="button" data-view="FB" aria-pressed="true" title="Top and bottom">
+          Both
+        </button>
+        <button type="button" data-view="F" title="Top only">Top</button>
+        <button type="button" data-view="B" title="Bottom only">Bottom</button>
+      </span>
+    </header>
+    <main>
+      <section class="list">
+        <div class="bar">
+          <input
+            type="search"
+            id="filter"
+            placeholder="Filter: designator, value, footprint, part number"
+            aria-label="Filter"
+          />
+          <span class="count" id="count"></span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr id="headers">
+                <th title="Placed">✓</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="views" id="views">
+        <div class="view" id="view-F"><span class="label">Top</span></div>
+        <div class="view" id="view-B"><span class="label">Bottom (seen from below)</span></div>
+      </section>
+    </main>
+    <script type="application/json" id="data">
+      {{data}}
+    </script>
+    <script>
+      (() => {
+        'use strict';
+        const data = JSON.parse(document.getElementById('data').textContent);
+        const NS = 'http://www.w3.org/2000/svg';
+        const store = 'ew-ibom:' + data.title;
+        let placed = {};
+        try {
+          placed = JSON.parse(localStorage.getItem(store) || '{}');
+        } catch (e) {
+          placed = {};
+        }
+        const save = () => {
+          try {
+            localStorage.setItem(store, JSON.stringify(placed));
+          } catch (e) {
+            /* no storage */
+          }
+        };
+        document.getElementById('title').textContent = data.title;
+        document.title = data.title;
+        document.getElementById('details').textContent = data.details
+          .map((d) => d[0] + ': ' + d[1])
+          .join(' · ');
+
+        const el = (name, attrs, parent) => {
+          const node = document.createElementNS(NS, name);
+          for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+          if (parent) parent.appendChild(node);
+          return node;
+        };
+        const partsByRef = new Map();
+        const views = {};
+        for (const side of ['F', 'B']) {
+          const box = document.getElementById('view-' + side);
+          const [x0, y0, x1, y1] = data.bounds;
+          const pad = Math.max(x1 - x0, y1 - y0) * 0.05;
+          const svg = el(
+            'svg',
+            { viewBox: [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].join(' ') },
+            box,
+          );
+          // The bottom is seen from below: mirrored left to right.
+          const root = el(
+            'g',
+            side === 'B' ? { transform: 'translate(' + (x0 + x1) + ' 0) scale(-1 1)' } : {},
+            svg,
+          );
+          el('path', { class: 'board', d: data.outline }, root);
+          const art = side === 'F' ? data.top : data.bottom;
+          el('path', { class: 'pads', d: art.pads }, root);
+          for (const [width, d] of Object.entries(art.silk))
+            el('path', { class: 'silk', d, 'stroke-width': width }, root);
+          el('path', { class: 'silk-fill', d: art.silk_fill }, root);
+          for (const part of data.parts) {
+            if (part.side !== side) continue;
+            const g = el('g', { class: 'part', 'data-ref': part.designator }, root);
+            const [bx0, by0, bx1, by1] = part.bbox;
+            el(
+              'rect',
+              {
+                class: 'box',
+                x: bx0,
+                y: by0,
+                width: Math.max(bx1 - bx0, 0.2),
+                height: Math.max(by1 - by0, 0.2),
+                rx: 0.2,
+              },
+              g,
+            );
+            el('path', { class: 'pads', d: part.pads }, g);
+            const title = el('title', {}, g);
+            title.textContent = part.designator;
+            g.addEventListener('click', (event) => {
+              event.stopPropagation();
+              selectRef(part.designator);
+            });
+            if (!partsByRef.has(part.designator)) partsByRef.set(part.designator, []);
+            partsByRef.get(part.designator).push(g);
+          }
+          views[side] = { svg, view: svg.viewBox.baseVal };
+          zoomable(svg);
+        }
+
+        // Wheel zooms at the pointer, a drag pans, a double-click fits.
+        function zoomable(svg) {
+          const start = {
+            x: svg.viewBox.baseVal.x,
+            y: svg.viewBox.baseVal.y,
+            w: svg.viewBox.baseVal.width,
+            h: svg.viewBox.baseVal.height,
+          };
+          const vb = svg.viewBox.baseVal;
+          svg.addEventListener(
+            'wheel',
+            (event) => {
+              event.preventDefault();
+              const rect = svg.getBoundingClientRect();
+              const fx = (event.clientX - rect.left) / rect.width;
+              const fy = (event.clientY - rect.top) / rect.height;
+              const k = Math.exp(Math.sign(event.deltaY) * 0.15);
+              const w = vb.width * k,
+                h = vb.height * k;
+              vb.x += (vb.width - w) * fx;
+              vb.y += (vb.height - h) * fy;
+              vb.width = w;
+              vb.height = h;
+            },
+            { passive: false },
+          );
+          let drag = null;
+          svg.addEventListener('pointerdown', (e) => {
+            drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y };
+            svg.setPointerCapture(e.pointerId);
+          });
+          svg.addEventListener('pointermove', (e) => {
+            if (!drag) return;
+            const rect = svg.getBoundingClientRect();
+            const scale = Math.max(vb.width / rect.width, vb.height / rect.height);
+            vb.x = drag.vx - (e.clientX - drag.x) * scale;
+            vb.y = drag.vy - (e.clientY - drag.y) * scale;
+          });
+          svg.addEventListener('pointerup', () => {
+            drag = null;
+          });
+          svg.addEventListener('dblclick', () => {
+            vb.x = start.x;
+            vb.y = start.y;
+            vb.width = start.w;
+            vb.height = start.h;
+          });
+        }
+
+        // The table: the columns of the bill of materials.
+        const headers = document.getElementById('headers');
+        for (const heading of data.headers) {
+          const th = document.createElement('th');
+          th.textContent = heading;
+          headers.appendChild(th);
+        }
+        const rows = document.getElementById('rows');
+        const rowOf = new Map();
+        let active = null;
+        data.lines.forEach((line, index) => {
+          const tr = document.createElement('tr');
+          tr.className = 'group' + (line.dnp ? ' dnp' : '');
+          tr.dataset.index = String(index);
+          tr.dataset.refs = line.designators.join(',');
+          const key = line.designators.join(',');
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.checked = placed[key] === true;
+          box.title = 'Placed';
+          box.disabled = line.dnp;
+          box.addEventListener('click', (event) => event.stopPropagation());
+          box.addEventListener('change', () => {
+            placed[key] = box.checked;
+            save();
+            tr.classList.toggle('placed', box.checked);
+            count();
+          });
+          tr.classList.toggle('placed', box.checked);
+          const first = document.createElement('td');
+          first.appendChild(box);
+          tr.appendChild(first);
+          line.cells.forEach((text, column) => {
+            const td = document.createElement('td');
+            if (data.numeric[column]) td.className = 'number';
+            td.textContent = text;
+            tr.appendChild(td);
+          });
+          tr.addEventListener('mouseenter', () => highlight(line));
+          tr.addEventListener('mouseleave', () => highlight(active));
+          tr.addEventListener('click', () => activate(index));
+          rows.appendChild(tr);
+          for (const ref of line.designators) rowOf.set(ref, index);
+        });
+
+        function highlight(line) {
+          for (const nodes of partsByRef.values()) for (const g of nodes) g.classList.remove('hl');
+          if (!line) return;
+          for (const ref of line.designators)
+            for (const g of partsByRef.get(ref) || []) g.classList.add('hl');
+        }
+        function activate(index) {
+          active = data.lines[index] || null;
+          for (const tr of rows.children)
+            tr.classList.toggle('active', tr.dataset.index === String(index));
+          highlight(active);
+        }
+        function selectRef(ref) {
+          const index = rowOf.get(ref);
+          if (index === undefined) return;
+          activate(index);
+          rows.children[index].scrollIntoView({ block: 'nearest' });
+        }
+        function count() {
+          const total = data.lines.filter((l) => !l.dnp).length;
+          const done = data.lines.filter(
+            (l) => !l.dnp && placed[l.designators.join(',')] === true,
+          ).length;
+          document.getElementById('count').textContent = done + ' of ' + total + ' rows placed';
+        }
+        count();
+
+        document.getElementById('filter').addEventListener('input', (event) => {
+          const words = event.target.value
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((w) => w);
+          data.lines.forEach((line, index) => {
+            const text = [line.designators.join(' '), ...line.cells].join(' ').toLowerCase();
+            rows.children[index].hidden = !words.every((w) => text.includes(w));
+          });
+        });
+
+        // Arrow keys walk through the rows; space ticks the row off.
+        document.addEventListener('keydown', (event) => {
+          if (event.target instanceof HTMLInputElement && event.target.type === 'search') return;
+          const visible = [...rows.children].filter((tr) => !tr.hidden);
+          const at = visible.findIndex((tr) => tr.classList.contains('active'));
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const next =
+              visible[
+                Math.max(0, Math.min(visible.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))
+              ];
+            if (next) {
+              activate(Number(next.dataset.index));
+              next.scrollIntoView({ block: 'nearest' });
+            }
+          } else if (event.key === ' ' && at >= 0) {
+            event.preventDefault();
+            const box = visible[at].querySelector('input');
+            box.checked = !box.checked;
+            box.dispatchEvent(new Event('change'));
+          }
+        });
+
+        for (const button of document.querySelectorAll('[data-view]')) {
+          button.addEventListener('click', () => {
+            const which = button.dataset.view;
+            for (const b of document.querySelectorAll('[data-view]'))
+              b.setAttribute('aria-pressed', String(b === button));
+            document.getElementById('view-F').hidden = which === 'B';
+            document.getElementById('view-B').hidden = which === 'F';
+            document.getElementById('views').classList.toggle('one', which !== 'FB');
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

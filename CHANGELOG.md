@@ -63,6 +63,10 @@ project uses [Semantic Versioning](https://semver.org/).
   footprint: chips with end caps, gull-wing and no-lead packages, ball
   grids, DIP and TO packages, blocks for connectors (engine:
   `board3d.packageMesh`).
+- **Interactive BOM** for assembling by hand: one HTML file with the table
+  next to the top and bottom of the board; a line highlights its parts, a
+  part finds its line, placed lines are ticked off and kept, with a filter
+  and keys. A new format of the bill of materials output.
 - **Basic parts by part number**: `BC847`, `2N3904`, `BC547`, `2N7002`,
   `AO3401`, `1N4148W`, `SS14` and other common transistors and diodes come
   with the pin order of their package (new transistor and MOSFET symbols,

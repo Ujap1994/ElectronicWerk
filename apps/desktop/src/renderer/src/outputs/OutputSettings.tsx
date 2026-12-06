@@ -276,6 +276,7 @@ function BomSettings({
           ['csv', t('outputs.bom.csv')],
           ['xlsx', t('outputs.bom.xlsx')],
           ['html', t('outputs.bom.html')],
+          ['interactive', t('outputs.bom.interactive')],
         ]}
         testId="output-bom-format"
         onChange={(value) => {

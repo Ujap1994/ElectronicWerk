@@ -17,11 +17,12 @@ from the board.
 
 ### Format
 
-| Format                    | File                 | Notes                                                                                    |
-| ------------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
-| **CSV**                   | `<project>-bom.csv`  | UTF-8 with a byte order mark (spreadsheets read µ and umlauts correctly), CRLF line ends |
-| **Excel workbook (XLSX)** | `<project>-bom.xlsx` | One sheet with a bold, frozen header row, a filter and fitted column widths              |
-| **HTML page**             | `<project>-bom.html` | A stand-alone page with the project name and revision; prints well; light and dark       |
+| Format                                      | File                 | Notes                                                                                    |
+| ------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
+| **CSV**                                     | `<project>-bom.csv`  | UTF-8 with a byte order mark (spreadsheets read µ and umlauts correctly), CRLF line ends |
+| **Excel workbook (XLSX)**                   | `<project>-bom.xlsx` | One sheet with a bold, frozen header row, a filter and fitted column widths              |
+| **HTML page**                               | `<project>-bom.html` | A stand-alone page with the project name and revision; prints well; light and dark       |
+| **Interactive HTML page for hand assembly** | `<board>-ibom.html`  | The table next to pictures of the board: see [Interactive BOM](#interactive-bom)         |
 
 The **CSV separator** can be a comma, a semicolon (for spreadsheets set to
 German and other languages that use the comma as decimal separator) or a tab.
@@ -62,6 +63,37 @@ out.
 
 The **Preview** below the settings shows the first 50 lines exactly as they
 will be written and updates with every change.
+
+### Interactive BOM
+
+For assembling a board **by hand**, choose the format **Interactive HTML
+page for hand assembly**. The output writes one file, `<board>-ibom.html`
+in the `assembly/` folder. It works in any browser, offline, without
+installing anything: everything it needs is inside the file. **Open** in the
+list of generated files opens it in your browser.
+
+![The interactive BOM: the table with the placed line ticked off, the selected line's part highlighted on the top view](/screenshots/output-ibom.png)
+
+- **The table** has the columns and lines of the bill of materials (its
+  [columns](#columns) and [grouping](#grouping) settings); footprints are
+  shown without their library.
+- **The board** is shown from the top and from below (mirrored, as you see
+  it when you turn the board over), with the pads, the silkscreen and the
+  outline. **Both**, **Top** and **Bottom** choose the views.
+- **Point at a line** to highlight its parts on the board; **click a line**
+  to keep them highlighted while you place them. **Click a part on the
+  board** to find its line.
+- **Tick off** the lines you have placed: the line is crossed out and the
+  counter above the table says how many lines are done. The ticks are kept
+  by the browser for this file, also after closing it.
+- **Filter** the lines by designator, value, footprint, part number or any
+  other column; all words must match.
+- **Keys**: <kbd>↓</kbd> and <kbd>↑</kbd> walk through the lines,
+  <kbd>Space</kbd> ticks the current line off.
+- **Zoom** the board with the mouse wheel, move it by dragging, and
+  double-click to see all of it again.
+- Lines of parts that are not placed (DNP) are shown in grey and cannot be
+  ticked off.
 
 ## Pick and place
 

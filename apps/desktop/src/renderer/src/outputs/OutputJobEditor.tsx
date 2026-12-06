@@ -214,13 +214,16 @@ export function OutputJobEditor({ document }: { readonly document: DocumentSumma
     if (openGerber === null) {
       return;
     }
-    let paths: string[];
-    if (report !== null) {
-      paths = report.files
-        .map((f) => f.path)
-        .filter(isGerberFile)
-        .map((p) => joinOutput(report.directory, p, separator));
-    } else {
+    // The Gerbers just generated; after generating only other outputs, the
+    // Gerbers already in the output folder.
+    let paths: string[] =
+      report === null
+        ? []
+        : report.files
+            .map((f) => f.path)
+            .filter(isGerberFile)
+            .map((p) => joinOutput(report.directory, p, separator));
+    if (paths.length === 0) {
       try {
         const listed = await engine.call<{ files: string[] }>('outputs.files', {
           job: document.id,

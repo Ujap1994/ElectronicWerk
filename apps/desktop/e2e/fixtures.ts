@@ -194,3 +194,35 @@ export async function killHard(app: ElectronApplication): Promise<void> {
   }
   await exited;
 }
+
+/**
+ * Opens a generated HTML file (an interactive BOM, the documentation) in a
+ * window of its own: sandboxed, in a separate session, like a browser tab.
+ */
+export async function openHtmlWindow(
+  app: ElectronApplication,
+  file: string,
+  size: { width: number; height: number } = { width: 1280, height: 800 },
+): Promise<Page> {
+  const opened = app.waitForEvent('window');
+  await app.evaluate(
+    ({ BrowserWindow }, args) => {
+      const window = new BrowserWindow({
+        width: args.width,
+        height: args.height,
+        webPreferences: {
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+          partition: 'html-preview',
+        },
+      });
+      void window.loadFile(args.file);
+    },
+    { file, ...size },
+  );
+  const page = await opened;
+  await page.waitForLoadState('load');
+  await page.setViewportSize(size);
+  return page;
+}

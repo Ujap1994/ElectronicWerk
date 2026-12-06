@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { createProjectWithWizard, launchApp, type LaunchedApp } from './fixtures';
+import { createProjectWithWizard, launchApp, openHtmlWindow, type LaunchedApp } from './fixtures';
 
 let launched: LaunchedApp | undefined;
 
@@ -109,6 +109,63 @@ test('generates the outputs of a job and shows the Gerbers', async () => {
   await expect(list).toContainText('CPL (JLCPCB)');
   await page.getByTestId('toolbar-undo').click();
   await expect(list.locator('li')).toHaveCount(10);
+});
+
+test('makes an interactive BOM for assembling by hand', async () => {
+  test.setTimeout(120_000);
+  launched = await launchApp();
+  const { app, page, projectsDir } = launched;
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await createProjectWithWizard(page, 'Hand Assembly', 'demo');
+  await page.getByTestId('toolbar-outputs').click();
+  await page.getByTestId('output-4').getByRole('button').click();
+  await page.getByTestId('output-bom-format').selectOption('interactive');
+  await page.getByTestId('output-generate-one').click();
+  await expect(page.getByTestId('output-4').locator('[data-status="done"]')).toBeVisible({
+    timeout: 60_000,
+  });
+  const generated = join(projectsDir, 'Hand Assembly', 'outputs', 'generated');
+  const file = listFiles(generated).find((name) => name.endsWith('-ibom.html'));
+  expect(file).toBeDefined();
+  const html = readFileSync(join(generated, file ?? ''), 'utf8');
+  expect(html).not.toContain('<script src');
+
+  const ibom = await openHtmlWindow(app, join(generated, file ?? ''));
+  const rows = ibom.locator('#rows tr');
+  expect(await rows.count()).toBeGreaterThan(2);
+  await expect(ibom.locator('#headers th').nth(1)).toHaveText('Item');
+
+  // A row shows its parts on the board.
+  const first = rows.first();
+  const refs = ((await first.getAttribute('data-refs')) ?? '').split(',');
+  await first.click();
+  await expect(first).toHaveClass(/active/u);
+  await expect(ibom.locator('g.part.hl')).toHaveCount(refs.length);
+
+  // A part on the board finds its row.
+  const last = rows.last();
+  const lastRef = ((await last.getAttribute('data-refs')) ?? '').split(',')[0] ?? '';
+  await ibom.locator(`g.part[data-ref="${lastRef}"]`).first().dispatchEvent('click');
+  await expect(last).toHaveClass(/active/u);
+
+  // Ticked rows are kept in the browser.
+  const count = ibom.locator('#count');
+  const before = (await count.textContent()) ?? '';
+  expect(before).toMatch(/^0 of \d+ rows placed$/u);
+  await first.locator('input').check();
+  await expect(count).toHaveText(before.replace(/^0/u, '1'));
+  await ibom.reload();
+  await expect(ibom.locator('#rows tr').first().locator('input')).toBeChecked();
+
+  // The filter and the keys.
+  await ibom.locator('#filter').fill(lastRef);
+  await expect(ibom.locator('#rows tr:not([hidden])')).toHaveCount(1);
+  await ibom.locator('#filter').fill('');
+  await ibom.locator('#rows tr').first().click();
+  await ibom.keyboard.press('ArrowDown');
+  await expect(ibom.locator('#rows tr').nth(1)).toHaveClass(/active/u);
+  await ibom.locator('[data-view="F"]').click();
+  await expect(ibom.locator('#view-B')).toBeHidden();
 });
 
 test('makes a panel, the documentation and the design statistics', async () => {

@@ -307,6 +307,9 @@ pub enum BomFormat {
     Xlsx,
     /// HTML page.
     Html,
+    /// Interactive HTML page for assembling by hand: the parts of each
+    /// line highlighted on views of the board (needs a board).
+    Interactive,
 }
 
 /// Options of the bill of materials.
@@ -706,6 +709,30 @@ fn run_one(
             if pcb.is_none() && !has_schematic(project) {
                 return Err("the project has no schematic and no board".to_owned());
             }
+            if o.format == BomFormat::Interactive {
+                let pcb = board(project, spec.source)?;
+                let resolve = |t: &str| (ctx.resolve)(t, Some(pcb.id));
+                let art = BoardArt::new(
+                    pcb,
+                    ArtOptions {
+                        units: project.manifest.settings.units,
+                        ..ArtOptions::default()
+                    },
+                    &resolve,
+                );
+                let details = [
+                    ("Revision", project.manifest.revision.clone()),
+                    ("Generated", ctx.created.clone()),
+                ]
+                .into_iter()
+                .filter(|(_, v)| !v.is_empty())
+                .map(|(k, v)| (k.to_owned(), v))
+                .collect();
+                return Ok(vec![OutputFile::text(
+                    folder(&o.folder, &format!("{}-ibom.html", sanitize(&pcb.name))),
+                    crate::ibom::html(project, pcb, &art, &o.table, details),
+                )]);
+            }
             let parts = bom::parts(project, pcb);
             let table = bom::build(&parts, &o.table);
             let stem = sanitize(&project.manifest.name);
@@ -718,7 +745,7 @@ fn run_one(
                     folder(&o.folder, &format!("{stem}-bom.xlsx")),
                     bom::workbook(&table, "BOM"),
                 ),
-                BomFormat::Html => OutputFile::text(
+                BomFormat::Html | BomFormat::Interactive => OutputFile::text(
                     folder(&o.folder, &format!("{stem}-bom.html")),
                     bom::html(
                         &table,
