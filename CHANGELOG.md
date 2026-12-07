@@ -6,8 +6,14 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-07
+
 ### Added
 
+- **Rendered pictures** of the 3D view (the picture button): Full HD, QHD,
+  4K, square or twice the view, a transparent or coloured background, soft
+  shadows on each other and on the floor, smooth edges from many passes and
+  a filmic tone curve; saved as PNG.
 - **Tutorial**: _Your first board_ takes a newcomer from an empty project to
   the files for the board maker — parts from the catalog, wires and power
   ports, the electrical rules check, the board update, a track by hand, a
@@ -124,6 +130,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Parts the engine cannot make a 3D body for (mounting holes) no longer
+  count as missing models in the 3D view.
+- The Gerber viewer shows the Gerber files of the output folder when the
+  last run generated only other outputs.
 - A click and Enter right after it could lose a track, and a fast second
   click could lose a wire: an edit asked for while another one ran was
   dropped. Edits now wait for each other.
@@ -1984,7 +1994,8 @@ quality gates and the delivery pipeline that every later feature builds on.
   process ([ujap1994.github.io/ElectronicWerk](https://ujap1994.github.io/ElectronicWerk/)).
   **Help → Documentation** opens it.
 
-[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.22.0...v0.23.0

@@ -9,7 +9,13 @@ schematic, symbol, footprint and layout editing, a live 3D view, ERC/DRC,
 manufacturing outputs, online part search, KiCad and Eagle exchange and a
 full CLI.
 
-> **Status:** on the way to version 1.0. Version 0.25 is hardened on real
+> **Status:** on the way to version 1.0. Version 0.26 adds a tutorial with
+> screen videos, a context menu, basic parts typed by value or part number,
+> copy and paste and alignment guides on the board, a split view, a parts
+> table with prices and stock from Mouser and DigiKey, a parametric part
+> search, rendered 3D pictures, an interactive BOM and the power
+> distribution analysis.
+> Version 0.25 is hardened on real
 > designs: a four-layer board of almost 700 parts comes over from KiCad one
 > to one, the design rules check checks the **current capacity of tracks**,
 > tracks are **widened** where there is room and hidden **designators find

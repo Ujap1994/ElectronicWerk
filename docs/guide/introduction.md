@@ -9,7 +9,15 @@ DipTrace and Eagle, but it is written from scratch and released under the
 
 ## What you can do today
 
-Version 0.25 hardens ElectronicWerk on real designs on the way to 1.0: a
+Version 0.26 makes everyday work easier: a **tutorial** with screen
+videos, a **context menu** and **basic parts typed by value or part number**
+(`10k 0603`, `BC847`), **copy and paste** and **alignment guides** on the
+board, a **split view**, a **parts table** with **prices and stock** from
+Mouser and DigiKey, a **parametric part search**, 3D bodies for parts
+without a model, **rendered pictures** of the 3D view, an **interactive
+BOM** for assembling by hand and the **power distribution analysis** (the
+voltage drop of supply nets).
+Version 0.25 hardened ElectronicWerk on real designs on the way to 1.0: a
 four-layer board of almost 700 parts comes over from KiCad one to one, the
 design rules check knows the **current capacity of tracks**, tracks are
 **widened** wherever there is room and hidden **designators find a place**

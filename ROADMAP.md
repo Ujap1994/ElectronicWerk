@@ -1209,10 +1209,12 @@ missing from the Gerber profile. See ADR-0024.
   no autorouter stubs. Then (chosen by the maintainer, 2026-12-06): copy and
   paste on the board, edits that wait for each other, a parts table,
   alignment guides, a split view, pin and gate swapping, buses with members,
-  router options only while routing, panel widths; next the library
-  (prices and stock, parametric search, 3D models from dimensions) and the
-  larger items (Altium and EasyEDA import, interactive HTML BOM,
-  photorealistic renders, plugin API, rigid-flex, power distribution).
+  router options only while routing, panel widths; the library (prices and
+  stock from Mouser and DigiKey, parametric search, bodies for parts without
+  a 3D model, basic parts by part number), the interactive BOM, the power
+  distribution analysis and rendered pictures of the 3D view — **released
+  in v0.26.0**. Next the larger items: EasyEDA and Altium import, a plugin
+  API and rigid-flex boards.
 - **Acceptance on real designs** before the release, planned with the
   maintainer: an existing board of the maintainer rebuilt in ElectronicWerk
   (schematic and a clean layout, every check automated as a test, kept
@@ -1357,4 +1359,5 @@ missing from the Gerber profile. See ADR-0024.
 | 2026-11-29 | v0.37      | M23 complete: v0.24.0 with exchange — ODB++ export, Gerber files to an editable board, version comparison of sheets and boards with Git revisions (ADR-0024).                                                                                                                                                                                                                                                                                              |
 | 2026-12-01 | v0.38      | M24 phases 1, 2 and the rebuild done: incremental online DRC, leaner findings and copper model, the quadratic part lookup removed (XL DRC 29 s → 5 s), fuzzing of the new readers, a leak test of views and the engine, 60 fps on an integrated GPU; the maintainer's board rebuilt one to one and improved (current capacity check, widen tracks, place designators). File format matrix: ODB++ and Gerber to board (M23).                                |
 | 2026-12-06 | v0.39      | M24 handling: context menu, basic parts by value, packages for the starter symbols, arranging by connections, a guide for a first board, the key overview, the board's Tools menu, the full tool hint, a folding layer list, favourites and recent parts in the catalog.                                                                                                                                                                                   |
+| 2026-12-07 | v0.40      | v0.26.0: copy and paste on the board, alignment guides, split view, parts table, pin and gate swap, buses with members; prices and stock (Mouser, DigiKey), parametric search, bodies for parts without a model, basic parts by part number; interactive BOM and power distribution analysis. Next: renders, EasyEDA and Altium import, plugin API, rigid-flex.                                                                                            |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |
