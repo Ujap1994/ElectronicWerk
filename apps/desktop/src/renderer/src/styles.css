@@ -7992,3 +7992,8 @@ textarea.field__control {
   height: 10px;
   border-radius: 5px;
 }
+
+.view3d__render-progress {
+  width: 100%;
+  margin-top: var(--space-2);
+}

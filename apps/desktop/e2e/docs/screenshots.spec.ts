@@ -3381,6 +3381,17 @@ test('3d view', async () => {
   await shoot(page.locator('.workspace__main'), 'view3d-export');
   await page.getByTestId('view3d-export').click();
 
+  // A rendered picture: Full HD, light background, soft shadow.
+  await page.getByTestId('view3d-render').click();
+  const renderDialog = page.getByTestId('view3d-render-dialog');
+  await page.getByTestId('view3d-render-size').selectOption('hd');
+  await page.getByTestId('view3d-render-background').selectOption('light');
+  await page.getByTestId('view3d-render-quality').selectOption('best');
+  await shoot(renderDialog, 'view3d-render-dialog');
+  await queueDialogAnswer(app, join(OUT, 'view3d-render.png'));
+  await page.getByTestId('view3d-render-start').click();
+  await expect(renderDialog).toBeHidden({ timeout: 120_000 });
+
   // Its own window.
   const opened = app.waitForEvent('window');
   await page.getByTestId('view3d-detach').click();

@@ -38,6 +38,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { pixelsToPng, renderPixels, type RenderOptions } from './render';
+
 import type {
   BoardInfo,
   Marker,
@@ -96,6 +98,7 @@ export class Board3dScene {
   private readonly perspective = new PerspectiveCamera(35, 1, 0.1, 10_000);
   private readonly orthographic = new OrthographicCamera(-1, 1, 1, -1, -10_000, 10_000);
   private camera: PerspectiveCamera | OrthographicCamera = this.perspective;
+  private readonly sun = new DirectionalLight(0xffffff, 1.4);
   private controls: OrbitControls;
   private readonly board = new Group();
   private readonly parts = new Group();
@@ -147,9 +150,8 @@ export class Board3dScene {
     environment.dispose();
     this.scene.add(new HemisphereLight(0xffffff, 0x404850, 0.7));
     this.scene.add(new AmbientLight(0xffffff, 0.25));
-    const sun = new DirectionalLight(0xffffff, 1.4);
-    sun.position.set(0.4, -0.6, 1);
-    this.scene.add(sun);
+    this.sun.position.set(0.4, -0.6, 1);
+    this.scene.add(this.sun);
     this.scene.add(this.board, this.parts, this.mechanical, this.overlay);
     this.controls = this.makeControls();
     canvas.addEventListener('pointerdown', this.pointerDown);
@@ -1090,6 +1092,57 @@ export class Board3dScene {
       solid: solid === undefined ? null : { point: solid.point, object: solid.object },
       any: (solid ?? hits[0])?.object ?? null,
     };
+  }
+
+  /**
+   * A render of the view in a size of its own: smoothed, with soft
+   * shadows, as a PNG file (see `render.ts`).
+   */
+  async renderImage(
+    options: RenderOptions,
+    onProgress?: (done: number) => void,
+  ): Promise<Uint8Array> {
+    // Selection, markers and measurements stay out of the picture.
+    const overlay = this.overlay.visible;
+    this.overlay.visible = false;
+    const pixels = await renderPixels(
+      {
+        renderer: this.renderer,
+        scene: this.scene,
+        camera: this.camera,
+        solids: [this.board, this.parts, this.mechanical],
+        bounds: this.bounds(),
+        sun: this.sun,
+        setAspect: (aspect) => {
+          // 0 puts the view's own aspect back.
+          const value = aspect > 0 ? aspect : this.aspect;
+          this.perspective.aspect = value;
+          this.perspective.updateProjectionMatrix();
+          const own = this.aspect;
+          this.aspect = value;
+          this.updateOrthographic();
+          this.aspect = own;
+        },
+      },
+      options,
+      onProgress,
+    ).finally(() => {
+      this.overlay.visible = overlay;
+    });
+    const width = Math.min(Math.round(options.width), 8192);
+    const height = Math.min(Math.round(options.height), 8192);
+    this.render();
+    return pixelsToPng(pixels, Math.max(16, width), Math.max(16, height));
+  }
+
+  /** The largest picture the graphics card can render (pixels per side). */
+  maxRenderSize(): number {
+    return Math.min(this.renderer.capabilities.maxTextureSize, 8192);
+  }
+
+  /** The size of the view in pixels. */
+  viewSize(): { width: number; height: number } {
+    return { width: this.canvas.width, height: this.canvas.height };
   }
 
   /** The view as a PNG file. */

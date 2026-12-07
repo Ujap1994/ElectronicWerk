@@ -23,6 +23,7 @@ import { errorMessage } from '../project/labels';
 import { useAppState } from '../state';
 import { useDarkScheme } from '../use-dark-scheme';
 import { MechanicalPanel } from './MechanicalPanel';
+import { RenderDialog } from './RenderDialog';
 import { GENERATED_PREFIX, loadModelGlb, withGeneratedBodies } from './models';
 import type { Board3dScene } from './scene3d';
 import { setView3dSettings, view3dSettings } from './stores';
@@ -145,6 +146,7 @@ export function Board3dView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [rendering, setRendering] = useState(false);
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const [bounds, setBounds] = useState<readonly number[]>([]);
   const [parts, setParts] = useState<readonly Part3d[]>([]);
@@ -596,8 +598,16 @@ export function Board3dView({
         s.generated === undefined,
     )
     .map((s) => s.path);
-  const missing = [...new Set([...notFound, ...modelState.failed])];
-  const total = paths.size;
+  // A part the engine cannot make a body for (a mounting hole) has no
+  // model: it neither counts nor misses one.
+  const noBody = modelState.failed.filter((path) => path.startsWith(GENERATED_PREFIX));
+  const missing = [
+    ...new Set([
+      ...notFound,
+      ...modelState.failed.filter((path) => !path.startsWith(GENERATED_PREFIX)),
+    ]),
+  ];
+  const total = paths.size - new Set(noBody).size;
   const done = Math.min(total, modelState.loaded + missing.length);
   const selectedPart =
     selected.length === 1 ? (parts.find((p) => p.id === selected[0]) ?? null) : null;
@@ -763,6 +773,14 @@ export function Board3dView({
           }}
         />
         <Tool
+          icon="image"
+          label={t('view3d.renderTip')}
+          testId="view3d-render"
+          onClick={() => {
+            setRendering(true);
+          }}
+        />
+        <Tool
           icon="download"
           label={t('view3d.exportTip')}
           pressed={popover === 'export'}
@@ -777,6 +795,18 @@ export function Board3dView({
             label={t('view3d.detachTip')}
             testId="view3d-detach"
             onClick={onDetach}
+          />
+        )}
+        {rendering && scene !== null && (
+          <RenderDialog
+            scene={scene}
+            name={name}
+            onSaved={(path) => {
+              flash(t('view3d.screenshotSaved', { path }));
+            }}
+            onClose={() => {
+              setRendering(false);
+            }}
           />
         )}
         {popover === 'views' && (

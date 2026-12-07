@@ -132,6 +132,42 @@ test('shows the board in 3D, live and in its own window', async () => {
     'PNG',
   );
 
+  // A render: its own size and a transparent background.
+  const render = join(out, 'render.png');
+  await page.getByTestId('view3d-render').click();
+  const dialog = page.getByTestId('view3d-render-dialog');
+  await expect(dialog).toBeVisible();
+  await page.getByTestId('view3d-render-size').selectOption('hd');
+  await page.getByTestId('view3d-render-background').selectOption('transparent');
+  await page.getByTestId('view3d-render-quality').selectOption('draft');
+  await queueDialogAnswer(app, render);
+  await page.getByTestId('view3d-render-start').click();
+  await expect(dialog).toBeHidden({ timeout: 60_000 });
+  await expect(page.getByTestId('view3d-message')).toContainText('Saved');
+  const file = readFileSync(render);
+  // IHDR: width and height, 8 bits, colour type 6 (RGBA).
+  expect(file.readUInt32BE(16)).toBe(1920);
+  expect(file.readUInt32BE(20)).toBe(1080);
+  expect(file[25]).toBe(6);
+  const corner = await page.evaluate(
+    async (bytes) => {
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
+      );
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext('2d');
+      context?.drawImage(bitmap, 0, 0);
+      const at = (x: number, y: number): number[] => [
+        ...(context?.getImageData(x, y, 1, 1).data ?? []),
+      ];
+      return { corner: at(2, 2), center: at(960, 540) };
+    },
+    [...file],
+  );
+  // The corner shows the transparent background, the middle the board.
+  expect(corner.corner[3]).toBe(0);
+  expect(corner.center[3]).toBe(255);
+
   // Its own window: it follows edits in the layout editor at once.
   const opened = app.waitForEvent('window');
   await page.getByTestId('view3d-detach').click();

@@ -202,6 +202,35 @@ distances in one plane.
 
 **Screenshot** (the camera) saves the view as a PNG image, exactly as shown.
 
+### Rendered pictures
+
+**Render** (the picture next to the camera) makes a picture of the view
+like a product photo — for a product page, a presentation, a crowdfunding
+campaign or the documentation of your board. The view on the screen stays
+as it is.
+
+![The render dialog: size, background, quality and the shadow](/screenshots/view3d-render-dialog.png)
+
+| Setting        | Choices                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Size**       | Twice the view, Full HD (1920 × 1080), QHD (2560 × 1440), 4K (3840 × 2160) or square (2048 × 2048)            |
+| **Background** | **Transparent** (the board alone, to place on any background), light grey, dark or white                      |
+| **Quality**    | Draft (8 passes), good (32) or best (128): more passes give smoother edges and softer shadows and take longer |
+| **Shadow**     | A soft shadow under the board; with a transparent background the shadow stays half transparent                |
+
+The picture is made from many passes. In each, the camera moves by a
+fraction of a pixel (smooth edges) and the sun by a few degrees (soft
+shadows); the board, its parts and enclosure cast shadows on each other and
+on a floor under the board. The light is kept in high dynamic range and
+mapped to the picture like a photograph (ACES filmic). **Render…** asks
+where to save the PNG file; a 4K picture of the best quality takes a few
+seconds. The largest size depends on the graphics card (usually 8192
+pixels per side).
+
+![A rendered picture of the Blinky board in Full HD with a soft shadow](/screenshots/view3d-render.png)
+
+### Export
+
 **Export** saves the board as a 3D model for other programs: **STEP model…**
 for mechanical CAD (enclosures, mounting), **GLB model…** for viewers,
 renderers and web pages, **VRML model…** for older tools. The export uses
