@@ -26,6 +26,8 @@ export function registerAppScheme(): void {
       scheme: APP_SCHEME,
       privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true },
     },
+    // Plugin windows load their own files from here (main/plugins.ts).
+    { scheme: 'ew-plugin', privileges: { standard: true, secure: true } },
   ]);
 }
 

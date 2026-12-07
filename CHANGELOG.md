@@ -6,6 +6,15 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Plugins**: JavaScript plugins add commands to the command palette. Each
+  runs in a sandbox of its own (no internet, no files, no Node.js) and calls
+  the engine only as its permissions allow — read the open project, or also
+  edit it (each change one undo step). Installed from a folder in the
+  settings after their permissions are shown; switched on and off, removed.
+  An example plugin is in `examples/plugins/part-tools`.
+
 ## [0.26.0] - 2026-12-07
 
 ### Added

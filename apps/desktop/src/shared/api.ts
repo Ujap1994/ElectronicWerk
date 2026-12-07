@@ -1,3 +1,4 @@
+import type { PluginContext, PluginEvent, PluginInfo, PluginManifest } from './plugins';
 import type { LibraryDownloadProgress, LibraryRelease } from './library';
 import type { EngineStatus } from './engine';
 import type { Language } from './i18n';
@@ -78,6 +79,14 @@ export const IPC = {
   suppliersSetKeys: 'suppliers:set-keys',
   suppliersPrices: 'suppliers:prices',
   suppliersOpen: 'suppliers:open',
+  pluginsList: 'plugins:list',
+  pluginsChoose: 'plugins:choose',
+  pluginsInstall: 'plugins:install',
+  pluginsRemove: 'plugins:remove',
+  pluginsSetEnabled: 'plugins:set-enabled',
+  pluginsRun: 'plugins:run',
+  pluginsOpenFolder: 'plugins:open-folder',
+  pluginsEvent: 'plugins:event',
   dialogChooseDownload: 'dialog:choose-download',
   dialogChooseDatasheet: 'dialog:choose-datasheet',
   dialogChooseStep: 'dialog:choose-step',
@@ -202,7 +211,8 @@ export type MenuAction =
   | 'calculators';
 
 /** Why a folder is chosen (sets the dialog title). */
-export type FolderPurpose = 'location' | 'saveAs' | 'saveCopy' | 'library' | 'exportKicad';
+export type FolderPurpose =
+  'location' | 'saveAs' | 'saveCopy' | 'library' | 'exportKicad' | 'plugin';
 
 /** What an export writes. */
 export type ExportKind = 'netlist' | 'csv' | 'bom' | 'svg' | 'pdf' | 'dsn';
@@ -332,6 +342,24 @@ export interface EwApi {
     log: (root: string, file: string) => Promise<readonly FileRevision[]>;
     /** The file's content at a commit, or `null`. */
     file: (root: string, file: string, oid: string) => Promise<string | null>;
+  };
+  /** Plugins: installed from a folder, run in a sandbox of their own. */
+  readonly plugins: {
+    list: () => Promise<readonly PluginInfo[]>;
+    /** Asks for a plugin folder; its manifest (or why it cannot be used). */
+    choose: () => Promise<{ path: string; manifest: PluginManifest } | { error: string } | null>;
+    /** Installs a chosen folder; the plugins afterwards, or why not. */
+    install: (path: string) => Promise<readonly PluginInfo[] | { error: string }>;
+    remove: (id: string) => Promise<readonly PluginInfo[]>;
+    setEnabled: (id: string, enabled: boolean) => Promise<readonly PluginInfo[]>;
+    /** Runs a command; resolves when it is done. */
+    run: (
+      id: string,
+      command: string,
+      context: PluginContext,
+    ) => Promise<{ ok: true } | { ok: false; error: string }>;
+    openFolder: () => void;
+    onEvent: (listener: (event: PluginEvent) => void) => () => void;
   };
   /** Prices and stock of distributors, with the user's own API keys. */
   readonly suppliers: {

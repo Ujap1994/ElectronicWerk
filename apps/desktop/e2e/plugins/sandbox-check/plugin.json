@@ -1,0 +1,16 @@
+{
+  "id": "sandbox-check",
+  "name": "Sandbox check",
+  "version": "0.1.0",
+  "description": "Test plugin: reads, edits, and tries what a plugin must not do.",
+  "author": "ElectronicWerk tests",
+  "permissions": ["edit"],
+  "commands": [
+    { "id": "context", "title": "Show the context" },
+    { "id": "rename", "title": "Change the value of the first part" },
+    { "id": "save", "title": "Try to save the project" },
+    { "id": "network", "title": "Try to reach the internet" },
+    { "id": "node", "title": "Try to use Node.js" },
+    { "id": "throws", "title": "Fail on purpose" }
+  ]
+}

@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
@@ -72,6 +73,7 @@ import { UpdateService } from './updates';
 import { DownloadWatch } from './download-watch';
 import { ProviderWindows } from './providers';
 import { DEFAULT_ENDPOINTS, SupplierClient } from './suppliers';
+import { PluginManager } from './plugins';
 import { registerGithubIpc, type GithubIpc } from './github/ipc';
 import { createMainWindow, createViewWindow } from './window';
 
@@ -634,6 +636,75 @@ function main(): void {
         } else {
           void shell.openExternal(url);
         }
+      }
+    });
+
+    // --- Plugins --------------------------------------------------------
+
+    const pluginsDir = join(app.getPath('userData'), 'plugins');
+    const plugins = new PluginManager({
+      directory: pluginsDir,
+      preload: paths.pluginPreload,
+      connectEngine: () => engine.connectMain(),
+      onEvent: (pluginEvent) => {
+        mainWindow?.webContents.send(IPC.pluginsEvent, pluginEvent);
+      },
+    });
+    ipcMain.handle(IPC.pluginsList, (event) =>
+      isTrustedSender(event.senderFrame) ? plugins.list() : [],
+    );
+    ipcMain.handle(IPC.pluginsChoose, async (event) => {
+      if (!isTrustedSender(event.senderFrame)) {
+        return null;
+      }
+      const folder = await chooseFolder(mainWindow, t, app.getPath('home'), 'plugin');
+      if (folder === null) {
+        return null;
+      }
+      const manifest = plugins.preview(folder);
+      return typeof manifest === 'string' ? { error: manifest } : { path: folder, manifest };
+    });
+    ipcMain.handle(IPC.pluginsInstall, (event, folder: unknown) => {
+      if (
+        !isTrustedSender(event.senderFrame) ||
+        typeof folder !== 'string' ||
+        !isAbsolute(folder)
+      ) {
+        return { error: 'no folder' };
+      }
+      const result = plugins.install(folder);
+      return typeof result === 'string' ? { error: result } : result;
+    });
+    ipcMain.handle(IPC.pluginsRemove, (event, id: unknown) =>
+      isTrustedSender(event.senderFrame) && typeof id === 'string' ? plugins.remove(id) : [],
+    );
+    ipcMain.handle(IPC.pluginsSetEnabled, (event, id: unknown, enabled: unknown) =>
+      isTrustedSender(event.senderFrame) && typeof id === 'string' && typeof enabled === 'boolean'
+        ? plugins.setEnabled(id, enabled)
+        : [],
+    );
+    ipcMain.handle(IPC.pluginsRun, (event, id: unknown, command: unknown, context: unknown) => {
+      if (
+        !isTrustedSender(event.senderFrame) ||
+        typeof id !== 'string' ||
+        typeof command !== 'string'
+      ) {
+        return { ok: false, error: 'not allowed' };
+      }
+      const raw = (context ?? {}) as Record<string, unknown>;
+      return plugins.run(id, command, {
+        doc: typeof raw['doc'] === 'string' ? raw['doc'] : null,
+        kind: typeof raw['kind'] === 'string' ? raw['kind'] : null,
+        selection: Array.isArray(raw['selection'])
+          ? raw['selection'].filter((s): s is string => typeof s === 'string').slice(0, 10_000)
+          : [],
+        language: typeof raw['language'] === 'string' ? raw['language'] : 'en',
+      });
+    });
+    ipcMain.on(IPC.pluginsOpenFolder, (event) => {
+      if (isTrustedSender(event.senderFrame)) {
+        mkdirSync(pluginsDir, { recursive: true });
+        void shell.openPath(pluginsDir);
       }
     });
 

@@ -90,6 +90,21 @@ export class EngineManager {
     return true;
   }
 
+  /**
+   * A connection of the main process itself (for plugins): requests and
+   * replies like a window's; engine events are ignored. `null` while the
+   * engine is not running.
+   */
+  connectMain(): Electron.MessagePortMain | null {
+    if (this.child === null || this.status.state !== 'running') {
+      return null;
+    }
+    const { port1, port2 } = new MessageChannelMain();
+    const message: MainToHostMessage = { type: 'connect' };
+    this.child.postMessage(message, [port2]);
+    return port1;
+  }
+
   /** Test hook: makes the engine process crash. */
   crashForTest(): void {
     const message: MainToHostMessage = { type: 'test-crash' };

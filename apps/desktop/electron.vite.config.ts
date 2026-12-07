@@ -22,7 +22,10 @@ export default defineConfig({
     resolve: { alias: { '@shared': shared } },
     build: {
       rolldownOptions: {
-        input: { index: resolve(import.meta.dirname, 'src/preload/index.ts') },
+        input: {
+          index: resolve(import.meta.dirname, 'src/preload/index.ts'),
+          plugin: resolve(import.meta.dirname, 'src/preload/plugin.ts'),
+        },
         // Sandboxed preload scripts must be CommonJS.
         output: { format: 'cjs', entryFileNames: '[name].cjs' },
       },

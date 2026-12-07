@@ -24,8 +24,8 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps): Reac
     () =>
       commands.map((command) => ({
         command,
-        label: t(command.label),
-        searchText: [t(command.label), english(command.label)],
+        label: t(command.label, command.vars),
+        searchText: [t(command.label, command.vars), english(command.label, command.vars)],
       })),
     [commands, t],
   );

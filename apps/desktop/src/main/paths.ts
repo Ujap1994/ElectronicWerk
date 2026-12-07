@@ -9,6 +9,8 @@ const mainDir = import.meta.dirname;
 /** Absolute paths to the app's runtime files. */
 export const paths = {
   preload: join(mainDir, '../preload/index.cjs'),
+  /** The preload of plugin windows. */
+  pluginPreload: join(mainDir, '../preload/plugin.cjs'),
   engineHost: join(mainDir, 'engine-host.js'),
   /** Worker that tessellates STEP models (started by the engine host). */
   meshWorker: join(mainDir, 'mesh-worker.js'),

@@ -33,9 +33,10 @@ import { openOnlineParts } from './parts/stores';
 import { activeSheet } from './schematic/stores';
 import { partsTableOpen } from './schematic/PartsTable';
 import { useAppState } from './state';
+import { installedPlugins, pluginContext, refreshPlugins } from './plugins/store';
 
 export function App(): ReactNode {
-  const { updateSettings, t, appInfo } = useAppState();
+  const { updateSettings, t, appInfo, snapshot } = useAppState();
   const githubOn = appInfo.features.github;
   const {
     project,
@@ -56,7 +57,18 @@ export function App(): ReactNode {
     validate,
     addDocument,
     showInFolder,
+    notify,
   } = useProject();
+  // Plugins: their commands in the palette, their messages as notices.
+  const plugins = useSyncExternalStore(installedPlugins.subscribe, installedPlugins.get);
+  useEffect(() => {
+    void refreshPlugins();
+    return window.ew.plugins.onEvent((event) => {
+      if (event.type === 'notify') {
+        notify(`${event.plugin}: ${event.text}`, 'info');
+      }
+    });
+  }, [notify]);
   const [projectView, setProjectView] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -572,8 +584,33 @@ export function App(): ReactNode {
           window.ew.app.openExternal(`${PROJECT_URL}/issues`);
         },
       },
+      // The commands of the switched-on plugins.
+      ...plugins
+        .filter((plugin) => plugin.enabled)
+        .flatMap((plugin) =>
+          plugin.manifest.commands.map((command): Command => ({
+            id: `plugin:${plugin.manifest.id}:${command.id}`,
+            label: 'commands.plugin',
+            vars: { plugin: plugin.manifest.name, command: command.title },
+            run: () => {
+              void window.ew.plugins
+                .run(plugin.manifest.id, command.id, pluginContext(snapshot.language))
+                .then((result) => {
+                  if (!result.ok) {
+                    notify(
+                      t('plugins.failed', { plugin: plugin.manifest.name, error: result.error }),
+                      'error',
+                    );
+                  }
+                });
+            },
+          })),
+        ),
     ],
     [
+      plugins,
+      notify,
+      snapshot.language,
       sheet,
       boardCommands,
       addDocument,

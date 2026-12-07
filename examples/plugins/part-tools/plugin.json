@@ -1,0 +1,15 @@
+{
+  "id": "part-tools",
+  "name": "Part tools",
+  "version": "1.0.0",
+  "description": "A summary of the parts, parts without footprint or part number, and parts with the value DNP or NC marked as not placed.",
+  "author": "ElectronicWerk example",
+  "main": "main.js",
+  "apiVersion": 1,
+  "permissions": ["edit"],
+  "commands": [
+    { "id": "summary", "title": "Summary of the parts" },
+    { "id": "missing", "title": "Parts without footprint or part number" },
+    { "id": "mark-dnp", "title": "Mark parts with the value DNP or NC as not placed" }
+  ]
+}

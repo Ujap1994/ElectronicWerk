@@ -7997,3 +7997,33 @@ textarea.field__control {
   width: 100%;
   margin-top: var(--space-2);
 }
+
+/* Plugins in the settings. */
+.plugins__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugins__item,
+.plugins__offer {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+.plugins__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.plugins__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

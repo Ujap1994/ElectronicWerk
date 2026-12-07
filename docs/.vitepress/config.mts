@@ -160,6 +160,7 @@ export default defineConfig({
           { text: 'Exporting to KiCad', link: '/guide/export-kicad' },
           { text: 'GitHub and source control', link: '/guide/github' },
           { text: 'Scripts and AI agents', link: '/guide/automation' },
+          { text: 'Plugins', link: '/guide/plugins' },
         ],
       },
       {

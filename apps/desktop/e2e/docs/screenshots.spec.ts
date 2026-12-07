@@ -4056,6 +4056,32 @@ test('automation', async () => {
   const board = await openDocument(page, 'Status LED');
   await page.mouse.move(5, 5);
   await shoot(board, 'automation-board');
+
+  // A plugin: the example of the documentation.
+  await page.getByTestId('open-settings').click();
+  const plugins = page.getByTestId('plugin-settings');
+  await plugins.locator('summary').click();
+  await queueDialogAnswer(
+    app,
+    resolve(import.meta.dirname, '../../../../examples/plugins/part-tools'),
+  );
+  await page.getByTestId('plugin-install').click();
+  await expect(page.getByTestId('plugin-offer')).toBeVisible();
+  await shoot(plugins, 'plugins-install');
+  await page.getByTestId('plugin-install-confirm').click();
+  await expect(page.getByTestId('plugin-part-tools')).toBeVisible();
+  await page.mouse.move(5, 5);
+  await shoot(plugins, 'plugins-settings');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+Shift+P');
+  await page.getByTestId('command-input').fill('part tools');
+  await expect(page.getByTestId('command-palette').getByRole('option')).toHaveCount(3);
+  await shoot(page.getByTestId('command-palette'), 'plugins-palette');
+  await page.getByTestId('command-input').fill('summary of the parts');
+  await page.keyboard.press('Enter');
+  const notice = page.locator('.toast').filter({ hasText: 'Part tools:' });
+  await expect(notice).toBeVisible();
+  await shoot(notice, 'plugins-notice');
   await close();
 });
 

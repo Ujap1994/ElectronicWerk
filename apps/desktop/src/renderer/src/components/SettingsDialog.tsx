@@ -10,6 +10,7 @@ import { ProviderSettings } from '../parts/OnlineParts';
 import { Modal } from './Modal';
 import { ShortcutSettings } from './ShortcutSettings';
 import { SupplierSettings } from './SupplierSettings';
+import { PluginSettings } from './PluginSettings';
 
 interface SettingsDialogProps {
   readonly onClose: () => void;
@@ -119,6 +120,7 @@ export function SettingsDialog({ onClose, onCheckUpdates }: SettingsDialogProps)
       <ShortcutSettings />
 
       <SupplierSettings />
+      <PluginSettings />
 
       <fieldset className="field field--group">
         <legend className="field__label">{t('settings.updates')}</legend>

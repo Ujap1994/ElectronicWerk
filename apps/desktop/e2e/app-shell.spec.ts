@@ -39,6 +39,7 @@ test('shows the start screen with a secure, sandboxed renderer', async () => {
       'github',
       'history',
       'library',
+      'plugins',
       'projects',
       'providers',
       'settings',

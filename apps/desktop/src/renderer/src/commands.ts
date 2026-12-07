@@ -1,9 +1,11 @@
-import type { MessageKey } from '@shared/i18n';
+import type { MessageKey, MessageVars } from '@shared/i18n';
 
 /** A command shown in the command palette. */
 export interface Command {
   readonly id: string;
   readonly label: MessageKey;
+  /** Values for the placeholders of the label. */
+  readonly vars?: MessageVars;
   readonly run: () => void;
 }
 

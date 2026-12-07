@@ -62,7 +62,7 @@ It covers the whole path from idea to manufactured board:
 | 5   | **Open, git-friendly formats**  | Text-based, deterministic and diff-friendly files with a schema version and automatic migrations.                          |
 | 6   | **Quality from day one**        | 100 % lint-clean, tests on Windows/macOS/Linux, and documentation with screenshots for every feature.                      |
 | 7   | **Privacy**                     | Anonymized docs and examples, credentials in the OS keychain, no telemetry.                                                |
-| 8   | **Extensible**                  | Modular Rust crates and a versioned command API, ready for plugins after 1.0.                                              |
+| 8   | **Extensible**                  | Modular Rust crates, a versioned command API, and plugins in a sandbox of their own.                                       |
 
 ## 3. Project concept
 

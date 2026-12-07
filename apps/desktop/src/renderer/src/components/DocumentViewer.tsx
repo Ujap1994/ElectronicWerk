@@ -17,6 +17,7 @@ import { DrcPanel } from '../board/DrcPanel';
 import { NetInspector } from '../board/NetInspector';
 import type { BoardEditor } from '../board/editor';
 import { netInspector, routingArcs, routingCorners } from '../board/stores';
+import { editorFocus } from '../plugins/store';
 import { netColorsShown } from '../viewer/net-colors';
 import { useBoardEditor, useSchematicCrossProbe } from '../board/useBoardEditor';
 import { useProject } from '../project/ProjectProvider';
@@ -430,6 +431,28 @@ export function DocumentViewer({
     apply();
     return highlightedNet.subscribe(apply);
   }, [editor]);
+
+  // Plugins work on the editor used last: this one when it is shown or
+  // clicked.
+  useEffect(() => {
+    const focus = {
+      doc,
+      kind: document.kind,
+      selection: (): readonly string[] => controller.selectedIds(),
+    };
+    editorFocus.set(focus);
+    const root = canvasRef.current?.closest('.viewer');
+    const claim = (): void => {
+      editorFocus.set(focus);
+    };
+    root?.addEventListener('pointerdown', claim);
+    return () => {
+      root?.removeEventListener('pointerdown', claim);
+      if (editorFocus.get() === focus) {
+        editorFocus.set(null);
+      }
+    };
+  }, [doc, document.kind, controller]);
 
   // The command palette offers the commands of the shown sheet. The
   // registered object stays the same; it calls the latest commands.

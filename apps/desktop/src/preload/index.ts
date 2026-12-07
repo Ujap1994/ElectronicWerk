@@ -78,6 +78,18 @@ const api: EwApi = {
     log: (root, file) => ipcRenderer.invoke(IPC.historyLog, root, file),
     file: (root, file, oid) => ipcRenderer.invoke(IPC.historyFile, root, file, oid),
   },
+  plugins: {
+    list: () => ipcRenderer.invoke(IPC.pluginsList),
+    choose: () => ipcRenderer.invoke(IPC.pluginsChoose),
+    install: (path) => ipcRenderer.invoke(IPC.pluginsInstall, path),
+    remove: (id) => ipcRenderer.invoke(IPC.pluginsRemove, id),
+    setEnabled: (id, enabled) => ipcRenderer.invoke(IPC.pluginsSetEnabled, id, enabled),
+    run: (id, command, context) => ipcRenderer.invoke(IPC.pluginsRun, id, command, context),
+    openFolder: () => {
+      ipcRenderer.send(IPC.pluginsOpenFolder);
+    },
+    onEvent: (listener) => subscribe(IPC.pluginsEvent, listener),
+  },
   suppliers: {
     status: () => ipcRenderer.invoke(IPC.suppliersStatus),
     setKeys: (keys) => ipcRenderer.invoke(IPC.suppliersSetKeys, keys),

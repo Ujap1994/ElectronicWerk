@@ -46,6 +46,7 @@ const FOLDER_TITLES = {
   saveCopy: 'dialogs.saveCopyTitle',
   library: 'dialogs.chooseLibraryTitle',
   exportKicad: 'dialogs.exportKicadTitle',
+  plugin: 'dialogs.choosePluginTitle',
 } as const satisfies Record<FolderPurpose, Parameters<Translate>[0]>;
 
 export async function chooseFolder(

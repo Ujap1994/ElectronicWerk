@@ -27,6 +27,9 @@ and boards by name, lengths in **millimetres** and angles in **degrees**
 [design methods](../reference/engine-api#design) behind them are described
 in the engine API.
 
+Inside the app, [plugins](./plugins) use the same engine methods: commands
+of your own in the command palette, run in a sandbox.
+
 ## Install the command-line tool
 
 Download `ewerk` for your system from the

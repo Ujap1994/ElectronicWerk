@@ -1,0 +1,7 @@
+{
+  "id": "read-only",
+  "name": "Read only",
+  "version": "0.1.0",
+  "permissions": ["read"],
+  "commands": [{ "id": "edit", "title": "Try to edit" }]
+}
