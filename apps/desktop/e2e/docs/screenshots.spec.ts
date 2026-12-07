@@ -2866,6 +2866,65 @@ test('power distribution', async () => {
   await close();
 });
 
+test('rigid-flex', async () => {
+  test.setTimeout(300_000);
+  freshProjects();
+  const folder = join(PROJECTS, 'Rigid-flex demo');
+  execFileSync(ewerkBinary(), ['synth', 'rigidflex', folder]);
+  const { app, page, close } = await start({ settings: { theme: 'light' } });
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await queueDialogAnswer(app, join(folder, 'Rigid-flex demo.ewproj'));
+  await page.getByTestId('open-project').click();
+  await expect(page.getByTestId('project-title')).toHaveText('Rigid-flex demo');
+  await page
+    .locator('[data-testid^="tree-doc:"]')
+    .filter({ hasText: /^Board$/u })
+    .dblclick();
+  await settle(page);
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'rigidflex-board');
+
+  // The strip's settings.
+  const canvas = viewerCanvas(page);
+  // A free spot of the strip (the tracks run at 8.65 to 21.35 mm).
+  const [sx, sy] = await toScreen(canvas, [40 * MM, 7.2 * MM]);
+  await page.mouse.dblclick(sx, sy);
+  const dialog = page.getByTestId('zone-dialog');
+  await expect(dialog).toContainText('Flexible part');
+  await shoot(dialog, 'rigidflex-dialog');
+  await page.keyboard.press('Escape');
+
+  // A second flexible part over the header J1: the check finds it all.
+  await boardTool(page, 'board-flex');
+  for (const [x, y] of [
+    [6, 2],
+    [14, 2],
+    [14, 28],
+    [6, 28],
+  ] as const) {
+    const [px, py] = await toScreen(canvas, [x * MM, y * MM]);
+    await page.mouse.click(px, py);
+  }
+  await page.keyboard.press('Enter');
+  await page.getByTestId('zone-save').click();
+  await page.getByTestId('board-drc').click();
+  await expect(page.getByTestId('drc-finding-flex-part')).toBeVisible();
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('drc-panel'), 'rigidflex-drc');
+  await page.getByTestId('toolbar-undo').click();
+  await settle(page);
+
+  // In 3D: the strip is thin and of polyimide.
+  await page.getByTestId('viewer-open-3d').click();
+  const view = page.locator('[data-testid="view3d-canvas"][data-ready="true"]');
+  await expect(view).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(500);
+  await page.mouse.move(10, 10);
+  await shoot(page.locator('.view3d'), 'rigidflex-3d');
+  await close();
+});
+
 test('stitching vias', async () => {
   test.setTimeout(180_000);
   freshProjects();

@@ -1168,7 +1168,7 @@ fn board_summary(project: &Project, params: &BoardParams) -> Result<Outcome, Eng
         "footprints": footprints,
         "tracks": pcb.tracks.len(),
         "vias": pcb.vias.len(),
-        "zones": pcb.zones.iter().filter(|zone| zone.keepout.is_none()).count(),
+        "zones": pcb.zones.iter().filter(|zone| zone.is_pour()).count(),
         "unrouted": connectivity.airwires.len(),
     })))
 }

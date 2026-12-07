@@ -16,7 +16,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::connectivity::{self, Airwire, Connectivity};
-use crate::geom::{BBox, Shape, V};
+use crate::geom::{BBox, Core, Shape, V};
 use crate::items::{Board, CopperItem, ItemRef};
 use crate::rules::{Limit, Props, RuleError, RuleSet, ZoneTest};
 
@@ -170,6 +170,11 @@ pub const LOCAL_CODES: &[&str] = &[
     "copper-to-edge",
     "outside-board",
     "keepout",
+    "flex-layer",
+    "flex-hole",
+    "flex-part",
+    "flex-corner",
+    "flex-transition",
     "courtyard-overlap",
     "silk-over-pad",
     "silk-width",
@@ -529,6 +534,7 @@ pub fn check_with(
     hole_spacing(&mut ctx, &in_region);
     edges_and_outline(&mut ctx, &in_region);
     keepouts(&mut ctx, &in_region);
+    flex_regions(&mut ctx, &in_region);
     courtyards(&mut ctx, &in_region);
     silkscreen(&mut ctx, &in_region);
     dangling(&mut ctx, &conn, &in_region);
@@ -1768,7 +1774,8 @@ fn keepouts(ctx: &mut Context<'_>, in_region: &Region<'_>) {
                 ItemRef::Zone { id, .. } => area.rules.pours && id != area.zone,
                 ItemRef::Shape { .. } => area.rules.pours,
             };
-            if forbidden && area.shape.gap(&item.shape, 0.0).is_some() {
+            // `touches`: also a pad wholly inside the area.
+            if forbidden && area.shape.touches(&item.shape) {
                 found.push((area.zone, area.name.clone(), j));
             }
         }
@@ -1796,6 +1803,218 @@ fn keepouts(ctx: &mut Context<'_>, in_region: &Region<'_>) {
                 layer: ctx.first_layer(ctx.board.copper[j].layers),
             },
         );
+    }
+}
+
+/// How close pads and vias may come to where a flexible part meets the
+/// rigid board (IPC-2223 asks for at least 1.27 mm; 1 mm is checked).
+const FLEX_TRANSITION: f64 = 1_000_000.0;
+
+/// The distance from a shape to the edge of an area, if below `limit`.
+fn boundary_gap(area: &Shape, shape: &Shape, limit: f64) -> Option<f64> {
+    let Core::Poly(poly) = &area.core else {
+        return None;
+    };
+    let near = shape.bbox().grow(limit);
+    let mut best: Option<f64> = None;
+    poly.edges_near(near, &mut |a, b| {
+        if let Some(gap) = Shape::stadium(a, b, 0.0).gap(shape, limit) {
+            best = Some(best.map_or(gap, |own: f64| own.min(gap)));
+        }
+    });
+    best
+}
+
+/// The flexible parts of a rigid-flex board: copper on layers the flexible
+/// part does not have, holes and parts in it, sharp corners of its tracks
+/// (bends crack them; arcs or rounded corners are better), and pads and
+/// vias close to where it meets the rigid board.
+#[allow(clippy::too_many_lines, reason = "five checks of one area")]
+fn flex_regions(ctx: &mut Context<'_>, in_region: &Region<'_>) {
+    let areas = ctx.board.flex.clone();
+    for area in &areas {
+        let bbox = area.shape.bbox();
+        if !in_region(bbox.grow(FLEX_TRANSITION)) {
+            continue;
+        }
+        let name = if area.name.is_empty() {
+            "the flexible part".to_owned()
+        } else {
+            format!("flexible part {}", area.name)
+        };
+        let mut missing = Vec::new();
+        let mut near = Vec::new();
+        for j in ctx.board.copper_near(bbox.grow(FLEX_TRANSITION)) {
+            let item = &ctx.board.copper[j];
+            let inside = area.shape.touches(&item.shape);
+            let lacking = item.layers & !area.layers;
+            if inside && lacking != 0 {
+                missing.push((j, lacking));
+            }
+            if matches!(item.item, ItemRef::Pad { .. } | ItemRef::Via { .. })
+                && boundary_gap(&area.shape, &item.shape, FLEX_TRANSITION).is_some()
+            {
+                near.push(j);
+            }
+        }
+        for (j, lacking) in missing {
+            let label = ctx.label(j);
+            let item = &ctx.board.copper[j];
+            let layer = ctx.first_layer(lacking);
+            let at = item.shape.anchor();
+            let target = Target::of(item.item);
+            ctx.report(
+                "flex-layer",
+                format!("{label} lies in {name} on a layer the flexible part does not have"),
+                at,
+                vec![target, Target::object(area.zone)],
+                Detail {
+                    args: vec![("item", label), ("area", name.clone())],
+                    layer,
+                },
+            );
+        }
+        let mut seen = HashSet::new();
+        for j in near {
+            let item = &ctx.board.copper[j];
+            if !seen.insert(item.item) {
+                continue;
+            }
+            let label = ctx.label(j);
+            let at = item.shape.anchor();
+            let target = Target::of(item.item);
+            ctx.report(
+                "flex-transition",
+                format!("{label} is closer than 1 mm to the edge of {name}"),
+                at,
+                vec![target, Target::object(area.zone)],
+                Detail {
+                    args: vec![
+                        ("item", label),
+                        ("area", name.clone()),
+                        ("limit", mm(FLEX_TRANSITION)),
+                    ],
+                    layer: None,
+                },
+            );
+        }
+        // Holes: vias and through-hole pads.
+        let holes: Vec<(ItemRef, V)> = ctx
+            .board
+            .holes_near(bbox)
+            .map(|index| &ctx.board.holes[index])
+            .filter(|hole| area.shape.touches(&hole.shape))
+            .map(|hole| (hole.item, hole.shape.anchor()))
+            .collect();
+        for (item, at) in holes {
+            let what = ctx.describe(item);
+            ctx.report(
+                "flex-hole",
+                format!("{what} has a hole in {name}"),
+                at,
+                vec![Target::of(item), Target::object(area.zone)],
+                Detail {
+                    args: vec![("item", what), ("area", name.clone())],
+                    layer: None,
+                },
+            );
+        }
+        // Parts.
+        let parts: Vec<(Id, V)> = ctx
+            .board
+            .courtyards
+            .iter()
+            .filter(|court| {
+                court.shapes.iter().any(|s| {
+                    s.bbox().intersects(bbox)
+                        && area.shape.touches(s)
+                        && overlap_area(&area.shape, s) > 1e8
+                })
+            })
+            .map(|court| {
+                let b = court
+                    .shapes
+                    .iter()
+                    .fold(BBox::EMPTY, |b, s| b.union(s.bbox()));
+                (
+                    court.footprint,
+                    V::new(
+                        f64::midpoint(b.min.x, b.max.x),
+                        f64::midpoint(b.min.y, b.max.y),
+                    ),
+                )
+            })
+            .collect();
+        for (footprint, at) in parts {
+            let designator = ctx
+                .board
+                .footprint(footprint)
+                .map_or_else(String::new, |fp| fp.designator.clone());
+            ctx.report(
+                "flex-part",
+                format!("{designator} sits on {name}"),
+                at,
+                vec![Target::object(footprint), Target::object(area.zone)],
+                Detail {
+                    args: vec![("part", designator), ("area", name.clone())],
+                    layer: None,
+                },
+            );
+        }
+        // Sharp corners: two straight tracks of one layer meeting inside.
+        let mut ends: HashMap<(CopperLayer, i64, i64), Vec<(Id, V)>> = HashMap::new();
+        for track in &ctx.board.pcb.tracks {
+            if track.mid.is_some() {
+                continue;
+            }
+            let Some(bit) = ctx.board.layer_bit(track.layer) else {
+                continue;
+            };
+            if bit & area.layers == 0 {
+                continue;
+            }
+            let (a, b) = (V::of(track.start), V::of(track.end));
+            for (here, there) in [(a, b), (b, a)] {
+                if !bbox.contains(BBox::of(here)) || !area.shape.contains(here) {
+                    continue;
+                }
+                let length = here.dist(there);
+                if length <= 0.0 {
+                    continue;
+                }
+                ends.entry((track.layer, here.x.round() as i64, here.y.round() as i64))
+                    .or_default()
+                    .push((track.id, there.sub(here).scale(1.0 / length)));
+            }
+        }
+        let mut corners: Vec<((CopperLayer, i64, i64), Vec<Id>)> = ends
+            .into_iter()
+            .filter(|(_, list)| {
+                list.len() >= 2
+                    && list.iter().enumerate().any(|(i, (_, u))| {
+                        list.iter().skip(i + 1).any(|(_, w)| {
+                            // Straight on: the directions point apart.
+                            u.dot(*w) > -0.9998
+                        })
+                    })
+            })
+            .map(|(key, list)| (key, list.into_iter().map(|(id, _)| id).collect()))
+            .collect();
+        corners.sort_by_key(|(key, _)| (key.1, key.2));
+        for ((layer, x, y), tracks) in corners {
+            let mut targets: Vec<Target> = tracks.into_iter().map(Target::object).collect();
+            targets.push(Target::object(area.zone));
+            ctx.report(
+                "flex-corner",
+                format!("Tracks meet in a sharp corner in {name}"),
+                V::new(x as f64, y as f64),
+                targets,
+                Detail {
+                    args: vec![("area", name.clone())],
+                    layer: Some(layer),
+                },
+            );
+        }
     }
 }
 
@@ -2021,7 +2240,7 @@ fn board_checks(ctx: &mut Context<'_>, conn: &Connectivity) {
         );
     }
     for zone in &pcb.zones {
-        if zone.keepout.is_none() && zone.filled.is_empty() && zone.outline.len() >= 3 {
+        if zone.is_pour() && zone.filled.is_empty() && zone.outline.len() >= 3 {
             let at = V::of(zone.outline[0]);
             ctx.report(
                 "zone-unfilled",
@@ -2334,6 +2553,7 @@ mod tests {
             fill: ZoneFill::default(),
             filled: Vec::new(),
             teardrop: false,
+            flex: None,
         });
         let report = check(&pcb, None, &Options::default());
         let codes = codes(&report);

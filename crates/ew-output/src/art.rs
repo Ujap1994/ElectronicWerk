@@ -422,12 +422,7 @@ impl<'a> BoardArt<'a> {
     }
 
     fn zones(&self, copper: CopperLayer, out: &mut Vec<Feature>) {
-        let mut zones: Vec<_> = self
-            .pcb
-            .zones
-            .iter()
-            .filter(|z| z.keepout.is_none())
-            .collect();
+        let mut zones: Vec<_> = self.pcb.zones.iter().filter(|z| z.is_pour()).collect();
         zones.sort_by_key(|z| z.priority);
         for zone in zones {
             for area in zone.filled.iter().filter(|a| a.layer == copper) {

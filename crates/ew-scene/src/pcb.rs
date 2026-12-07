@@ -281,6 +281,35 @@ fn draw_zone(
     }
 }
 
+/// The flexible part of a rigid-flex board: hatched, on a layer of its own
+/// (it is no copper).
+fn draw_flex(
+    b: &mut SceneBuilder,
+    zone: &ew_model::pcb::Zone,
+    obj: u32,
+    local: &dyn Fn(Point) -> P,
+) {
+    let layer = b.layer(LayerDef {
+        key: "flex".to_owned(),
+        group: "flex",
+        side: None,
+        name: None,
+        z: 1040,
+        visible: true,
+    });
+    let outline: Vec<P> = zone.outline.iter().map(|p| local(*p)).collect();
+    let holes: Vec<Vec<P>> = zone
+        .holes
+        .iter()
+        .map(|hole| hole.iter().map(|p| local(*p)).collect())
+        .collect();
+    b.polygon(layer, obj, &outline, &holes, MESH_HATCH);
+    b.polyline(layer, obj, &outline, true, 0.0);
+    for hole in &holes {
+        b.polyline(layer, obj, hole, true, 0.0);
+    }
+}
+
 /// The groups of the board with the members that still exist (two or more).
 fn groups_of(pcb: &Pcb) -> Vec<Vec<Id>> {
     let exists = |id: &Id| {
@@ -351,7 +380,11 @@ fn draw_board(
     for zone in &pcb.zones {
         let obj = b.object(ObjType::Zone, zone.id, None, None);
         b.set_net(obj, net_of(zone.net));
-        draw_zone(&mut b, &layers, zone, obj, &local);
+        if zone.flex.is_some() {
+            draw_flex(&mut b, zone, obj, &local);
+        } else {
+            draw_zone(&mut b, &layers, zone, obj, &local);
+        }
     }
 
     graphics(&mut b, &layers, pcb, origin_p, options);

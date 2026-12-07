@@ -207,6 +207,7 @@ pub fn generate(seed: u64) -> Project {
             holes: vec![hole],
         }],
         teardrop: false,
+        flex: None,
     });
 
     pcb.shapes.insert(BoardShape {

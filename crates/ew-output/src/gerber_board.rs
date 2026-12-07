@@ -1673,6 +1673,7 @@ pub fn build(sources: &[Source], name: &str) -> Result<Built, String> {
                         holes,
                     }],
                     teardrop: false,
+                    flex: None,
                 });
                 summary.zones += 1;
             }

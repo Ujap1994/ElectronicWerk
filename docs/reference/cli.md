@@ -1245,7 +1245,7 @@ any engine method; see [AI agents (MCP)](../guide/automation#ai-agents-mcp).
 ### `ewerk synth`
 
 ```text
-ewerk synth <S|M|L|XL|channels|system|routing|power|datasheets> <dir> [--seed <n>] [--json]
+ewerk synth <S|M|L|XL|channels|system|routing|power|rigidflex|datasheets> <dir> [--seed <n>] [--json]
 ```
 
 Generates a synthetic, reproducible reference design (see
@@ -1260,6 +1260,8 @@ routed — to try the [fan-out](../guide/fanout), [bus routing](../guide/bus-rou
 and the [autorouter](../guide/autorouter). `power` makes the _Power demo_:
 a connector feeding three ICs over `+5V` tracks of different widths and a
 ground pour, for the [power distribution analysis](../guide/power-distribution).
+`rigidflex` makes the _Rigid-flex demo_: two rigid parts joined by a
+flexible strip with the inner layers ([rigid-flex boards](../guide/rigid-flex)).
 `datasheets` writes
 the two synthetic PDF datasheets of the [part generator](../guide/part-generator)
 (`ew7021.pdf`, `ew4410.pdf`) into `dir`.

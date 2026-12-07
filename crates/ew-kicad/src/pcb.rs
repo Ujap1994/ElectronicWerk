@@ -304,6 +304,7 @@ fn zone(
         holes,
         priority: node.number("priority").map_or(0, |p| p.max(0.0) as u32),
         keepout,
+        flex: None,
         fill: ZoneFill {
             clearance: node
                 .get("connect_pads")

@@ -14,6 +14,7 @@ const FIXED_LAYERS: Readonly<Record<string, MessageKey>> = {
   'silk.bottom': 'layerNames.silkBottom',
   'names.top': 'layerNames.namesTop',
   rooms: 'layerNames.rooms',
+  flex: 'layerNames.flex',
   'names.bottom': 'layerNames.namesBottom',
   'cu.*': 'layerNames.copperAll',
   'mask.top': 'layerNames.maskTop',

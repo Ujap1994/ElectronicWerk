@@ -445,6 +445,7 @@ function ToolsMenu({ commands }: { readonly commands: BoardCommands }): ReactNod
     ),
     item('widen-tracks', 'track', 'board.actions.widenTracks', commands.widenTracks),
     item('power', 'power', 'board.actions.power', commands.power, 'board.actions.powerTip'),
+    item('flex', 'zone', 'board.actions.flex', commands.flex, 'board.actions.flexTip'),
     item('stitch', 'stitch', 'board.actions.stitch', commands.stitch, 'board.actions.stitchTip'),
     SEPARATOR,
     item('dxf', 'importFile', 'board.actions.dxf', commands.importDxf),

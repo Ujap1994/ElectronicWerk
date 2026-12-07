@@ -130,8 +130,9 @@ enum Command {
         /// sheet used three times), `system` (three boards joined by a
         /// header and a cable), `routing` (a placed, unrouted board with a
         /// BGA and a QFN), `power` (supply tracks and a ground pour for the
-        /// power distribution analysis) or `datasheets` (the synthetic PDF
-        /// datasheets of the part generator, written into `dir`).
+        /// power distribution analysis), `rigidflex` (two rigid parts joined
+        /// by a flexible strip) or `datasheets` (the synthetic PDF datasheets
+        /// of the part generator, written into `dir`).
         size: String,
         /// Target folder (must not exist or be empty).
         dir: PathBuf,

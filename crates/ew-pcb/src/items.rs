@@ -172,6 +172,21 @@ pub struct KeepoutArea {
     pub rules: Keepout,
 }
 
+/// The flexible part of a rigid-flex board.
+#[derive(Debug, Clone)]
+pub struct FlexArea {
+    /// The zone.
+    pub zone: Id,
+    /// Name of the zone.
+    pub name: String,
+    /// The copper layers the flexible part has, as bits.
+    pub layers: u64,
+    /// The area.
+    pub shape: Shape,
+    /// Thickness (nm).
+    pub thickness: f64,
+}
+
 /// The courtyard of a footprint.
 #[derive(Debug, Clone)]
 pub struct Courtyard {
@@ -270,6 +285,8 @@ pub struct Board<'a> {
     pub holes: Vec<Hole>,
     /// Keep-out areas.
     pub keepouts: Vec<KeepoutArea>,
+    /// Flexible parts of a rigid-flex board.
+    pub flex: Vec<FlexArea>,
     /// Courtyards.
     pub courtyards: Vec<Courtyard>,
     /// Silkscreen strokes.
@@ -294,6 +311,7 @@ impl<'a> Board<'a> {
             copper: Vec::new(),
             holes: Vec::new(),
             keepouts: Vec::new(),
+            flex: Vec::new(),
             courtyards: Vec::new(),
             silk: Vec::new(),
             exposed: Vec::new(),
@@ -622,6 +640,25 @@ impl<'a> Board<'a> {
                 .layers
                 .iter()
                 .fold(0, |bits, layer| bits | self.layer_bit(*layer).unwrap_or(0));
+            if let Some(flex) = zone.flex {
+                if zone.outline.len() >= 3 {
+                    self.flex.push(FlexArea {
+                        zone: zone.id,
+                        name: zone.name.clone(),
+                        layers,
+                        shape: Shape::polygon(
+                            zone.outline.iter().map(|p| V::of(*p)).collect(),
+                            zone.holes
+                                .iter()
+                                .map(|hole| hole.iter().map(|p| V::of(*p)).collect())
+                                .collect(),
+                            0.0,
+                        ),
+                        thickness: flex.thickness as f64,
+                    });
+                }
+                continue;
+            }
             if let Some(rules) = zone.keepout {
                 if zone.outline.len() >= 3 {
                     self.keepouts.push(KeepoutArea {

@@ -8,12 +8,25 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Rigid-flex boards**: flexible parts drawn on the board (Tools →
+  Flexible part…) with their own copper layers and thickness. The design
+  rules check finds copper on layers a flexible part lacks, holes and parts
+  in it, sharp track corners in it, and pads and vias near its edge; pours
+  stop at it on the other layers; the 3D view shows it as a thin polyimide
+  strip. `ewerk synth rigidflex` makes a demo board.
 - **Plugins**: JavaScript plugins add commands to the command palette. Each
   runs in a sandbox of its own (no internet, no files, no Node.js) and calls
   the engine only as its permissions allow — read the open project, or also
   edit it (each change one undo step). Installed from a folder in the
   settings after their permissions are shown; switched on and off, removed.
   An example plugin is in `examples/plugins/part-tools`.
+
+### Fixed
+
+- A pad lying wholly inside a keep-out area was not reported by the design
+  rules check.
+- Adding a copper zone, keep-out area or flexible part now has a readable
+  name in the undo history.
 
 ## [0.26.0] - 2026-12-07
 

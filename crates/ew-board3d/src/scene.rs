@@ -97,6 +97,9 @@ pub fn encode(name: &str, board: &Board3d, parts: Vec<Part>) -> (SceneMeta, Vec<
     let mut data = Vec::new();
     let mut meshes = Vec::new();
     push_mesh("body".into(), &board.body, &mut data, &mut meshes);
+    if !board.flex.is_empty() {
+        push_mesh("flex".into(), &board.flex, &mut data, &mut meshes);
+    }
     push_mesh("barrels".into(), &board.barrels, &mut data, &mut meshes);
     for layer in &board.layers {
         push_mesh(layer.key(), &layer.mesh, &mut data, &mut meshes);

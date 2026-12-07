@@ -18,6 +18,7 @@ import {
   ZoneDialog,
   newZone,
   type ZoneJson,
+  type ZoneKind,
 } from './dialogs';
 import { AutorouterDialog } from './AutorouterDialog';
 import { BoardGuide } from './BoardGuide';
@@ -119,8 +120,12 @@ export function useBoardEditor({
             chooseFootprint: () => {
               setDialog({ kind: 'chooser' });
             },
-            newZone: (outline: readonly Point[], keepout: boolean, layer: string) => {
-              setDialog({ kind: 'zone', zone: newZone(outline, keepout, layer), isNew: true });
+            newZone: (outline: readonly Point[], kind: ZoneKind, layer: string) => {
+              setDialog({
+                kind: 'zone',
+                zone: newZone(outline, kind, layer),
+                isNew: true,
+              });
             },
             editZone: (id: string) => {
               engine
@@ -394,6 +399,9 @@ export function useBoardEditor({
       },
       power: () => {
         setDialog({ kind: 'power' });
+      },
+      flex: () => {
+        editor?.setTool('flex');
       },
     }),
     [controller, doc, editor, engine, notify, t],

@@ -110,6 +110,13 @@ fn board_shapes(board: &Board3d) -> Vec<(String, Material, &Mesh)> {
         Material::plain([c.body[0], c.body[1], c.body[2], 1.0]),
         &board.body,
     )];
+    if !board.flex.is_empty() {
+        out.push((
+            "flex".to_owned(),
+            Material::plain([c.flex[0], c.flex[1], c.flex[2], 1.0]),
+            &board.flex,
+        ));
+    }
     if !board.barrels.is_empty() {
         out.push(("barrels".to_owned(), copper, &board.barrels));
     }

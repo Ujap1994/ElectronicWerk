@@ -188,12 +188,14 @@ pub fn scene(
             area,
             holes,
             body,
+            flex,
             layers: own_layers,
             barrels,
             bounds: _,
             warnings,
         } = built;
         let body = transform_mesh(&body, &m);
+        let flex = transform_mesh(&flex, &m);
         let barrels = transform_mesh(&barrels, &m);
         for layer in own_layers {
             let key = layer.key();
@@ -211,6 +213,7 @@ pub fn scene(
                     area,
                     holes,
                     body,
+                    flex,
                     layers: Vec::new(),
                     barrels,
                     bounds,
@@ -222,6 +225,7 @@ pub fn scene(
             }
             Some(all) => {
                 all.body.append(&body);
+                all.flex.append(&flex);
                 all.barrels.append(&barrels);
                 all.holes.extend(holes);
                 all.bounds = union_bounds(all.bounds, bounds);

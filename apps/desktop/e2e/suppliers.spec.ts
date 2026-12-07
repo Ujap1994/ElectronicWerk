@@ -41,12 +41,19 @@ test('the parts table shows prices and stock with the user’s keys', async () =
     await page.keyboard.press('a');
     await page.getByTestId('chooser-search').fill('10k 0603');
     await page.getByTestId('chooser-search').press('Enter');
+    await expect(page.getByTestId('symbol-chooser')).toBeHidden();
     const [sx, sy] = await toScreen(canvas, [x * MM, 152.4 * MM]);
     await page.mouse.move(sx, sy);
+    // The part follows the pointer before the click places it.
+    await expect(page.getByTestId('preview-symbol')).toBeVisible();
     await page.mouse.click(sx, sy);
+    await expect(page.getByTestId('preview-symbol')).toHaveCount(1);
     await page.keyboard.press('Escape');
+    await expect(page.getByTestId('preview-symbol')).toHaveCount(0);
   }
   await page.getByTestId('action-parts-table').click();
+  // Both resistors are placed (one line for equal parts).
+  await expect(page.getByRole('cell', { name: 'R1, R2', exact: true })).toBeVisible();
   await page.getByTestId('parts-MPN-R1').fill('RC0603FR-0710KL');
   await page.getByTestId('parts-table-apply').click();
 

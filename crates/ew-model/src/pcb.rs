@@ -891,6 +891,34 @@ pub struct Zone {
     /// pad or via (and replaced when it runs again).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub teardrop: bool,
+    /// Makes this zone the flexible part of a rigid-flex board: inside it
+    /// the board has only the zone's copper layers, on a thin flexible
+    /// core. Not a pour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flex: Option<Flex>,
+}
+
+/// The flexible part of a rigid-flex board.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Flex {
+    /// Thickness of the flexible part, coverlay included.
+    pub thickness: Nm,
+}
+
+impl Default for Flex {
+    fn default() -> Self {
+        // Two copper layers on polyimide, with coverlay on both sides.
+        Self { thickness: um(120) }
+    }
+}
+
+impl Zone {
+    /// A copper pour (not a keep-out area and not a flexible part).
+    #[must_use]
+    pub const fn is_pour(&self) -> bool {
+        self.keepout.is_none() && self.flex.is_none()
+    }
 }
 
 /// One filled copper polygon of a zone.

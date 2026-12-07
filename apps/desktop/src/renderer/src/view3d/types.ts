@@ -34,6 +34,8 @@ export interface BoardColors {
   readonly bottomSilk: Rgb;
   readonly copper: Rgb;
   readonly paste: Rgb;
+  /** The flexible parts of a rigid-flex board (older engines: none). */
+  readonly flex?: Rgb;
   readonly finish: string;
 }
 

@@ -469,6 +469,7 @@ pub fn read(
                             },
                             filled: Vec::new(),
                             teardrop: false,
+                            flex: None,
                         });
                         zones += 1;
                     }

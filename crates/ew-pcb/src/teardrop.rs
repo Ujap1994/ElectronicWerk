@@ -229,6 +229,7 @@ pub fn teardrops(pcb: &Pcb, rules: Option<&Rules>, settings: &TeardropSettings) 
                 },
                 filled: Vec::new(),
                 teardrop: true,
+                flex: None,
             });
         }
     }

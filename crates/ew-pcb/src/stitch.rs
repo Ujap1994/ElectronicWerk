@@ -157,7 +157,7 @@ impl Router<'_> {
         let others: Vec<&Zone> = pcb
             .zones
             .iter()
-            .filter(|z| z.net == Some(net) && z.keepout.is_none())
+            .filter(|z| z.net == Some(net) && z.is_pour())
             .collect();
         let mut placed: Vec<V> = Vec::new();
         let (w, h) = (bbox.max.x - bbox.min.x, bbox.max.y - bbox.min.y);

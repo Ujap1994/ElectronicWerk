@@ -597,7 +597,7 @@ pub fn analyse(pcb: &Pcb, setup: &PowerNet, options: &Options) -> Result<Report,
     let fills: Vec<(usize, Vec<Vec<V>>)> = pcb
         .zones
         .iter()
-        .filter(|z| z.net == Some(net) && z.keepout.is_none())
+        .filter(|z| z.net == Some(net) && z.is_pour())
         .flat_map(|z| z.filled.iter())
         .filter_map(|area| {
             let l = *index_of.get(&area.layer)?;

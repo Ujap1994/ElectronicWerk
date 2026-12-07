@@ -234,6 +234,12 @@ export class Board3dScene {
     switch (kind) {
       case 'body':
         return this.material('body', () => new MeshStandardMaterial({ roughness: 0.8 }));
+      // The flexible parts of a rigid-flex board: polyimide.
+      case 'flex':
+        return this.material(
+          'flex',
+          () => new MeshStandardMaterial({ roughness: 0.45, metalness: 0.05 }),
+        );
       case 'barrels':
       case 'copper':
         return this.material(
@@ -269,6 +275,7 @@ export class Board3dScene {
       this.materials.get(key)?.color.copy(color(rgb));
     };
     set('body', c.body);
+    set('flex', c.flex ?? [0.82, 0.55, 0.16]);
     set('copper', c.copper);
     set('mask:top', c.topMask);
     set('mask:bottom', c.bottomMask);
@@ -723,7 +730,7 @@ export class Board3dScene {
     for (const [key, mesh] of this.boardMeshes) {
       const [kind, side = ''] = key.split(':');
       mesh.visible =
-        kind === 'body'
+        kind === 'body' || kind === 'flex'
           ? v.body
           : kind === 'barrels'
             ? v.copper

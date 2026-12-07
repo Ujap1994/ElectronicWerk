@@ -13,6 +13,9 @@ describe('design rules check messages', () => {
     expect(translateTerm(de, 'zone Shield (GND)')).toBe('Zone Shield (GND)');
     expect(translateTerm(de, 'net class Power')).toBe('Netzklasse Power');
     expect(translateTerm(de, 'board constraints')).toBe('Mindestwerte der Platine');
+    expect(translateTerm(de, 'a keep-out area')).toBe('einer Sperrfläche');
+    expect(translateTerm(de, 'flexible part Cable')).toBe('dem flexiblen Teil Cable');
+    expect(translateTerm(de, 'the flexible part')).toBe('dem flexiblen Teil');
     // Anything else stays as it is.
     expect(translateTerm(de, '0.25 mm')).toBe('0.25 mm');
     const en = createTranslator('en');

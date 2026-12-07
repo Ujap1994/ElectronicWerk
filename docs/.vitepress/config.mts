@@ -89,6 +89,7 @@ export default defineConfig({
           { text: 'Rooms', link: '/guide/rooms' },
           { text: 'Channels', link: '/guide/channels' },
           { text: 'Copper zones and keep-outs', link: '/guide/zones' },
+          { text: 'Rigid-flex boards', link: '/guide/rigid-flex' },
           { text: 'Teardrops', link: '/guide/teardrops' },
           { text: 'Stitching vias and via fences', link: '/guide/stitching' },
           { text: 'Logos and QR codes', link: '/guide/logos-and-qr-codes' },

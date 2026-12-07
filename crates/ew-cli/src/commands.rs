@@ -1458,7 +1458,8 @@ fn synth(size: &str, dir: &Path, seed: u64, json: bool, out: &mut impl Write) ->
     // `channels`: a small design with a repeated sheet (channel layouts);
     // `system`: three boards joined by a header and a cable; `routing`: a
     // placed but unrouted board with a BGA and a QFN; `power`: supply
-    // tracks and a ground pour for the power distribution analysis.
+    // tracks and a ground pour for the power distribution analysis;
+    // `rigidflex`: two rigid parts joined by a flexible strip.
     let (project, size_name) = if size.eq_ignore_ascii_case("channels") {
         (ew_synth::channels::generate(3, seed), "channels".to_owned())
     } else if size.eq_ignore_ascii_case("system") {
@@ -1467,6 +1468,8 @@ fn synth(size: &str, dir: &Path, seed: u64, json: bool, out: &mut impl Write) ->
         (ew_synth::routing::generate(seed), "routing".to_owned())
     } else if size.eq_ignore_ascii_case("power") {
         (ew_synth::power::generate(seed), "power".to_owned())
+    } else if size.eq_ignore_ascii_case("rigidflex") {
+        (ew_synth::rigidflex::generate(seed), "rigidflex".to_owned())
     } else {
         let size = parse_size(size)?;
         (ew_synth::generate(size, seed), size.name().to_owned())

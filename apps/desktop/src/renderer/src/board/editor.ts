@@ -24,6 +24,7 @@ export type BoardTool =
   | 'via'
   | 'zone'
   | 'keepout'
+  | 'flex'
   | 'outline'
   | 'text'
   | 'footprint'
@@ -231,7 +232,7 @@ export interface BoardHost {
   /** Opens the footprint chooser. */
   chooseFootprint(): void;
   /** A zone or keep-out outline was drawn: ask for its settings. */
-  newZone(outline: readonly Point[], keepout: boolean, layer: string): void;
+  newZone(outline: readonly Point[], kind: 'zone' | 'keepout' | 'flex', layer: string): void;
   /** Opens the settings of an existing zone. */
   editZone(id: string): void;
   /** The board changed through an edit (for the online DRC). */
@@ -321,6 +322,7 @@ const HINTS: Readonly<Record<BoardTool, MessageKey>> = {
   via: 'board.hints.via',
   zone: 'board.hints.zone',
   keepout: 'board.hints.zone',
+  flex: 'board.hints.zone',
   outline: 'board.hints.outline',
   text: 'board.hints.text',
   footprint: 'board.hints.footprint',
@@ -1768,8 +1770,8 @@ export class BoardEditor implements Interaction {
       }
       return;
     }
-    if (points.length >= 3 && (tool === 'zone' || tool === 'keepout')) {
-      this.host.newZone(points, tool === 'keepout', this.state.layer);
+    if (points.length >= 3 && (tool === 'zone' || tool === 'keepout' || tool === 'flex')) {
+      this.host.newZone(points, tool, this.state.layer);
     }
   }
 
@@ -1941,6 +1943,7 @@ export class BoardEditor implements Interaction {
         return true;
       case 'zone':
       case 'keepout':
+      case 'flex':
         this.update({ polygon: [...this.state.polygon, p] });
         return true;
       case 'room': {
@@ -2068,6 +2071,7 @@ export class BoardEditor implements Interaction {
         return;
       case 'zone':
       case 'keepout':
+      case 'flex':
       case 'outline':
       case 'room':
         // The double click added the last point twice.

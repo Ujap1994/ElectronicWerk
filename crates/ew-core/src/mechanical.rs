@@ -1487,6 +1487,7 @@ pub fn call(
                     fill: ew_model::pcb::ZoneFill::default(),
                     filled: Vec::new(),
                     teardrop: false,
+                    flex: None,
                 }
             };
             let mut requests: Vec<Request> = pcb

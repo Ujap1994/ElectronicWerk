@@ -65,9 +65,14 @@ export interface ZoneJson {
   holes?: Point[][];
   priority?: number;
   keepout?: Keepout | null;
+  /** The flexible part of a rigid-flex board. */
+  flex?: { thickness: number } | null;
   fill?: Partial<ZoneFill>;
   filled?: unknown[];
 }
+
+/** What a zone is: a copper pour, a keep-out area or a flexible part. */
+export type ZoneKind = 'zone' | 'keepout' | 'flex';
 
 const DEFAULT_FILL: ZoneFill = {
   clearance: 300_000,
@@ -102,10 +107,18 @@ export function ZoneDialog({
 }): ReactNode {
   const { t } = useAppState();
   const { call, fail } = useCall();
-  const [draft, setDraft] = useState<ZoneJson>(zone);
+  const [draft, setDraft] = useState<ZoneJson>(() => {
+    if (zone.flex === undefined || zone.flex === null || zone.layers.length > 0) {
+      return zone;
+    }
+    const inner = layers.filter((l) => l !== 'cu.top' && l !== 'cu.bottom');
+    return { ...zone, layers: inner.length > 0 ? inner : [...layers] };
+  });
   const [nets, setNets] = useState<readonly NetChoice[]>([]);
   const fill: ZoneFill = { ...DEFAULT_FILL, ...draft.fill };
   const keepout = draft.keepout ?? null;
+  const flex = draft.flex ?? null;
+  const pour = keepout === null && flex === null;
 
   useEffect(() => {
     let cancelled = false;
@@ -135,19 +148,35 @@ export function ZoneDialog({
       ...draft,
       type: 'zone' as const,
       fill,
-      filled: keepout === null ? (draft.filled ?? []) : [],
+      filled: pour ? (draft.filled ?? []) : [],
     };
     call('edit.apply', {
-      label: isNew ? (keepout === null ? 'add-zone' : 'add-keepout') : 'edit-zone',
+      label: isNew
+        ? flex !== null
+          ? 'add-flex'
+          : keepout === null
+            ? 'add-zone'
+            : 'add-keepout'
+        : 'edit-zone',
       changes: [{ op: isNew ? 'insert' : 'update', doc, object }],
     })
+      // A pour fills itself; a flexible part changes the pours around it.
       .then(() =>
-        keepout === null ? call('pcb.fillZones', { doc, zones: [draft.id] }) : undefined,
+        pour
+          ? call('pcb.fillZones', { doc, zones: [draft.id] })
+          : flex === null
+            ? undefined
+            : call('pcb.fillZones', { doc }),
       )
       .then(onClose)
       .catch(fail);
   };
-  const title = keepout === null ? t('board.zone.title') : t('board.zone.keepoutTitle');
+  const title =
+    flex !== null
+      ? t('board.zone.flexTitle')
+      : keepout === null
+        ? t('board.zone.title')
+        : t('board.zone.keepoutTitle');
   return (
     <Modal
       title={title}
@@ -179,7 +208,8 @@ export function ZoneDialog({
             setDraft({ ...draft, name });
           }}
         />
-        {keepout === null && (
+        {flex !== null && <p className="field__hint">{t('board.zone.flexHint')}</p>}
+        {pour && (
           <label className="field field--compact">
             <span className="field__label">{t('board.zone.net')}</span>
             <select
@@ -200,7 +230,7 @@ export function ZoneDialog({
           </label>
         )}
         <fieldset className="board-form__group">
-          <legend>{t('board.zone.layers')}</legend>
+          <legend>{flex === null ? t('board.zone.layers') : t('board.zone.flexLayers')}</legend>
           {layers.map((layer) => (
             <CheckInput
               key={layer}
@@ -213,7 +243,18 @@ export function ZoneDialog({
             />
           ))}
         </fieldset>
-        {keepout === null ? (
+        {flex !== null ? (
+          <LengthInput
+            label={t('board.zone.flexThickness')}
+            value={flex.thickness}
+            units={units}
+            min={10_000}
+            testId="zone-flex-thickness"
+            onSave={(thickness) => {
+              setDraft({ ...draft, flex: { thickness } });
+            }}
+          />
+        ) : keepout === null ? (
           <>
             <NumberInput
               label={t('board.zone.priority')}
@@ -335,18 +376,24 @@ export function ZoneDialog({
   );
 }
 
-/** A new zone (or keep-out area) for an outline. */
-export function newZone(outline: readonly Point[], keepout: boolean, layer: string): ZoneJson {
+/**
+ * A new zone, keep-out area or flexible part for an outline. A flexible
+ * part gets its layers in the dialog (the inner layers of the board, or
+ * all of a two-layer board).
+ */
+export function newZone(outline: readonly Point[], kind: ZoneKind, layer: string): ZoneJson {
   return {
     id: crypto.randomUUID(),
     name: '',
     net: null,
-    layers: [layer],
+    layers: kind === 'flex' ? [] : [layer],
     outline: [...outline],
     priority: 0,
-    keepout: keepout
-      ? { tracks: true, vias: true, pads: false, pours: true, footprints: false }
-      : null,
+    keepout:
+      kind === 'keepout'
+        ? { tracks: true, vias: true, pads: false, pours: true, footprints: false }
+        : null,
+    ...(kind === 'flex' ? { flex: { thickness: 120_000 } } : {}),
     fill: { ...DEFAULT_FILL },
     filled: [],
   };

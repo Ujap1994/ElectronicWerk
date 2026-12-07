@@ -16,6 +16,7 @@ pub mod channels;
 pub mod datasheet;
 mod parts;
 pub mod power;
+pub mod rigidflex;
 mod rng;
 pub mod routing;
 pub mod system;
@@ -514,6 +515,7 @@ impl<'a> Generator<'a> {
                     fill: ZoneFill::default(),
                     filled: Vec::new(),
                     teardrop: false,
+                    flex: None,
                 });
             }
         }

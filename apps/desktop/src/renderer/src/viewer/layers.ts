@@ -84,6 +84,8 @@ const BOARD_COLORS: Readonly<Record<string, string>> = {
   'names.top': '#ffffff',
   'names.bottom': '#dce6ff',
   rooms: '#7dd87d',
+  // Polyimide.
+  flex: '#e0a43a',
 };
 
 const SHEET_COLORS: Readonly<Record<CanvasTheme, Readonly<Record<string, string>>>> = {
@@ -159,6 +161,7 @@ const GROUP_OPACITY: Readonly<Record<LayerGroup, number>> = {
   holes: 1,
   names: 0.95,
   rooms: 0.8,
+  flex: 0.75,
   schematic: 1,
 };
 

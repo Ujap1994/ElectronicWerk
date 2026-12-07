@@ -24,6 +24,7 @@ export const boardEn = {
     via: 'Place via',
     zone: 'Copper zone',
     keepout: 'Keep-out area',
+    flex: 'Flexible part',
     outline: 'Board outline',
     text: 'Text',
     highlight: 'Highlight net',
@@ -40,6 +41,7 @@ export const boardEn = {
     via: 'Click to place a via; it takes the net of the copper below.',
     zone: 'Click the corners of a copper zone; double-click or Enter closes it.',
     keepout: 'Click the corners of an area where tracks, vias or copper are not allowed.',
+    flex: 'Click the corners of the flexible part of a rigid-flex board; double-click or Enter closes it.',
     outline: 'Two clicks draw a rectangular board outline; / switches to a polygon.',
     text: 'Click to place a text on the silkscreen.',
     highlight: 'Click copper to highlight its net.',
@@ -138,6 +140,9 @@ export const boardEn = {
     lengths: 'Lengths',
     lengthsTip:
       'Lengths of differential pairs and length groups, and length matching with meanders',
+    flex: 'Flexible part…',
+    flexTip:
+      'Draw the flexible part of a rigid-flex board: fewer copper layers on a thin flexible core',
     power: 'Power distribution',
     powerTip:
       'Voltage drop of a supply net from its source to the parts, and the current in tracks and vias',
@@ -376,6 +381,11 @@ export const boardEn = {
       'outline-open': 'Board outline not closed',
       'outside-board': 'Item outside the board',
       keepout: 'Item in a keep-out area',
+      'flex-layer': 'Copper on a layer the flexible part lacks',
+      'flex-hole': 'Hole in a flexible part',
+      'flex-part': 'Part on a flexible part',
+      'flex-corner': 'Sharp track corner in a flexible part',
+      'flex-transition': 'Pad or via at the edge of a flexible part',
       'courtyard-overlap': 'Overlapping courtyards',
       'silk-over-pad': 'Silkscreen on a pad',
       'silk-width': 'Silkscreen line width',
@@ -419,6 +429,11 @@ export const boardEn = {
       'length-match':
         'Net {net} is {short} shorter than the longest net of the group {group}, more than {tolerance}',
       keepout: '{item} lies in {area}',
+      'flex-layer': '{item} lies in {area} on a layer the flexible part does not have',
+      'flex-hole': '{item} has a hole in {area}',
+      'flex-part': '{part} sits on {area}',
+      'flex-corner': 'Tracks meet in a sharp corner in {area}',
+      'flex-transition': '{item} is closer than {limit} to the edge of {area}',
       'courtyard-overlap': 'The courtyards of {a} and {b} overlap',
       'silk-over-pad': '{owner} lies on {item}',
       'missing-footprint': '{designator} is in the schematic but not on the board',
@@ -451,6 +466,12 @@ export const boardEn = {
       pad: 'pad clearance',
       zone: 'zone clearance',
     },
+    areas: {
+      keepout: 'a keep-out area',
+      keepoutNamed: 'keep-out area {name}',
+      flex: 'the flexible part',
+      flexNamed: 'flexible part {name}',
+    },
   },
   chooser: {
     title: 'Place a footprint',
@@ -462,6 +483,11 @@ export const boardEn = {
   zone: {
     title: 'Copper zone',
     keepoutTitle: 'Keep-out area',
+    flexTitle: 'Flexible part',
+    flexHint:
+      'The flexible part of a rigid-flex board: inside it the board has only the copper layers ticked below, on a thin flexible core. The design rules check reports copper on other layers, holes and parts in it, sharp track corners, and pads and vias close to its edge; pours on the other layers stop at it.',
+    flexLayers: 'Copper layers of the flexible part',
+    flexThickness: 'Thickness of the flexible part',
     name: 'Name',
     net: 'Net',
     noNet: '(no net)',

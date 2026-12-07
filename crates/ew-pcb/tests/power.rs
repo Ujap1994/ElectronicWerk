@@ -176,6 +176,7 @@ fn a_copper_area_drops_by_its_squares() {
             holes: Vec::new(),
         }],
         teardrop: false,
+        flex: None,
     });
     let options = Options {
         cell: Some(100_000.0),

@@ -28,6 +28,20 @@ export function translateTerm(t: Translate, value: string): string {
       ? t('board.drc.sources.netClass', { name })
       : t('board.drc.sources.rule', { name });
   }
+  // Keep-out areas and flexible parts, with their names.
+  const area = /^(a keep-out area|the flexible part|keep-out area (.+)|flexible part (.+))$/u.exec(
+    value,
+  );
+  if (area !== null) {
+    const [, whole = '', keepoutName, flexName] = area;
+    if (keepoutName !== undefined) {
+      return t('board.drc.areas.keepoutNamed', { name: keepoutName });
+    }
+    if (flexName !== undefined) {
+      return t('board.drc.areas.flexNamed', { name: flexName });
+    }
+    return whole === 'a keep-out area' ? t('board.drc.areas.keepout') : t('board.drc.areas.flex');
+  }
   const fixed: Record<string, MessageKey> = {
     'board constraints': 'board.drc.sources.board',
     'pad clearance': 'board.drc.sources.pad',

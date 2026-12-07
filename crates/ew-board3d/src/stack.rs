@@ -180,6 +180,8 @@ pub struct Colors {
     pub copper: Rgb,
     /// Solder paste.
     pub paste: Rgb,
+    /// The flexible parts of a rigid-flex board (polyimide).
+    pub flex: Rgb,
     /// Surface finish name (`HASL`, `ENIG`, …).
     pub finish: String,
 }
@@ -234,6 +236,7 @@ pub fn colors(stackup: &Stackup) -> Colors {
         bottom_silk: DEFAULT_SILK,
         copper: [0.8, 0.8, 0.82],
         paste: [0.62, 0.62, 0.64],
+        flex: [0.82, 0.55, 0.16],
         finish: stackup.finish.clone(),
     };
     for layer in &stackup.layers {

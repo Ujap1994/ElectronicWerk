@@ -45,6 +45,7 @@ export type LayerGroup =
   | 'holes'
   | 'names'
   | 'rooms'
+  | 'flex'
   | 'schematic';
 
 export interface SceneLayer {

@@ -56,7 +56,7 @@ pub fn fill(pcb: &Pcb, rules: Option<&Rules>, only: Option<&[Id]>) -> Vec<Filled
     let mut zones: Vec<&Zone> = pcb
         .zones
         .iter()
-        .filter(|z| z.keepout.is_none() && z.outline.len() >= 3 && wanted.contains(&z.id))
+        .filter(|z| z.is_pour() && z.outline.len() >= 3 && wanted.contains(&z.id))
         .collect();
     zones.sort_by(|a, b| b.priority.cmp(&a.priority).then(a.id.cmp(&b.id)));
     let nets: HashMap<Id, (&str, String)> = pcb
@@ -273,6 +273,13 @@ impl Filler<'_> {
                 obstacles.extend(keepout.shape.outlines(0.0, TOLERANCE));
             }
         }
+        // The flexible parts of a rigid-flex board that lack this layer,
+        // with the zone's clearance.
+        for flex in &self.board.flex {
+            if flex.layers & bit == 0 {
+                obstacles.extend(flex.shape.outlines(zone.fill.clearance as f64, TOLERANCE));
+            }
+        }
         let base = poly::difference(&area, &obstacles);
         if base.is_empty() {
             return Vec::new();
@@ -485,6 +492,7 @@ mod tests {
             fill: ZoneFill::default(),
             filled: Vec::new(),
             teardrop: false,
+            flex: None,
         }
     }
 

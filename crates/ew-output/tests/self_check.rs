@@ -166,6 +166,7 @@ fn test_board() -> Pcb {
         fill: ZoneFill::default(),
         filled: Vec::new(),
         teardrop: false,
+        flex: None,
     };
     let zone_id = zone.id;
     pcb.zones.insert(zone);

@@ -107,8 +107,11 @@ pub struct Board3d {
     pub area: Polygons,
     /// Every drilled hole.
     pub holes: Vec<Hole>,
-    /// The body.
+    /// The body (the rigid part on a rigid-flex board).
     pub body: Mesh,
+    /// The flexible parts of a rigid-flex board: thin, in the middle of the
+    /// board, with the copper of their layers on their faces (in `layers`).
+    pub flex: Mesh,
     /// Copper, mask, silkscreen and paste.
     pub layers: Vec<LayerMesh>,
     /// Plated barrels of vias and through-hole pads.
@@ -454,6 +457,82 @@ struct Inputs {
     empty: Clip,
     polygons: Vec<(Layer, Polygons)>,
     openings: Vec<(Side, Clip)>,
+    /// The flexible parts (all of them): the rigid layers leave them out.
+    flex: Polygons,
+}
+
+/// A flexible part of a rigid-flex board in 3D.
+struct FlexPart {
+    /// Its area on the board.
+    area: Polygons,
+    /// Its copper layers, from the top.
+    layers: Vec<CopperLayer>,
+    /// Thickness (mm).
+    thickness: f64,
+}
+
+impl FlexPart {
+    /// The faces of the flexible part: bottom and top (mm).
+    fn faces(&self, levels: &Levels) -> (f64, f64) {
+        let middle = levels.body_top / 2.0;
+        (middle - self.thickness / 2.0, middle + self.thickness / 2.0)
+    }
+}
+
+/// The flexible parts of a board, cut to the board area, and all their
+/// area together.
+fn flex_parts(pcb: &Pcb, area: &Polygons) -> (Vec<FlexPart>, Polygons) {
+    let order: Vec<CopperLayer> = pcb.stackup.copper_layers().collect();
+    let parts: Vec<FlexPart> = pcb
+        .zones
+        .iter()
+        .filter_map(|zone| {
+            let flex = zone.flex?;
+            if zone.outline.len() < 3 {
+                return None;
+            }
+            let mut ring = vec![zone.outline.iter().map(|p| V::of(*p)).collect::<Vec<V>>()];
+            ring.extend(
+                zone.holes
+                    .iter()
+                    .map(|h| h.iter().map(|p| V::of(*p)).collect()),
+            );
+            let part = poly::intersection(area, &[ring]);
+            if part.is_empty() {
+                return None;
+            }
+            Some(FlexPart {
+                area: part,
+                layers: order
+                    .iter()
+                    .copied()
+                    .filter(|l| zone.layers.contains(l))
+                    .collect(),
+                // The heights of the board are in millimetres.
+                thickness: mm(flex.thickness as f64).max(0.01),
+            })
+        })
+        .collect();
+    let all = if parts.is_empty() {
+        Vec::new()
+    } else {
+        poly::union(
+            &parts
+                .iter()
+                .flat_map(|p| p.area.clone())
+                .collect::<Vec<_>>(),
+        )
+    };
+    (parts, all)
+}
+
+/// Leaves the flexible parts out of a rigid layer.
+fn rigid(polygons: Polygons, flex: &Polygons) -> Polygons {
+    if flex.is_empty() || polygons.is_empty() {
+        polygons
+    } else {
+        poly::difference(&polygons, flex)
+    }
 }
 
 impl Inputs {
@@ -492,7 +571,7 @@ impl Inputs {
         let levels = &self.levels;
         match job {
             Job::Body => {
-                let drilled = poly::difference(&self.area, &self.holes);
+                let drilled = rigid(poly::difference(&self.area, &self.holes), &self.flex);
                 let mut mesh = Mesh::default();
                 mesh.cap(&drilled, 0.0, false);
                 mesh.cap(&drilled, levels.body_top, true);
@@ -500,10 +579,13 @@ impl Inputs {
                 mesh
             }
             Job::Copper(side) => {
-                let copper = opaque(
-                    self.of_layer(Layer::Copper(copper_of(side))),
-                    self.hole_clip(self.side_index(side)),
-                    None,
+                let copper = rigid(
+                    opaque(
+                        self.of_layer(Layer::Copper(copper_of(side))),
+                        self.hole_clip(self.side_index(side)),
+                        None,
+                    ),
+                    &self.flex,
                 );
                 let base = match side {
                     Side::Top => levels.body_top,
@@ -512,7 +594,10 @@ impl Inputs {
                 caps(&copper, levels.copper(side), side == Side::Top, Some(base))
             }
             Job::Mask(side) => {
-                let mask = poly::difference(&self.area, &self.opening(side).polygons);
+                let mask = rigid(
+                    poly::difference(&self.area, &self.opening(side).polygons),
+                    &self.flex,
+                );
                 caps(&mask, levels.mask(side), side == Side::Top, None)
             }
             Job::Silk(side) => {
@@ -521,19 +606,27 @@ impl Inputs {
                     self.opening(side),
                     Some(&self.board),
                 );
-                caps(&silk, levels.silk(side), side == Side::Top, None)
+                caps(
+                    &rigid(silk, &self.flex),
+                    levels.silk(side),
+                    side == Side::Top,
+                    None,
+                )
             }
             Job::Paste(side) => caps(
-                &self.of_layer(Layer::Paste(side)),
+                &rigid(self.of_layer(Layer::Paste(side)), &self.flex),
                 levels.paste(side),
                 side == Side::Top,
                 None,
             ),
             Job::Inner(index, layer) => {
-                let copper = opaque(
-                    self.of_layer(Layer::Copper(layer)),
-                    self.hole_clip(index),
-                    None,
+                let copper = rigid(
+                    opaque(
+                        self.of_layer(Layer::Copper(layer)),
+                        self.hole_clip(index),
+                        None,
+                    ),
+                    &self.flex,
                 );
                 let z = levels.inner(index);
                 let mut mesh = caps(&copper, z, true, None);
@@ -648,6 +741,10 @@ impl<'h> HoleSets<'h> {
 
 /// Builds the 3D board.
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass over the layers of the board"
+)]
 pub fn build(pcb: &Pcb, resolve: Resolver<'_>, options: &BoardOptions) -> Board3d {
     let tolerance = options.tolerance.max(100.0);
     let art = BoardArt::new(pcb, options.art, resolve);
@@ -697,6 +794,7 @@ pub fn build(pcb: &Pcb, resolve: Resolver<'_>, options: &BoardOptions) -> Board3
             (side, Clip::new(cut))
         })
         .collect();
+    let (parts, flex_area) = flex_parts(pcb, &area);
     let inputs = Inputs {
         levels,
         board: Area::new(&area),
@@ -706,6 +804,7 @@ pub fn build(pcb: &Pcb, resolve: Resolver<'_>, options: &BoardOptions) -> Board3
         empty: Clip::new(Vec::new()),
         polygons,
         openings,
+        flex: flex_area,
     };
     let built: Vec<(Job, Mesh)> = jobs
         .par_iter()
@@ -737,6 +836,8 @@ pub fn build(pcb: &Pcb, resolve: Resolver<'_>, options: &BoardOptions) -> Board3
         });
     }
 
+    let flex = flex_meshes(&parts, &inputs, &levels, &mut layers);
+
     let barrels = barrels(&holes, &levels, tolerance);
     let mut bounds = body.bounds().unwrap_or([0.0; 6]);
     bounds[2] = levels.mask(Side::Bottom);
@@ -747,11 +848,67 @@ pub fn build(pcb: &Pcb, resolve: Resolver<'_>, options: &BoardOptions) -> Board3
         area: inputs.area,
         holes,
         body,
+        flex,
         layers,
         barrels,
         bounds,
         warnings,
     }
+}
+
+/// The flexible parts: a thin body in the middle of the board, and the
+/// copper of their layers on its faces (the first layer on top, the last
+/// below, others between), added to the meshes of their layers.
+fn flex_meshes(
+    parts: &[FlexPart],
+    inputs: &Inputs,
+    levels: &Levels,
+    layers: &mut Vec<LayerMesh>,
+) -> Mesh {
+    let mut flex = Mesh::default();
+    for part in parts {
+        let drilled = poly::difference(&part.area, &inputs.holes);
+        let (bottom, top) = part.faces(levels);
+        flex.cap(&drilled, bottom, false);
+        flex.cap(&drilled, top, true);
+        flex.walls(&drilled, bottom, top);
+        let count = part.layers.len();
+        for (k, layer) in part.layers.iter().enumerate() {
+            let copper = poly::intersection(&inputs.of_layer(Layer::Copper(*layer)), &part.area);
+            if copper.is_empty() {
+                continue;
+            }
+            let thickness = levels.top_copper.max(0.009);
+            let mesh = if k + 1 == count && count > 1 {
+                caps(&copper, bottom - thickness, false, Some(bottom))
+            } else if k == 0 {
+                caps(&copper, top + thickness, true, Some(top))
+            } else {
+                let z = top - (top - bottom) * k as f64 / (count - 1) as f64;
+                let mut mesh = caps(&copper, z, true, None);
+                mesh.append(&caps(&copper, z, false, None));
+                mesh
+            };
+            // With the rest of the layer's copper (one mesh per layer).
+            match layers
+                .iter_mut()
+                .find(|l| l.kind == LayerKind::Copper && l.copper == Some(*layer))
+            {
+                Some(existing) => existing.mesh.append(&mesh),
+                None => layers.push(LayerMesh {
+                    kind: LayerKind::Copper,
+                    side: match layer {
+                        CopperLayer::Top => Some(Side::Top),
+                        CopperLayer::Bottom => Some(Side::Bottom),
+                        CopperLayer::Inner(_) => None,
+                    },
+                    copper: Some(*layer),
+                    mesh,
+                }),
+            }
+        }
+    }
+    flex
 }
 
 const fn copper_of(side: Side) -> CopperLayer {
@@ -830,4 +987,34 @@ fn point_in_ring(ring: &[V], p: V) -> bool {
 #[must_use]
 pub fn ring_area(ring: &[V]) -> f64 {
     geom::signed_area2(ring) / 2.0
+}
+
+#[cfg(test)]
+mod flex_tests {
+    use super::*;
+    use ew_model::document::Document;
+
+    #[test]
+    fn the_flexible_strip_is_thin_and_in_the_middle() {
+        let project = ew_synth::rigidflex::generate(7);
+        let pcb = project
+            .documents
+            .values()
+            .find_map(|d| match d {
+                Document::Pcb(pcb) => Some(pcb),
+                _ => None,
+            })
+            .unwrap();
+        let built = build(pcb, &|text: &str| text.to_owned(), &BoardOptions::default());
+        let [_, _, z0, _, _, z1] = built.flex.bounds().unwrap();
+        let middle = built.levels.body_top / 2.0;
+        assert!((z1 - z0 - 0.12).abs() < 1e-6, "{z0} {z1}");
+        assert!((f64::midpoint(z0, z1) - middle).abs() < 1e-6);
+        // The rigid body leaves the strip out: its x range has a gap.
+        let [x0, _, _, x1, _, _] = built.flex.bounds().unwrap();
+        assert!(
+            (x0 - 25.0).abs() < 1e-6 && (x1 - 55.0).abs() < 1e-6,
+            "{x0} {x1}"
+        );
+    }
 }
