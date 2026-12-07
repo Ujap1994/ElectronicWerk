@@ -9,6 +9,14 @@ DipTrace and Eagle, but it is written from scratch and released under the
 
 ## What you can do today
 
+Version 0.27 brings JavaScript **[plugins](./plugins)** in a sandbox of
+their own, **[rigid-flex boards](./rigid-flex)**, **[net
+ties](./footprint-editor#net-ties)**, keep-out areas that belong to a part,
+**[manufacturability checks](./drc#manufacturability)** — acid traps,
+copper slivers, solder mask webs, the aspect ratio of plated holes — with
+the values of five **[board makers](./design-rules#board-makers)**, and a
+[KiCad import](./import-kicad) that now brings over chamfered and custom
+pads, padstacks per layer, text boxes, tables and dashed lines exactly.
 Version 0.26 makes everyday work easier: a **tutorial** with screen
 videos, a **context menu** and **basic parts typed by value or part number**
 (`10k 0603`, `BC847`), **copy and paste** and **alignment guides** on the

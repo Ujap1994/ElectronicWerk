@@ -411,7 +411,7 @@ dependencies = [
 
 [[package]]
 name = "ew-board3d"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "earcut",
  "ew-kicad",
@@ -428,7 +428,7 @@ dependencies = [
 
 [[package]]
 name = "ew-cli"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "clap",
  "ew-core",
@@ -443,7 +443,7 @@ dependencies = [
 
 [[package]]
 name = "ew-core"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-board3d",
  "ew-datasheet",
@@ -468,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "ew-datasheet"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "aes",
  "ew-libedit",
@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "ew-eagle"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-kicad",
  "ew-model",
@@ -495,7 +495,7 @@ dependencies = [
 
 [[package]]
 name = "ew-format"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "criterion",
  "ew-model",
@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "ew-kicad"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-model",
  "i_overlay",
@@ -523,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "ew-libedit"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-model",
  "serde",
@@ -533,7 +533,7 @@ dependencies = [
 
 [[package]]
 name = "ew-library"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-kicad",
  "ew-model",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "ew-model"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "proptest",
  "serde",
@@ -561,7 +561,7 @@ dependencies = [
 
 [[package]]
 name = "ew-node"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-core",
  "napi",
@@ -572,7 +572,7 @@ dependencies = [
 
 [[package]]
 name = "ew-output"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-kicad",
  "ew-model",
@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "ew-pcb"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-model",
  "ew-schematic",
@@ -606,7 +606,7 @@ dependencies = [
 
 [[package]]
 name = "ew-scene"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "earcut",
  "ew-model",
@@ -618,7 +618,7 @@ dependencies = [
 
 [[package]]
 name = "ew-schematic"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-kicad",
  "ew-model",
@@ -630,7 +630,7 @@ dependencies = [
 
 [[package]]
 name = "ew-synth"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ew-datasheet",
  "ew-libedit",

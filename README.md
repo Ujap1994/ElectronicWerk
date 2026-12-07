@@ -9,7 +9,13 @@ schematic, symbol, footprint and layout editing, a live 3D view, ERC/DRC,
 manufacturing outputs, online part search, KiCad and Eagle exchange and a
 full CLI.
 
-> **Status:** on the way to version 1.0. Version 0.26 adds a tutorial with
+> **Status:** on the way to version 1.0. Version 0.27 adds JavaScript
+> **plugins** in a sandbox, **rigid-flex** boards, **net ties**, keep-out
+> areas that move with their part, **manufacturability checks** (acid
+> traps, copper slivers, solder mask webs, aspect ratio of holes) with the
+> values of five board makers, and a KiCad import without gaps for
+> chamfered and custom pads, padstacks per layer, text boxes and tables.
+> Version 0.26 adds a tutorial with
 > screen videos, a context menu, basic parts typed by value or part number,
 > copy and paste and alignment guides on the board, a split view, a parts
 > table with prices and stock from Mouser and DigiKey, a parametric part

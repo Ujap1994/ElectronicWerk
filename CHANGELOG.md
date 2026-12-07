@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-07
+
 ### Added
 
 - **Manufacturability checks** in the design rules check: acid traps (tracks
@@ -2048,7 +2050,8 @@ quality gates and the delivery pipeline that every later feature builds on.
   process ([ujap1994.github.io/ElectronicWerk](https://ujap1994.github.io/ElectronicWerk/)).
   **Help → Documentation** opens it.
 
-[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.23.0...v0.24.0
