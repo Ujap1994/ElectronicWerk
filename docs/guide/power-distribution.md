@@ -92,7 +92,7 @@ voltage at every point:
   0.393 % per kelvin; the analysis uses a copper temperature of 25 °C.
 - **Plating** of via and hole walls is 25 µm.
 - **Cells** of zones are chosen from the size of the pours (from 0.1 mm on
-  small boards to at most 1 mm), about 60 000 cells in all.
+  small boards to at most 1 mm), about 30 000 cells in all.
 
 **Copper and limits** in the dialog changes the copper temperature, the
 plating and the allowed temperature rise of the current limits.

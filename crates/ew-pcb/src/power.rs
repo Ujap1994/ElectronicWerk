@@ -35,7 +35,7 @@ const RHO_20: f64 = 1.724e-8;
 const ALPHA: f64 = 0.003_93;
 /// The most cells of zone copper (all layers); larger pours get coarser
 /// cells.
-const MAX_CELLS: f64 = 60_000.0;
+const MAX_CELLS: f64 = 30_000.0;
 /// Finest and coarsest automatic cells (nm).
 const MIN_CELL: f64 = 100_000.0;
 const MAX_CELL: f64 = 1_000_000.0;

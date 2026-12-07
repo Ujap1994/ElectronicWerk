@@ -244,13 +244,17 @@ export function PowerDialog({
     }
     setBusy(true);
     engine
-      .call<Result>('pcb.powerAnalysis', {
-        doc,
-        ...next,
-        temperature,
-        plating: plating * 1000,
-        rise,
-      })
+      .call<Result>(
+        'pcb.powerAnalysis',
+        {
+          doc,
+          ...next,
+          temperature,
+          plating: plating * 1000,
+          rise,
+        },
+        300_000,
+      )
       .then(async (reply) => {
         setResult(reply);
         setLayer((current) => (current < reply.layers.length ? current : 0));
