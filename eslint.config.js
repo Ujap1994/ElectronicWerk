@@ -55,6 +55,13 @@ export default tseslint.config(
     },
   },
   {
+    // Electron's static factories (BrowserWindow.fromWebContents,
+    // Menu.buildFromTemplate) return real instances, but its type
+    // declarations make this rule report them.
+    files: ['apps/desktop/src/main/**/*.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
+  {
     // Node scripts and tooling.
     files: ['scripts/**/*.mjs', 'tools/**/*.js', '*.js'],
     languageOptions: { globals: globals.node },

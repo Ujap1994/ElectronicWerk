@@ -92,6 +92,16 @@ export type PickHandler = (id: string | null, additive: boolean) => void;
 export type BodyPickHandler = (id: string) => void;
 export type MeasureHandler = (points: readonly (readonly [number, number, number])[]) => void;
 
+/** Points with the default type parameters (`instanceof` gives `any`). */
+function isPoints(object: Object3D): object is Points {
+  return object instanceof Points;
+}
+
+/** An object drawn with a material of its own. */
+function isDrawn(object: Object3D): object is Mesh | Line | Points {
+  return object instanceof Mesh || object instanceof Line || object instanceof Points;
+}
+
 export class Board3dScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -671,7 +681,9 @@ export class Board3dScene {
     for (const child of [...this.overlay.children]) {
       if (child.userData['marker'] === true) {
         this.overlay.remove(child);
-        (child as Points).geometry.dispose();
+        if (isPoints(child)) {
+          child.geometry.dispose();
+        }
       }
     }
     for (const severity of ['warning', 'error'] as const) {
@@ -1073,8 +1085,8 @@ export class Board3dScene {
       .intersectObjects([this.parts, this.board, this.mechanical], true)
       .filter((h) => {
         // See-through bodies let the clicks through to the board.
-        if (h.object.userData['body'] !== undefined) {
-          const material = (h.object as Mesh).material;
+        if (h.object.userData['body'] !== undefined && isDrawn(h.object)) {
+          const material = h.object.material;
           const list = Array.isArray(material) ? material : [material];
           if (list.some((m) => m.transparent)) {
             return false;
@@ -1091,8 +1103,11 @@ export class Board3dScene {
         return planes.every((plane) => plane.distanceToPoint(h.point) >= 0);
       });
     const shown = (object: Object3D): boolean => {
-      const material = (object as Mesh).material as Material | Material[] | undefined;
-      return Array.isArray(material) || material?.visible !== false;
+      if (!isDrawn(object)) {
+        return true;
+      }
+      const material = object.material;
+      return Array.isArray(material) || material.visible;
     };
     const solid = hits.find((h) => shown(h.object));
     return {
