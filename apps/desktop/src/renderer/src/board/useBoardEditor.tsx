@@ -24,6 +24,7 @@ import { BoardGuide } from './BoardGuide';
 import { FanoutDialog } from './FanoutDialog';
 import { GerberReferenceDialog } from './GerberReferenceDialog';
 import { LengthsDialog } from './LengthsDialog';
+import { PowerDialog } from './PowerDialog';
 import { ChannelsDialog } from './ChannelsDialog';
 import { PictureDialog, type PictureTab } from './PictureDialog';
 import { RoundCornersDialog } from './RoundCornersDialog';
@@ -52,6 +53,7 @@ type Dialog =
   | { kind: 'autorouter'; nets: string[] }
   | { kind: 'gerberReference' }
   | { kind: 'lengths'; track: string | null }
+  | { kind: 'power' }
   | { kind: 'teardrops' }
   | { kind: 'roundCorners'; tracks: string[] }
   | { kind: 'fanout'; footprints: string[] }
@@ -390,6 +392,9 @@ export function useBoardEditor({
         const tracks = selectedOfType(controller, 'track');
         setDialog({ kind: 'lengths', track: tracks.length === 1 ? (tracks[0] ?? null) : null });
       },
+      power: () => {
+        setDialog({ kind: 'power' });
+      },
     }),
     [controller, doc, editor, engine, notify, t],
   );
@@ -508,6 +513,16 @@ export function useBoardEditor({
       />
     ) : dialog.kind === 'lengths' ? (
       <LengthsDialog doc={doc} units={units} trackId={dialog.track} onClose={close} />
+    ) : dialog.kind === 'power' ? (
+      <PowerDialog
+        doc={doc}
+        onShow={(id, at) => {
+          close();
+          controller.focusOn(at);
+          controller.selectIds(id === null ? [] : [id]);
+        }}
+        onClose={close}
+      />
     ) : (
       <DxfDialog doc={doc} units={units} onClose={close} />
     );

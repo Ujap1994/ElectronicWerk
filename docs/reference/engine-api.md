@@ -1142,6 +1142,40 @@ tracks into the board with `pcb.addTracks` and its `pair` field.
 their net names, with the routed track length of each net and their
 difference (nm).
 
+### `pcb.powerPads` / `pcb.powerAnalysis`
+
+`pcb.powerPads {"doc", "net"}` → `{"pads", "suggested", "saved"}`: the pads
+of a supply net for the [power distribution
+analysis](../guide/power-distribution): `pads` as `{"designator", "pad",
+"value", "footprint", "throughHole"}`, a `suggested` `source` (a connector,
+then a regulator) and `voltage` (from the net name, `+3V3` → 3.3), and the
+setting `saved` with the board (`null` if none).
+
+`pcb.powerAnalysis {"doc", "net", "source"?: {"designator", "pad"},
+"voltage"?, "loads"?: [{"designator", "pad", "current"}], "temperature"?,
+"plating"?, "cell"?, "rise"?, "limit"?}` → the DC voltage drop of the net
+(currents in amperes, voltages in volts, lengths in nm):
+
+| Field                         | Content                                                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `loads`                       | Every load with its `current`, `voltage` and `drop` (`null` if no copper joins it to the source)                            |
+| `current`, `loss`             | The current from the source and the power lost in the copper (W)                                                            |
+| `maxDrop`, `maxDropPercent`   | The largest drop and its share of the source voltage                                                                        |
+| `tracks`, `vias`              | `{"id", "current", "limit", "at", …}`, the most loaded first (`limit` entries, 50 by default); `limit` after IPC-2152       |
+| `overloaded`                  | How many tracks and vias carry more than their limit                                                                        |
+| `spots`                       | The densest zone current per layer, `{"layer", "at", "density", "limit"}` in A/mm                                           |
+| `missing`                     | Load pads that are not pads of the net                                                                                      |
+| `layers`, `colors`            | An SVG picture per layer, `{"layer", "name", "min", "max", "svg"}`, coloured with `colors` from its `min` to its `max` drop |
+| `cell`, `nodes`, `iterations` | The zone cell size, the size of the network and the solver steps; `converged` is false if the solver stopped early          |
+
+Missing `source`, `voltage` and `loads` come from the board's saved `power`
+setting of the net; the voltage also from the net name. `temperature` is
+the copper temperature (°C, 25), `plating` the via wall copper (nm, 25 µm),
+`cell` the zone cell size (nm, chosen from the pours) and `rise` the
+temperature rise of the limits (K, 10). The settings are the board
+property `power` (`document.setProperties`), a list of `{"net", "source",
+"voltage", "loads"}`.
+
 ### `pcb.lengths` / `pcb.tuneLength` / `pcb.matchLengths`
 
 `pcb.lengths {"doc"}` → `{"nets", "pairs", "groups"}`: the

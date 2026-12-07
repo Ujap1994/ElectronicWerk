@@ -1245,7 +1245,7 @@ any engine method; see [AI agents (MCP)](../guide/automation#ai-agents-mcp).
 ### `ewerk synth`
 
 ```text
-ewerk synth <S|M|L|XL|channels|system|routing|datasheets> <dir> [--seed <n>] [--json]
+ewerk synth <S|M|L|XL|channels|system|routing|power|datasheets> <dir> [--seed <n>] [--json]
 ```
 
 Generates a synthetic, reproducible reference design (see
@@ -1257,7 +1257,10 @@ panel board with a header and a cable, and three mistakes for the check.
 `routing` makes the _Routing demo_: a board with a BGA, a QFN with an
 exposed pad, a pin header and capacitors, placed and connected but not
 routed — to try the [fan-out](../guide/fanout), [bus routing](../guide/bus-routing)
-and the [autorouter](../guide/autorouter). `datasheets` writes
+and the [autorouter](../guide/autorouter). `power` makes the _Power demo_:
+a connector feeding three ICs over `+5V` tracks of different widths and a
+ground pour, for the [power distribution analysis](../guide/power-distribution).
+`datasheets` writes
 the two synthetic PDF datasheets of the [part generator](../guide/part-generator)
 (`ew7021.pdf`, `ew4410.pdf`) into `dir`.
 

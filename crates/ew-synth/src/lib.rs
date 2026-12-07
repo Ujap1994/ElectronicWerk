@@ -15,6 +15,7 @@
 pub mod channels;
 pub mod datasheet;
 mod parts;
+pub mod power;
 mod rng;
 pub mod routing;
 pub mod system;

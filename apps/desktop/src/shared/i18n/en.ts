@@ -167,6 +167,7 @@ export const en = {
     importDxf: 'Board: import a DXF drawing',
     autorouter: 'Board: autorouter (built-in, or external through Specctra DSN/SES)',
     lengths: 'Board: lengths and length matching',
+    power: 'Board: power distribution (voltage drop of a supply net)',
     teardrops: 'Board: add or remove teardrops',
     widenTracks: 'Board: widen tracks to their net class width where there is room',
     placeDesignators: 'Board: place hidden designators on the silkscreen',

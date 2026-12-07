@@ -228,6 +228,8 @@ pub const METHODS: &[&str] = &[
     "pcb.place",
     "pcb.placeDesignators",
     "pcb.placeInRoom",
+    "pcb.powerAnalysis",
+    "pcb.powerPads",
     "pcb.presets",
     "pcb.qrCode",
     "pcb.ratsnest",

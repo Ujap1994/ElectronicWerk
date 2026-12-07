@@ -63,6 +63,13 @@ project uses [Semantic Versioning](https://semver.org/).
   footprint: chips with end caps, gull-wing and no-lead packages, ball
   grids, DIP and TO packages, blocks for connectors (engine:
   `board3d.packageMesh`).
+- **Power distribution analysis**: the DC voltage drop of a supply net from
+  its source pad to the parts, over tracks, vias, through-hole pads and
+  zones; tracks and vias that carry more than IPC-2152 allows, the densest
+  zone current, and a picture of the drop on every layer. Ground and
+  negative nets show the rise of their pins. The setting is kept with the
+  board (Tools → Power distribution; `pcb.powerPads`, `pcb.powerAnalysis`;
+  `ewerk synth power` makes a demo board).
 - **Interactive BOM** for assembling by hand: one HTML file with the table
   next to the top and bottom of the board; a line highlights its parts, a
   part finds its line, placed lines are ticked off and kept, with a filter

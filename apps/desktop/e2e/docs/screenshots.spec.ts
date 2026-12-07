@@ -2803,6 +2803,69 @@ test('handling', async () => {
   await suppliers.close();
 });
 
+test('power distribution', async () => {
+  test.setTimeout(300_000);
+  freshProjects();
+  const folder = join(PROJECTS, 'Power demo');
+  execFileSync(ewerkBinary(), ['synth', 'power', folder]);
+  const { app, page, close } = await start({ settings: { theme: 'light' } });
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await queueDialogAnswer(app, join(folder, 'Power demo.ewproj'));
+  await page.getByTestId('open-project').click();
+  await expect(page.getByTestId('project-title')).toHaveText('Power demo');
+  await page
+    .locator('[data-testid^="tree-doc:"]')
+    .filter({ hasText: /^Board$/u })
+    .dblclick();
+  await settle(page);
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'power-board');
+
+  // +5V: the connector feeds three ICs; the driver draws 1.5 A.
+  await boardTool(page, 'board-power');
+  const dialog = page.getByTestId('power-dialog');
+  await expect(page.getByTestId('power-net')).toHaveValue('+5V');
+  for (const [pad, current] of [
+    ['U1-1', '300'],
+    ['U2-1', '1500'],
+    ['U3-1', '20'],
+  ] as const) {
+    await page.getByTestId(`power-load-${pad}`).fill(current);
+    await page.getByTestId(`power-load-${pad}`).press('Enter');
+  }
+  await page.getByTestId('power-run').click();
+  await expect(page.getByTestId('power-picture')).toBeVisible();
+  await page.mouse.move(10, 10);
+  await shoot(dialog, 'power-dialog');
+
+  // The ground pour on the bottom side.
+  await page.getByTestId('power-net').selectOption('GND');
+  await expect(page.getByTestId('power-source')).toHaveValue('J1.2');
+  for (const [pad, current] of [
+    ['U1-4', '300'],
+    ['U2-4', '1500'],
+    ['U3-4', '20'],
+  ] as const) {
+    await page.getByTestId(`power-load-${pad}`).fill(current);
+    await page.getByTestId(`power-load-${pad}`).press('Enter');
+  }
+  await page.getByTestId('power-run').click();
+  await page.getByTestId('power-layer-cu.bottom').click();
+  await expect(page.getByTestId('power-picture')).toHaveAttribute('alt', /Bottom/u);
+  await page.mouse.move(10, 10);
+  await shoot(page.getByTestId('power-results'), 'power-ground');
+
+  // Show: the thin track on the board.
+  await page.getByTestId('power-show-0').click();
+  await expect(dialog).toBeHidden();
+  await settle(page);
+  await page.mouse.move(10, 10);
+  await settle(page);
+  await shoot(page.locator('.viewer__area'), 'power-show');
+  await close();
+});
+
 test('stitching vias', async () => {
   test.setTimeout(180_000);
   freshProjects();

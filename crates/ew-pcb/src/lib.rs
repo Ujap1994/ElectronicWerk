@@ -14,6 +14,7 @@
 //! - [`presets`]: board presets; [`dxf`]: DXF import.
 //! - [`specctra`]: Specctra DSN export and SES import for autorouters.
 //! - [`sync`]: schematic ↔ board updates and cross-probing.
+//! - [`power`]: power distribution analysis (voltage drop of supply nets).
 
 #![allow(
     clippy::cast_precision_loss,
@@ -44,6 +45,7 @@ pub mod length;
 pub mod pairs;
 pub mod panel;
 pub mod poly;
+pub mod power;
 pub mod presets;
 pub mod route;
 pub mod rules;

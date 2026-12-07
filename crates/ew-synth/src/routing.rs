@@ -29,7 +29,14 @@ use crate::rng::Rng;
 
 /// A pad of the generated parts: SMD on the top side, or through the
 /// board.
-fn pad(id: Id, number: &str, at: Point, size: Size, shape: PadShape, drill: bool) -> Pad {
+pub(crate) fn pad(
+    id: Id,
+    number: &str,
+    at: Point,
+    size: Size,
+    shape: PadShape,
+    drill: bool,
+) -> Pad {
     Pad {
         id,
         number: number.to_owned(),
@@ -66,7 +73,7 @@ fn pad(id: Id, number: &str, at: Point, size: Size, shape: PadShape, drill: bool
 
 /// A footprint around `pads` (centred on the origin) with a courtyard, a
 /// silkscreen outline of `body` and the designator above it.
-fn part(
+pub(crate) fn part(
     id: Id,
     name: &str,
     designator: &str,

@@ -214,6 +214,7 @@ export interface BoardCommands {
   readonly gerberReference: () => void;
   readonly placeFootprint: () => void;
   readonly lengths: () => void;
+  readonly power: () => void;
   readonly teardrops: () => void;
   readonly widenTracks: () => void;
   readonly placeDesignators: () => void;

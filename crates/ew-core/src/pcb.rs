@@ -1665,6 +1665,16 @@ pub fn call(
             }
             Ok(Outcome::Read(reply))
         }
+        "pcb.powerPads" => {
+            let params: crate::power::PadsParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            Ok(Outcome::Read(crate::power::pads(pcb, &params)?))
+        }
+        "pcb.powerAnalysis" => {
+            let params: crate::power::AnalysisParams = parse(params)?;
+            let pcb = board(project, params.doc)?;
+            Ok(Outcome::Read(crate::power::analysis(pcb, &params)?))
+        }
         "pcb.lengths" => {
             let params: DocParams = parse(params)?;
             let doc = params

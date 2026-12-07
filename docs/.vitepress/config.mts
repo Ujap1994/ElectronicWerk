@@ -108,6 +108,7 @@ export default defineConfig({
           { text: 'Padstacks and via filling', link: '/guide/padstacks-and-via-filling' },
           { text: 'Controlled impedance', link: '/guide/impedance' },
           { text: 'Length matching', link: '/guide/lengths' },
+          { text: 'Power distribution', link: '/guide/power-distribution' },
         ],
       },
       {

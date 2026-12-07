@@ -167,6 +167,7 @@ export const de: Messages = {
     importDxf: 'Platine: DXF-Zeichnung importieren',
     autorouter: 'Platine: Autorouter (eingebaut oder extern über Specctra DSN/SES)',
     lengths: 'Platine: Längen und Längenabgleich',
+    power: 'Platine: Stromverteilung (Spannungsabfall eines Versorgungsnetzes)',
     teardrops: 'Platine: Teardrops hinzufügen oder entfernen',
     widenTracks: 'Platine: Leiterbahnen auf die Breite ihrer Netzklasse verbreitern, wo Platz ist',
     placeDesignators: 'Platine: versteckte Bezeichner auf den Bestückungsdruck setzen',

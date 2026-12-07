@@ -129,8 +129,9 @@ enum Command {
         /// Size class: S, M, L or XL, `channels` (a small design with a
         /// sheet used three times), `system` (three boards joined by a
         /// header and a cable), `routing` (a placed, unrouted board with a
-        /// BGA and a QFN) or `datasheets` (the synthetic PDF datasheets of
-        /// the part generator, written into `dir`).
+        /// BGA and a QFN), `power` (supply tracks and a ground pour for the
+        /// power distribution analysis) or `datasheets` (the synthetic PDF
+        /// datasheets of the part generator, written into `dir`).
         size: String,
         /// Target folder (must not exist or be empty).
         dir: PathBuf,

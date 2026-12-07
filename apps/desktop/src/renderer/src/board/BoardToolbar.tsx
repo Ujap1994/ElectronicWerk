@@ -444,6 +444,7 @@ function ToolsMenu({ commands }: { readonly commands: BoardCommands }): ReactNod
       'board.actions.teardropsTip',
     ),
     item('widen-tracks', 'track', 'board.actions.widenTracks', commands.widenTracks),
+    item('power', 'power', 'board.actions.power', commands.power, 'board.actions.powerTip'),
     item('stitch', 'stitch', 'board.actions.stitch', commands.stitch, 'board.actions.stitchTip'),
     SEPARATOR,
     item('dxf', 'importFile', 'board.actions.dxf', commands.importDxf),

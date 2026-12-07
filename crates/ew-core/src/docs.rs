@@ -679,6 +679,14 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\", \"room\", \"ids\", \"gap\"?}` (`place-in-room`) → `{\"placed\", \"noRoom\", \"select\"}`: packs the given footprints (unlocked ones, in designator order) in rows into the room, `gap` apart (1 mm); `noRoom` lists the designators that do not fit.",
     ),
     (
+        "pcb.powerAnalysis",
+        "`{\"doc\", \"net\", \"source\"?: {\"designator\", \"pad\"}, \"voltage\"?, \"loads\"?: [{\"designator\", \"pad\", \"current\"}], \"temperature\"?, \"plating\"?, \"cell\"?, \"rise\"?, \"limit\"?}` → `{\"loads\", \"current\", \"maxDrop\", \"maxDropPercent\", \"loss\", \"tracks\", \"vias\", \"overloaded\", \"spots\", \"missing\", \"layers\", \"scale\", …}`: the DC voltage drop of a supply net from its source pad to the loads (amperes, volts), over tracks, vias, through-hole pads and zone copper (cells of `cell` nm). Tracks and vias come with their current and the IPC-2152 limit for a `rise` of 10 K, the most loaded first; `spots` is the densest zone current per layer (A/mm); `layers` has an SVG picture of the drop per layer, coloured from its `min` to its `max` drop with `colors`. Missing settings come from the board's saved `power` entry of the net.",
+    ),
+    (
+        "pcb.powerPads",
+        "`{\"doc\", \"net\"}` → `{\"pads\": [{\"designator\", \"pad\", \"value\", \"footprint\", \"throughHole\"}], \"suggested\": {\"source\", \"voltage\"}, \"saved\"}`: the pads of a supply net for the power distribution analysis, a likely source (a connector, then a regulator), the voltage the net name says (`+3V3` → 3.3) and the saved setting of the net.",
+    ),
+    (
         "pcb.roomsFromSheets",
         "`{\"doc\", \"gap\"?}` (`rooms-from-sheets`) → `{\"rooms\": [{name, id, placed, noRoom}], \"select\"}`: one room per schematic sheet for the parts that are neither on the board nor in a room yet, in a row below the board, each with its parts packed inside; a room named like a sheet is used as it is.",
     ),

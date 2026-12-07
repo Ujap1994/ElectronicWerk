@@ -1124,6 +1124,48 @@ pub struct Pcb {
     /// Design rules check findings marked as accepted (their keys).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drc_exclusions: Vec<String>,
+    /// Settings of the power distribution analysis, one per supply net.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub power: Vec<PowerNet>,
+}
+
+/// A pad of a part: designator and pad number.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PadRef {
+    /// Designator of the part.
+    pub designator: String,
+    /// Pad number.
+    pub pad: String,
+}
+
+/// A pad that draws current from a supply net.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PowerLoad {
+    /// The pad.
+    #[serde(flatten)]
+    pub pad: PadRef,
+    /// The current it draws, in amperes.
+    pub current: f64,
+}
+
+/// The power distribution analysis of a supply net: where the current comes
+/// from and what the parts draw. Kept with the board, so the analysis can
+/// run again after changes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PowerNet {
+    /// Net name.
+    pub net: String,
+    /// The pad the current comes from (the output of a regulator, a
+    /// connector).
+    pub source: PadRef,
+    /// The voltage at the source, in volts (negative for negative supplies).
+    pub voltage: f64,
+    /// The pads that draw current.
+    #[serde(default)]
+    pub loads: Vec<PowerLoad>,
 }
 
 /// Editable board properties (everything except the objects).
@@ -1140,6 +1182,9 @@ pub struct PcbProps {
     /// Accepted design rules check findings.
     #[serde(default)]
     pub drc_exclusions: Vec<String>,
+    /// Settings of the power distribution analysis.
+    #[serde(default)]
+    pub power: Vec<PowerNet>,
 }
 
 impl Pcb {
@@ -1163,6 +1208,7 @@ impl Pcb {
             dimensions: Collection::new(),
             rooms: Collection::new(),
             drc_exclusions: Vec::new(),
+            power: Vec::new(),
         }
     }
 
@@ -1174,6 +1220,7 @@ impl Pcb {
             stackup: self.stackup.clone(),
             origin: self.origin,
             drc_exclusions: self.drc_exclusions.clone(),
+            power: self.power.clone(),
         }
     }
 
@@ -1183,6 +1230,7 @@ impl Pcb {
         self.stackup = props.stackup;
         self.origin = props.origin;
         self.drc_exclusions = props.drc_exclusions;
+        self.power = props.power;
     }
 
     /// Bounding box of the board outline, if one is drawn.

@@ -38,6 +38,7 @@ pub mod library;
 pub mod mechanical;
 pub mod outputs;
 pub mod pcb;
+pub mod power;
 pub mod rpc;
 pub mod schematic;
 pub mod session;
