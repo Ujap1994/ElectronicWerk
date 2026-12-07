@@ -50,6 +50,12 @@ export interface Constraints {
   minMechanicalClearance: number;
   /** Allowed temperature rise of tracks carrying their current (K). */
   maxTemperatureRise: number;
+  /** Narrowest solder mask web between pads. */
+  minMaskWeb: number;
+  /** Largest board thickness to drill ratio of plated holes (10 = 10:1). */
+  maxAspectRatio: number;
+  /** Smallest silkscreen text height. */
+  minSilkTextHeight: number;
   /** Missing when off. */
   allowBlindBuriedVias?: boolean;
   allowMicroVias?: boolean;

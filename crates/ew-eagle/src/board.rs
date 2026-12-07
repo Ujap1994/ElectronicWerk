@@ -280,6 +280,8 @@ pub fn read(
                 models: Vec::new(),
                 properties,
                 attributes: def.attributes,
+                keepouts: Vec::new(),
+                net_ties: Vec::new(),
             });
             placed += 1;
         }
@@ -372,6 +374,8 @@ pub fn read(
                             exclude_from_placement: true,
                             dnp: false,
                         },
+                        keepouts: Vec::new(),
+                        net_ties: Vec::new(),
                     });
                 }
                 "dimension" | "frame" => report.info(

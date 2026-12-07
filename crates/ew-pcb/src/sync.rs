@@ -661,6 +661,8 @@ pub fn instance(def: &FootprintDef, designator: &str, value: &str, at: Point) ->
         models: def.models.clone(),
         properties: BTreeMap::new(),
         attributes: def.attributes,
+        keepouts: def.keepouts.clone(),
+        net_ties: def.net_ties.clone(),
     }
 }
 
@@ -833,6 +835,8 @@ pub fn apply(
                     fp.texts = fresh.texts;
                     fp.models = fresh.models;
                     fp.attributes = fresh.attributes;
+                    fp.keepouts = fresh.keepouts;
+                    fp.net_ties = fresh.net_ties;
                     pad_nets(fp, part, &mut nets);
                 }
             }

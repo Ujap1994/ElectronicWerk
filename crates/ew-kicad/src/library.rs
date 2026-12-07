@@ -104,7 +104,16 @@ fn footprint_def(
     let root = parse_file(path, &text)?;
     let file = path.display().to_string();
     let mut ids = Ids::default();
-    let fp = footprint::footprint(&root, 2, &mut ids, report, &file);
+    // A library footprint is never on the bottom; 0 copper layers: `*.Cu`
+    // means all of KiCad's 32.
+    let fp = footprint::footprint(&root, 0, &mut ids, report, &file);
+    if fp.copper_zones > 0 {
+        report.warn(
+            "footprint-zone",
+            Some(&file),
+            "copper zones inside library footprints are not imported",
+        );
+    }
     if let Some(version) = root.value("version") {
         report
             .versions
@@ -139,6 +148,8 @@ fn footprint_def(
         texts: fp.texts,
         models: fp.models,
         attributes: fp.attributes,
+        keepouts: fp.keepouts,
+        net_ties: fp.net_ties,
     })
 }
 

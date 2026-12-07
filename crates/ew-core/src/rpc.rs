@@ -221,6 +221,7 @@ pub const METHODS: &[&str] = &[
     "pcb.importGerbers",
     "pcb.importSession",
     "pcb.lengths",
+    "pcb.makers",
     "pcb.matchLengths",
     "pcb.nets",
     "pcb.pairs",

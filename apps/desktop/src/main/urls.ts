@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 
-import { isProjectUrl } from '@shared/links';
+import { MAKER_PAGES, isProjectUrl } from '@shared/links';
 
 /** Custom scheme the production UI is served from (instead of `file://`). */
 export const APP_SCHEME = 'app';
@@ -20,9 +20,12 @@ export function originOf(url: string): string | null {
   }
 }
 
-/** Links that may be opened in the user's browser: this project's repository and docs only. */
+/**
+ * Links that may be opened in the user's browser: this project's
+ * repository and docs, and the board makers' capability pages.
+ */
 export function isAllowedExternalUrl(url: string): boolean {
-  return isProjectUrl(url);
+  return isProjectUrl(url) || MAKER_PAGES.includes(url);
 }
 
 /**

@@ -399,3 +399,85 @@ fn padstacks_and_via_fills_survive_the_round_trip() {
         assert_eq!(back.vias.get(*id).unwrap().fill, Some(fill));
     }
 }
+
+fn extras_board() -> Pcb {
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/extras/extras.kicad_pcb");
+    ew_kicad::import_project(&path, None)
+        .unwrap()
+        .project
+        .documents
+        .into_values()
+        .find_map(|doc| match doc {
+            Document::Pcb(pcb) => Some(pcb),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn keep_outs_net_ties_and_padstacks_of_parts_survive_the_round_trip() {
+    let pcb = extras_board();
+    let (back, text, _) = round_trip(&pcb);
+    assert!(text.contains("(net_tie_pad_groups \"1, 2\")"), "{text}");
+    assert!(text.contains("(mode custom)"), "{text}");
+    for fp in &pcb.footprints {
+        let other = back
+            .footprints
+            .iter()
+            .find(|o| o.designator == fp.designator)
+            .unwrap();
+        assert_eq!(other.net_ties, fp.net_ties, "{}", fp.designator);
+        assert_eq!(other.keepouts.len(), fp.keepouts.len(), "{}", fp.designator);
+        for (a, b) in fp.keepouts.iter().zip(&other.keepouts) {
+            assert_eq!(a.layers, b.layers, "{}", fp.designator);
+            assert_eq!(a.keepout, b.keepout, "{}", fp.designator);
+            for (p, q) in a.outline.iter().zip(&b.outline) {
+                assert!(
+                    (p.x - q.x).abs() <= 2 && (p.y - q.y).abs() <= 2,
+                    "{}: {p:?} {q:?}",
+                    fp.designator
+                );
+            }
+        }
+        for (pad, other_pad) in fp.pads.iter().zip(&other.pads) {
+            let layers = |p: &ew_model::pcb::Pad| -> Vec<_> {
+                p.stack.iter().map(|e| (e.layers, e.size)).collect()
+            };
+            assert_eq!(layers(pad), layers(other_pad), "{}", fp.designator);
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs a local KiCad installation"]
+fn kicad_opens_the_board_with_keep_outs_and_padstacks() {
+    let Some(cli) = std::env::var_os("EW_KICAD_CLI") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let mut report = ExportReport::default();
+    let path = dir.path().join("Extras.kicad_pcb");
+    std::fs::write(
+        &path,
+        board_file(&extras_board(), &title(), &|_| None, &mut report),
+    )
+    .unwrap();
+    let output = std::process::Command::new(&cli)
+        .args(["pcb", "upgrade", "--force"])
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // KiCad wrote the board again: the keep-out areas and the net tie are
+    // still there.
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("(net_tie_pad_groups \"1, 2\")"));
+    assert_eq!(text.matches("(keepout").count(), 2, "{text}");
+    assert!(text.contains("(mode custom)"));
+}

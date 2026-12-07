@@ -593,7 +593,7 @@ impl<'a> BoardArt<'a> {
         // A padstack: the copper (and its mask and paste) of this layer.
         let bottom = fp.side == Side::Bottom;
         let own = match layer {
-            Layer::Copper(copper) => pad.on_copper(copper, bottom),
+            Layer::Copper(copper) => pad.on_copper(copper, bottom, self.copper_count),
             Layer::SolderMask(side) | Layer::Paste(side) => pad.on_copper(
                 if side == Side::Top {
                     CopperLayer::Top
@@ -601,6 +601,7 @@ impl<'a> BoardArt<'a> {
                     CopperLayer::Bottom
                 },
                 bottom,
+                self.copper_count,
             ),
             _ => std::borrow::Cow::Borrowed(pad),
         };

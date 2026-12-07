@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -50,6 +51,20 @@ describe('isAllowedExternalUrl', () => {
     );
     expect(isAllowedExternalUrl('https://github.com/Ujap1994/ElectronicWerk')).toBe(true);
     expect(isAllowedExternalUrl('https://github.com/Ujap1994/ElectronicWerk/issues')).toBe(true);
+  });
+
+  it('allows the capability pages of the board makers, exactly', () => {
+    // Every page the engine names (`pcb.makers`) can be opened.
+    const rules = readFileSync(
+      resolve(import.meta.dirname, '../../../../crates/ew-model/src/rules.rs'),
+      'utf8',
+    );
+    const urls = [...rules.matchAll(/url: "([^"]+)"/gu)].map((m) => m[1] ?? '');
+    expect(urls.length).toBeGreaterThanOrEqual(5);
+    for (const url of urls) {
+      expect(isAllowedExternalUrl(url), url).toBe(true);
+    }
+    expect(isAllowedExternalUrl('https://jlcpcb.com/other')).toBe(false);
   });
 
   it('blocks look-alikes and other sites', () => {

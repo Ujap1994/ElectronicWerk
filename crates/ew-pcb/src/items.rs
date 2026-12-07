@@ -160,8 +160,10 @@ pub struct Hole {
 /// A keep-out area.
 #[derive(Debug, Clone)]
 pub struct KeepoutArea {
-    /// The zone.
+    /// The zone (the footprint, for a keep-out area of a part).
     pub zone: Id,
+    /// The part the area belongs to: its own pads may lie in it.
+    pub owner: Option<Id>,
     /// Name of the zone.
     pub name: String,
     /// Copper layers as bits.
@@ -444,12 +446,13 @@ impl<'a> Board<'a> {
             return;
         }
         let stack = self.stack.clone();
+        let copper_count = self.pcb.stackup.copper_count();
         for (index, layer) in stack.into_iter().enumerate() {
             let bit = 1_u64 << index.min(63);
             if layers & bit == 0 {
                 continue;
             }
-            let own = pad_shape(&pad.on_copper(layer, bottom), xf, 0.0);
+            let own = pad_shape(&pad.on_copper(layer, bottom, copper_count), xf, 0.0);
             self.copper.push(CopperItem {
                 item,
                 net: pad.net,
@@ -542,6 +545,7 @@ impl<'a> Board<'a> {
                 _ => {}
             }
         }
+        self.add_part_keepouts(fp, &xf, &flip);
         let (rings, _) = chain(courtyard_lines);
         courtyard.extend(
             rings
@@ -553,6 +557,47 @@ impl<'a> Board<'a> {
                 footprint: fp.id,
                 side,
                 shapes: courtyard,
+            });
+        }
+    }
+
+    /// The keep-out areas of a part, placed on the board.
+    fn add_part_keepouts(
+        &mut self,
+        fp: &FootprintInstance,
+        xf: &Xform,
+        flip: &dyn Fn(Layer) -> Layer,
+    ) {
+        for keepout in &fp.keepouts {
+            if keepout.outline.len() < 3 {
+                continue;
+            }
+            let layers = keepout.layers.iter().fold(0, |bits, layer| {
+                let board = match flip(Layer::Copper(*layer)) {
+                    Layer::Copper(board) => board,
+                    _ => *layer,
+                };
+                bits | self.layer_bit(board).unwrap_or(0)
+            });
+            if layers == 0 {
+                continue;
+            }
+            let ring: Vec<V> = keepout
+                .outline
+                .iter()
+                .map(|p| xf.apply(V::of(*p)))
+                .collect();
+            self.keepouts.push(KeepoutArea {
+                zone: fp.id,
+                owner: Some(fp.id),
+                name: if keepout.name.is_empty() {
+                    fp.designator.clone()
+                } else {
+                    format!("{} {}", fp.designator, keepout.name)
+                },
+                layers,
+                shape: Shape::polygon(ring, Vec::new(), 0.0),
+                rules: keepout.keepout,
             });
         }
     }
@@ -663,6 +708,7 @@ impl<'a> Board<'a> {
                 if zone.outline.len() >= 3 {
                     self.keepouts.push(KeepoutArea {
                         zone: zone.id,
+                        owner: None,
                         name: zone.name.clone(),
                         layers,
                         shape: Shape::polygon(
@@ -1117,6 +1163,8 @@ mod tests {
             models: Vec::new(),
             properties: std::collections::BTreeMap::default(),
             attributes: ew_model::pcb::FootprintAttributes::default(),
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         });
         let board = Board::new(&pcb);
         assert_eq!(board.holes.len(), 2);

@@ -9,7 +9,7 @@ use ew_model::schematic::{
     Page, PageFormat, PlacedSymbol, PortShape, Schematic, Shape, SheetPin, SheetSide, SheetSymbol,
     Text, TitleBlock, Wire,
 };
-use ew_model::shape::Fill;
+use ew_model::shape::{Fill, Geometry, LineStyle, Stroke};
 use ew_model::text::{HAlign, TextStyle, VAlign};
 use ew_model::units::{Point, Size};
 
@@ -18,6 +18,7 @@ use crate::pcb::component_id;
 use crate::report::ImportReport;
 use crate::sexpr::Sexp;
 use crate::symbol;
+use crate::textbox;
 
 /// Symbol definitions collected from the symbol caches of every sheet.
 #[derive(Debug, Default)]
@@ -599,7 +600,59 @@ pub fn sheet(
                 });
                 out.sheets.insert(symbol);
             }
-            "text_box" | "image" | "netclass_flag" | "directive_label" | "rule_area" | "table" => {
+            "text_box" => {
+                if let Some(text) = textbox::text_box(item) {
+                    let border = textbox::has_border(item).then(|| symbol::stroke(item));
+                    sheet_box(
+                        &mut out,
+                        &text,
+                        border,
+                        symbol::fill(item),
+                        ids,
+                        item,
+                        file,
+                        frame,
+                    );
+                }
+            }
+            "table" => {
+                let table = textbox::table(item);
+                let width = |mm: f64| Stroke {
+                    width: nm(mm),
+                    style: LineStyle::Solid,
+                };
+                for (index, cell) in table.cells.iter().enumerate() {
+                    out.texts.insert(Text {
+                        id: ids.of(item, &["table-text", file, &index.to_string()]),
+                        text: cell.text.clone(),
+                        at: frame.point(cell.at.0, cell.at.1),
+                        rotation: angle(cell.angle),
+                        style: cell.style,
+                    });
+                }
+                let lines = table
+                    .border
+                    .iter()
+                    .map(|line| (line, table.border_width))
+                    .chain(
+                        table
+                            .separators
+                            .iter()
+                            .map(|line| (line, table.separator_width)),
+                    );
+                for (index, (&(a, b), stroke)) in lines.enumerate() {
+                    out.shapes.insert(Shape {
+                        id: ids.of(item, &["table-line", file, &index.to_string()]),
+                        geometry: Geometry::Line {
+                            start: frame.point(a.0, a.1),
+                            end: frame.point(b.0, b.1),
+                        },
+                        stroke: width(stroke),
+                        fill: Fill::None,
+                    });
+                }
+            }
+            "image" | "netclass_flag" | "directive_label" | "rule_area" => {
                 report.info(
                     "unsupported-item",
                     Some(file),
@@ -623,6 +676,47 @@ pub fn sheet(
         report.count(kind, n);
     }
     (out, extras)
+}
+
+/// A text box on a sheet: its text and, with a border, its frame.
+#[allow(clippy::too_many_arguments, reason = "the parts of one sheet item")]
+fn sheet_box(
+    out: &mut Schematic,
+    boxed: &textbox::BoxText,
+    border: Option<Stroke>,
+    paint: Fill,
+    ids: &mut Ids,
+    item: &Sexp<'_>,
+    file: &str,
+    frame: Frame,
+) {
+    out.texts.insert(Text {
+        id: ids.of(item, &["text-box", file]),
+        text: boxed.text.clone(),
+        at: frame.point(boxed.at.0, boxed.at.1),
+        rotation: angle(boxed.angle),
+        style: boxed.style,
+    });
+    let painted = match paint {
+        Fill::Background => Fill::None,
+        other => other,
+    };
+    if border.is_some() || painted != Fill::None {
+        let ((x0, y0), (x1, y1)) = boxed.rect;
+        out.shapes.insert(Shape {
+            id: ids.of(item, &["text-box-frame", file]),
+            geometry: Geometry::Rect {
+                start: frame.point(x0, y0),
+                end: frame.point(x1, y1),
+            },
+            // Without a border, only the fill shows.
+            stroke: border.unwrap_or(Stroke {
+                width: 1,
+                style: LineStyle::Solid,
+            }),
+            fill: painted,
+        });
+    }
 }
 
 /// The units of a multi-unit symbol are separate symbols in KiCad, each with

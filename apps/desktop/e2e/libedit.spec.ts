@@ -165,6 +165,10 @@ test('edits symbols, footprints and components', async () => {
   // Undo brings the old width back.
   await page.getByTestId('toolbar-undo').click();
   await expect(page.getByTestId('pad-width-7')).not.toHaveValue('0.6');
+  // Net tie pad groups, read back from the engine.
+  await page.getByTestId('prop-net-ties').fill('1; 2, 3 ;4,5');
+  await page.getByTestId('prop-net-ties').blur();
+  await expect(page.getByTestId('prop-net-ties')).toHaveValue('2, 3; 4, 5');
 
   // A pad with the pad tool gets the next number.
   await page.getByTestId('item-tool-pad').click();

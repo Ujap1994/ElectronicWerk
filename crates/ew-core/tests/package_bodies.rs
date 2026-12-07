@@ -34,6 +34,8 @@ fn instance(preset: &str) -> FootprintInstance {
         models: Vec::new(),
         properties: BTreeMap::new(),
         attributes: def.attributes,
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     }
 }
 

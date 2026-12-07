@@ -405,6 +405,39 @@ pub fn write_dsn(input: &DsnInput<'_>) -> String {
             );
         }
     }
+    // The keep-out areas of the parts, where they are on the board.
+    let count = pcb.stackup.copper_count();
+    for fp in &pcb.footprints {
+        let xf = footprint_xform(fp);
+        for keepout in &fp.keepouts {
+            let points: Vec<String> = keepout
+                .outline
+                .iter()
+                .map(|&p| xy(xf.apply(V::of(p))))
+                .collect();
+            if points.len() < 3 {
+                continue;
+            }
+            let points = points.join(" ");
+            for &own in &keepout.layers {
+                let layer = if fp.side == Side::Bottom {
+                    own.flipped(count)
+                } else {
+                    own
+                };
+                if !layers.contains(&layer) {
+                    continue;
+                }
+                let layer = layer_name(layer);
+                if keepout.keepout.tracks {
+                    let _ = writeln!(out, "    (keepout \"\" (polygon {layer} 0 {points}))");
+                }
+                if keepout.keepout.vias {
+                    let _ = writeln!(out, "    (via_keepout \"\" (polygon {layer} 0 {points}))");
+                }
+            }
+        }
+    }
     for zone in &pcb.zones {
         let points: Vec<String> = zone.outline.iter().map(|&p| xy(V::of(p))).collect();
         if points.len() < 3 {

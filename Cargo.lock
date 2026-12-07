@@ -514,6 +514,7 @@ name = "ew-kicad"
 version = "0.26.0"
 dependencies = [
  "ew-model",
+ "i_overlay",
  "serde",
  "serde_json",
  "tempfile",

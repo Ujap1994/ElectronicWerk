@@ -1373,6 +1373,10 @@ test('layout editor', async () => {
   await shoot(rules, 'layout-rules-classes');
   await page.getByTestId('rules-tab-constraints').click();
   await shoot(rules, 'layout-rules-minimums');
+  // A board maker chosen (not applied: the board keeps its values).
+  await page.getByTestId('rules-maker-select').selectOption('jlcpcb');
+  await shoot(page.getByTestId('rules-maker'), 'layout-rules-maker');
+  await page.getByTestId('rules-maker-select').selectOption('');
   await page.getByTestId('rules-tab-custom').click();
   // Rules imported with the project come first.
   const first = await rules.locator('[data-testid^="rule-name-"]').count();

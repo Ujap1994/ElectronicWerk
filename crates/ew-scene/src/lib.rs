@@ -181,6 +181,8 @@ pub fn footprint_preview(def: &ew_model::library::FootprintDef, options: &Option
         models: def.models.clone(),
         properties: std::collections::BTreeMap::new(),
         attributes: def.attributes,
+        keepouts: def.keepouts.clone(),
+        net_ties: def.net_ties.clone(),
     });
     pcb::build(&pcb, 250_000, ew_model::project::Units::Mm, options)
 }

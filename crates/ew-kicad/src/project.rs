@@ -101,6 +101,46 @@ fn mm_value(object: &Value, key: &str) -> Option<i64> {
     object.get(key)?.as_f64().map(nm)
 }
 
+/// The board constraints of a `.kicad_pro` file (`rules` of the design
+/// settings).
+fn constraints(json: &Value, rules: &Value) -> Constraints {
+    let defaults = Constraints::default();
+    let get =
+        |key: &str, fallback: i64| mm_value(rules, key).filter(|v| *v > 0).unwrap_or(fallback);
+    let hole = get("min_through_hole_diameter", defaults.min_hole);
+    Constraints {
+        min_clearance: get("min_clearance", defaults.min_clearance),
+        min_track_width: get("min_track_width", defaults.min_track_width),
+        min_via_diameter: get("min_via_diameter", defaults.min_via_diameter),
+        min_via_drill: hole,
+        min_annular_ring: get("min_via_annular_width", defaults.min_annular_ring),
+        min_hole: hole,
+        min_hole_to_hole: get("min_hole_to_hole", defaults.min_hole_to_hole),
+        min_copper_to_edge: get("min_copper_edge_clearance", defaults.min_copper_to_edge),
+        min_silk_width: get("min_text_thickness", defaults.min_silk_width),
+        allow_blind_buried_vias: rules
+            .get("allow_blind_buried_vias")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        allow_micro_vias: rules
+            .get("allow_microvias")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        min_micro_via_diameter: get("min_microvia_diameter", defaults.min_micro_via_diameter),
+        min_micro_via_drill: get("min_microvia_drill", defaults.min_micro_via_drill),
+        min_mechanical_clearance: defaults.min_mechanical_clearance,
+        max_temperature_rise: defaults.max_temperature_rise,
+        // KiCad's mask web is a board setting (0: not checked).
+        min_mask_web: json
+            .pointer("/board/design_settings")
+            .and_then(|settings| mm_value(settings, "solder_mask_min_width"))
+            .filter(|v| *v > 0)
+            .unwrap_or(defaults.min_mask_web),
+        max_aspect_ratio: defaults.max_aspect_ratio,
+        min_silk_text_height: get("min_text_height", defaults.min_silk_text_height),
+    }
+}
+
 /// Reads the settings of a `.kicad_pro` file.
 #[must_use]
 pub fn settings(json: &Value) -> ProjectSettings {
@@ -120,33 +160,7 @@ pub fn settings(json: &Value) -> ProjectSettings {
             .map_or(0, Vec::len);
     }
     if let Some(rules) = json.pointer("/board/design_settings/rules") {
-        let defaults = Constraints::default();
-        let get =
-            |key: &str, fallback: i64| mm_value(rules, key).filter(|v| *v > 0).unwrap_or(fallback);
-        let hole = get("min_through_hole_diameter", defaults.min_hole);
-        out.constraints = Some(Constraints {
-            min_clearance: get("min_clearance", defaults.min_clearance),
-            min_track_width: get("min_track_width", defaults.min_track_width),
-            min_via_diameter: get("min_via_diameter", defaults.min_via_diameter),
-            min_via_drill: hole,
-            min_annular_ring: get("min_via_annular_width", defaults.min_annular_ring),
-            min_hole: hole,
-            min_hole_to_hole: get("min_hole_to_hole", defaults.min_hole_to_hole),
-            min_copper_to_edge: get("min_copper_edge_clearance", defaults.min_copper_to_edge),
-            min_silk_width: get("min_text_thickness", defaults.min_silk_width),
-            allow_blind_buried_vias: rules
-                .get("allow_blind_buried_vias")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
-            allow_micro_vias: rules
-                .get("allow_microvias")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
-            min_micro_via_diameter: get("min_microvia_diameter", defaults.min_micro_via_diameter),
-            min_micro_via_drill: get("min_microvia_drill", defaults.min_micro_via_drill),
-            min_mechanical_clearance: defaults.min_mechanical_clearance,
-            max_temperature_rise: defaults.max_temperature_rise,
-        });
+        out.constraints = Some(constraints(json, rules));
     }
     if let Some(classes) = json
         .pointer("/net_settings/classes")

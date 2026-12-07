@@ -56,6 +56,8 @@ fn empty(name: &str) -> FootprintDef {
         texts: Vec::new(),
         models: Vec::new(),
         attributes: ew_model::pcb::FootprintAttributes::default(),
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     }
 }
 
@@ -139,6 +141,8 @@ fn place(
         },
         properties: std::collections::BTreeMap::new(),
         attributes: def.attributes,
+        keepouts: def.keepouts.clone(),
+        net_ties: def.net_ties.clone(),
     }
 }
 

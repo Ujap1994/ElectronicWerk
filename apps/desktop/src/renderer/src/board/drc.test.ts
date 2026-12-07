@@ -16,6 +16,9 @@ describe('design rules check messages', () => {
     expect(translateTerm(de, 'a keep-out area')).toBe('einer Sperrfläche');
     expect(translateTerm(de, 'flexible part Cable')).toBe('dem flexiblen Teil Cable');
     expect(translateTerm(de, 'the flexible part')).toBe('dem flexiblen Teil');
+    expect(translateTerm(de, 'keep-out area U3 Antenna')).toBe('der Sperrfläche U3 Antenna');
+    expect(translateTerm(de, 'Copper pour GND')).toBe('Die Kupferfläche GND');
+    expect(translateTerm(de, 'A copper pour')).toBe('Eine Kupferfläche');
     // Anything else stays as it is.
     expect(translateTerm(de, '0.25 mm')).toBe('0.25 mm');
     const en = createTranslator('en');

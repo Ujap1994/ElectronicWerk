@@ -199,11 +199,12 @@ fn draw_sheet(
             stroke: Some((ctx.layers.shapes, width)),
             fill,
         };
-        draw::geometry(
+        draw::styled(
             &mut b,
             obj,
             &shape.geometry,
             paint,
+            shape.stroke.style,
             &Xform::translate(origin.scale(-1.0)),
         );
     }
@@ -320,7 +321,7 @@ pub fn editor(def: &SymbolDef, unit: u16, alternate: bool, options: &Options<'_>
                 Fill::Solid => Some(ctx.layers.symbols),
                 Fill::Background => Some(ctx.layers.fill),
             };
-            draw::geometry(
+            draw::styled(
                 &mut b,
                 obj,
                 &graphic.geometry,
@@ -328,6 +329,7 @@ pub fn editor(def: &SymbolDef, unit: u16, alternate: bool, options: &Options<'_>
                     stroke: Some((ctx.layers.symbols, width)),
                     fill,
                 },
+                graphic.stroke.style,
                 &xf,
             );
         }
@@ -447,13 +449,16 @@ fn frame(b: &mut SceneBuilder, ctx: &Ctx<'_>, sheet: &Schematic) {
         at(margin, h - margin),
     ];
     b.polyline(layer, NONE, &border, true, FRAME * 2.0);
+    zones(b, layer, (w, h), margin, &at);
 
-    // Title block: four rows in the bottom-right corner.
+    // Title block: four rows in the bottom-right corner, inside the band
+    // of the zone references.
+    let inner = margin + ZONE_BAND;
     let block_w = mm(110) as f64;
     let row = mm(8) as f64;
-    let x0 = w - margin - block_w;
-    let x1 = w - margin;
-    let y0 = margin;
+    let x0 = w - inner - block_w;
+    let x1 = w - inner;
+    let y0 = inner;
     let rows = 4.0;
     b.polyline(
         layer,
@@ -529,6 +534,68 @@ fn frame(b: &mut SceneBuilder, ctx: &Ctx<'_>, sheet: &Schematic) {
     cell(x0, y0 + 3.0 * row, bottom_line, small);
 }
 
+/// Width of the band with the zone references along the border.
+const ZONE_BAND: f64 = 2_000_000.0;
+
+/// Size of a zone of the frame (ISO 5457 and KiCad: 50 mm).
+const ZONE: f64 = 50_000_000.0;
+
+/// The zone references along the border, so that a place on the sheet can
+/// be named (`B3`): numbers along the top and bottom, letters down the
+/// sides, from the top left.
+#[allow(clippy::many_single_char_names, reason = "x, y, w, h of the page")]
+fn zones(
+    b: &mut SceneBuilder,
+    layer: usize,
+    (w, h): (f64, f64),
+    margin: f64,
+    at: &dyn Fn(f64, f64) -> P,
+) {
+    let inner = margin + ZONE_BAND;
+    let band = [
+        at(inner, inner),
+        at(w - inner, inner),
+        at(w - inner, h - inner),
+        at(inner, h - inner),
+    ];
+    b.polyline(layer, NONE, &band, true, FRAME);
+    let size = um(1_270) as f64;
+    let label = |b: &mut SceneBuilder, text: String, p: P| {
+        b.text(layer, NONE, item(text, p, size, 0.0, 0, 0, NONE));
+    };
+    // Columns: 1, 2, … from the left.
+    let mut column = 0_u32;
+    let mut x = margin;
+    while x < w - margin - 1.0 {
+        let next = (x + ZONE).min(w - margin);
+        column += 1;
+        let middle = f64::midpoint(x, next);
+        for (low, high) in [(margin, inner), (h - inner, h - margin)] {
+            if next < w - margin - 1.0 {
+                b.segment(layer, NONE, at(next, low), at(next, high), FRAME);
+            }
+            label(b, column.to_string(), at(middle, f64::midpoint(low, high)));
+        }
+        x = next;
+    }
+    // Rows: A, B, … from the top.
+    let mut row = 0_u8;
+    let mut y = h - margin;
+    while y > margin + 1.0 {
+        let next = (y - ZONE).max(margin);
+        let letter = char::from(b'A' + row % 26).to_string();
+        row += 1;
+        let middle = f64::midpoint(y, next);
+        for (low, high) in [(margin, inner), (w - inner, w - margin)] {
+            if next > margin + 1.0 {
+                b.segment(layer, NONE, at(low, next), at(high, next), FRAME);
+            }
+            label(b, letter.clone(), at(f64::midpoint(low, high), middle));
+        }
+        y = next;
+    }
+}
+
 fn pin_vector(direction: PinDirection) -> P {
     match direction {
         PinDirection::Right => P::new(1.0, 0.0),
@@ -563,7 +630,7 @@ fn placed_symbol(b: &mut SceneBuilder, ctx: &Ctx<'_>, symbol: &PlacedSymbol) {
                 Fill::Solid => Some(ctx.layers.symbols),
                 Fill::Background => Some(ctx.layers.fill),
             };
-            draw::geometry(
+            draw::styled(
                 b,
                 obj,
                 &graphic.geometry,
@@ -571,6 +638,7 @@ fn placed_symbol(b: &mut SceneBuilder, ctx: &Ctx<'_>, symbol: &PlacedSymbol) {
                     stroke: Some((ctx.layers.symbols, width)),
                     fill,
                 },
+                graphic.stroke.style,
                 &xf,
             );
         }
@@ -1180,5 +1248,59 @@ mod tests {
         let page = meta.page.unwrap();
         assert_eq!(meta.home, Some([0, 0, page[0], page[1]]));
         assert_eq!(meta.origin, [page[0] / 2, page[1] / 2]);
+        // The zone references: numbers along the top and bottom, letters
+        // down the sides (an A4 sheet has six columns and four rows).
+        let frame: Vec<&str> = layer("sch.frame")
+            .texts
+            .iter()
+            .map(|t| t.text.as_str())
+            .collect();
+        for reference in ["1", "6", "A", "D"] {
+            assert!(frame.contains(&reference), "{reference}: {frame:?}");
+        }
+    }
+
+    #[test]
+    fn dashed_lines_are_drawn_in_pieces() {
+        use ew_model::id::Id;
+        use ew_model::shape::{Fill, Geometry, LineStyle, Stroke};
+        let project = synthetic(ew_synth::DesignSize::S);
+        let mut sheet = project
+            .documents
+            .values()
+            .find_map(|doc| match doc {
+                Document::Schematic(sheet) => Some(sheet.clone()),
+                _ => None,
+            })
+            .unwrap();
+        let count = |sheet: &Schematic| {
+            let scene = build(&project, sheet, 1_270_000, &options());
+            scene
+                .meta
+                .layers
+                .iter()
+                .find(|l| l.key == "sch.shapes")
+                .map_or(0, |l| l.segments.count)
+        };
+        let before = count(&sheet);
+        let line = |style: LineStyle| ew_model::schematic::Shape {
+            id: Id::random(),
+            geometry: Geometry::Line {
+                start: Point::mm(10, 10),
+                end: Point::mm(60, 10),
+            },
+            stroke: Stroke {
+                width: um(200),
+                style,
+            },
+            fill: Fill::None,
+        };
+        sheet.shapes.insert(line(LineStyle::Solid));
+        let solid = count(&sheet) - before;
+        sheet.shapes.insert(line(LineStyle::Dash));
+        let dashed = count(&sheet) - before - solid;
+        assert_eq!(solid, 1);
+        // 50 mm of dashes of 2.2 mm with gaps of 0.52 mm: 19 pieces.
+        assert!((15..=22).contains(&dashed), "{dashed}");
     }
 }

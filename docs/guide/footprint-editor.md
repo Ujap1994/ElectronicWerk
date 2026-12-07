@@ -183,5 +183,28 @@ folder or a KiCad installation, else the [base library](./library).
 | **Leave out of the BOM**            | For footprints that are not parts: logos, mounting holes, test points.                   |
 | **Leave out of the placement file** | For parts the assembler does not place.                                                  |
 | **Do not populate**                 | The part is on the board but not fitted.                                                 |
+| **Net tie pad groups**              | Pads that join different nets on purpose (see [Net ties](#net-ties)).                    |
+
+## Net ties
+
+A net tie footprint joins two nets at one point, for example the analog
+and the digital ground at a star point, or the sense lines at a current
+shunt: pads of both nets next to each other, and copper that joins them.
+In **Net tie pad groups**, list the pad numbers of each group, separated
+by commas, and the groups by semicolons: `1, 2` or `1, 2; 3, 4`. The
+[design rules check](./drc#net-ties) then lets the pads of a group touch.
+Draw the copper between the pads as a filled shape on the copper layer.
+
+The [KiCad import](./import-kicad#keep-out-areas-and-net-ties-of-footprints)
+reads the groups of KiCad's net tie footprints.
+
+## Keep-out areas
+
+Footprints from KiCad can carry keep-out areas: the area under the
+antenna of a radio module, for example, where no copper may be. The
+editor shows them hatched on their copper layers, and the properties say
+how many there are. On the board they belong to the part: they move with
+it, and the [design rules check](./drc#keep-out-areas), the router and the
+zone filler respect them.
 
 ![The footprint editor in the dark theme](/screenshots/libedit-footprint-dark.png)

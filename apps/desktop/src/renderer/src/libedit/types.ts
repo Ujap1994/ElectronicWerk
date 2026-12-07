@@ -172,7 +172,8 @@ export interface Pad {
 
 /** The copper of a pad on some layers (a padstack entry). */
 export interface PadLayerShape {
-  readonly layers: 'inner' | 'back';
+  /** All inner layers, the back, or one inner layer (from imports). */
+  readonly layers: 'inner' | 'back' | { readonly layer: number };
   readonly shape: PadShape;
   readonly size: Point;
 }
@@ -217,6 +218,10 @@ export interface FootprintDef {
     readonly excludeFromPlacement?: boolean;
     readonly dnp?: boolean;
   };
+  /** Keep-out areas of the footprint (from imports). */
+  readonly keepouts?: readonly { readonly name?: string }[];
+  /** Net ties: groups of pad numbers. */
+  readonly netTies?: readonly (readonly string[])[];
 }
 
 export interface SupplierPart {

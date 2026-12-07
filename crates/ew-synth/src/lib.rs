@@ -489,6 +489,8 @@ impl<'a> Generator<'a> {
                 models: Vec::new(),
                 properties: BTreeMap::new(),
                 attributes: definition.attributes,
+                keepouts: definition.keepouts.clone(),
+                net_ties: definition.net_ties.clone(),
             });
         }
 

@@ -402,6 +402,11 @@ export const boardDe: Messages['board'] = {
       'courtyard-overlap': 'Überlappende Courtyards',
       'silk-over-pad': 'Bestückungsdruck auf einem Pad',
       'silk-width': 'Linienbreite im Bestückungsdruck',
+      'silk-text': 'Schrifthöhe im Bestückungsdruck',
+      'acid-trap': 'Säurefalle (spitzer Kupferwinkel)',
+      'copper-sliver': 'Kupfersplitter',
+      'mask-web': 'Lötstoppsteg zu schmal',
+      'drill-aspect': 'Bohrung zu klein für die Platinendicke',
       'dangling-track': 'Offenes Leiterbahnende',
       'dangling-via': 'Unverbundenes Via',
       'zone-unfilled': 'Ungefüllte Zone',
@@ -451,6 +456,13 @@ export const boardDe: Messages['board'] = {
       'flex-transition': '{item} liegt näher als {limit} am Rand von {area}',
       'courtyard-overlap': 'Die Courtyards von {a} und {b} überlappen sich',
       'silk-over-pad': '{owner} liegt auf {item}',
+      'silk-text': 'Text im Bestückungsdruck ist {actual} hoch, kleiner als {required}',
+      'acid-trap': 'Leiterbahnen von {net} treffen sich unter {angle}: eine Säurefalle (unter 90°)',
+      'copper-sliver': '{zone} hat einen Splitter, schmaler als {required} ({area})',
+      'mask-web':
+        'Der Lötstopp zwischen {a} und {b} ist {actual} breit, weniger als {required}: er kann wegfallen, und die Pads können verbrücken',
+      'drill-aspect':
+        'Eine durchkontaktierte Bohrung von {drill} in einer {board} dicken Platine hat ein Seitenverhältnis von {actual}, mehr als {required}',
       'missing-footprint': '{designator} ist im Schaltplan, aber nicht auf der Platine',
       'extra-footprint': '{designator} ist auf der Platine, aber nicht im Schaltplan',
       'net-mismatch':
@@ -486,6 +498,8 @@ export const boardDe: Messages['board'] = {
       keepoutNamed: 'der Sperrfläche {name}',
       flex: 'dem flexiblen Teil',
       flexNamed: 'dem flexiblen Teil {name}',
+      pour: 'Eine Kupferfläche',
+      pourNamed: 'Die Kupferfläche {name}',
     },
   },
   chooser: {
@@ -703,7 +717,16 @@ export const boardDe: Messages['board'] = {
       minMicroViaDiameter: 'Mikrovia-Durchmesser',
       minMicroViaDrill: 'Mikrovia-Bohrung',
       minMechanicalClearance: 'Abstand zum Gehäuse',
+      minMaskWeb: 'Lötstoppsteg',
+      minSilkTextHeight: 'Schrifthöhe Bestückungsdruck',
     },
+    maxAspectRatio: 'Max. Seitenverhältnis durchkontaktierter Bohrungen',
+    maker: 'Platinenhersteller',
+    makerNone: 'Platinenhersteller wählen …',
+    makerApply: 'Seine Werte übernehmen',
+    makerHint:
+      'Setzt die Mindestwerte auf das, was der Standarddienst des Herstellers fertigt ({service}). Hersteller ändern ihre Möglichkeiten: Prüfe sie vor der Bestellung auf seiner Seite.',
+    makerApplied: 'Werte von {maker} übernommen',
     maxTemperatureRise: 'Max. Erwärmung der Leiterbahnen',
     currentHint:
       'Gib einer Netzklasse oder einer eigenen Regel einen Strom: Die DRC prüft dann, ob jede Leiterbahn ihrer Netze ihn mit höchstens dieser Erwärmung trägt (IPC-2152, nach der Kupferdicke der Lage).',

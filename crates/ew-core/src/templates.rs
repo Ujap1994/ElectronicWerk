@@ -401,6 +401,8 @@ fn board_document(
                 models: Vec::new(),
                 properties: BTreeMap::new(),
                 attributes: hole.attributes,
+                keepouts: Vec::new(),
+                net_ties: Vec::new(),
             });
         }
         library.footprints.insert(hole);
@@ -460,6 +462,8 @@ fn mounting_hole() -> FootprintDef {
             exclude_from_placement: true,
             dnp: false,
         },
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     }
 }
 

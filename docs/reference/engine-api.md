@@ -1280,6 +1280,15 @@ inside the board. Changes nothing.
 `pcb.applyPreset {"doc", "preset": "standard-4l"}` (`board-preset`) sets the
 stack-up of the board and the minimums and `Default` class of the rules.
 
+### `pcb.makers`
+
+`pcb.makers` → `[{"id", "name", "service", "url", "constraints"}]`: what the
+standard service of common board makers can manufacture (JLCPCB, PCBWay,
+AISLER, Eurocircuits, OSH Park), as the minimums of the design rules
+(`constraints`, the same fields as in the rules). Apply them with
+`pcb.setRules`; the [manufacturability checks](../guide/drc#manufacturability)
+compare the board with them.
+
 ### `pcb.dxfPreview` / `pcb.importDxf`
 
 `pcb.dxfPreview {"path", "scale"?}` → `{"layers", "units", "count", "bounds",

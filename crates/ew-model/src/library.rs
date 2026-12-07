@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::collection::Collection;
 use crate::id::Id;
-use crate::pcb::{FootprintAttributes, FootprintText, Graphic, Model3d, Pad};
+use crate::pcb::{FootprintAttributes, FootprintKeepout, FootprintText, Graphic, Model3d, Pad};
 use crate::shape::{Fill, Geometry, Stroke};
 use crate::text::TextStyle;
 use crate::units::{Angle, Nm, Point, um};
@@ -365,6 +365,12 @@ pub struct FootprintDef {
     /// Assembly attributes.
     #[serde(default, skip_serializing_if = "is_default")]
     pub attributes: FootprintAttributes,
+    /// Keep-out areas that belong to the footprint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keepouts: Vec<FootprintKeepout>,
+    /// Net ties: groups of pad numbers that join different nets on purpose.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub net_ties: Vec<Vec<String>>,
 }
 
 /// A part number of a supplier.

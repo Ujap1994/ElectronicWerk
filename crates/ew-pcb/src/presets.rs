@@ -59,6 +59,9 @@ const fn constraints(
         min_micro_via_drill: um(100),
         min_mechanical_clearance: um(500),
         max_temperature_rise: 10,
+        min_mask_web: um(100),
+        max_aspect_ratio: 10,
+        min_silk_text_height: um(800),
     }
 }
 

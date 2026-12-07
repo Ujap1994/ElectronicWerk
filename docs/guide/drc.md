@@ -5,7 +5,10 @@ The design rules check (DRC) compares the board with its
 other copper, shorts, tracks that are too thin, vias and holes that are too
 small, copper near the board edge, items outside the board or in keep-out
 areas, overlapping courtyards, silkscreen on pads, connections still to
-route, and parts that differ from the schematic.
+route, parts that differ from the schematic, and what a board house cannot
+manufacture well ([manufacturability](#manufacturability)): acid traps,
+copper slivers, narrow solder mask webs, holes too small for the board
+thickness and tiny silkscreen text.
 
 ![The findings below the board](/screenshots/layout-drc-panel.png)
 
@@ -80,6 +83,11 @@ objects far enough to change the finding, it comes back.
 | `flex-transition`      | Warning | A pad or via closer than 1 mm to the edge of a flexible part.                                                                                                                   |
 | `courtyard-overlap`    | Error   | The courtyards of two footprints on the same side overlap.                                                                                                                      |
 | `silk-over-pad`        | Warning | A silkscreen line lies on a pad with a solder mask opening; it would be printed onto solder.                                                                                    |
+| `silk-text`            | Warning | A silkscreen text is lower than the minimum height ([manufacturability](#manufacturability)).                                                                                   |
+| `acid-trap`            | Warning | Tracks of one net meet at less than 90° ([manufacturability](#manufacturability)).                                                                                              |
+| `copper-sliver`        | Warning | A copper pour has a part narrower than the minimum track width ([manufacturability](#manufacturability)).                                                                       |
+| `mask-web`             | Warning | The solder mask between two pads of different nets is narrower than the minimum web ([manufacturability](#manufacturability)).                                                  |
+| `drill-aspect`         | Warning | A plated hole is too small for the board thickness ([manufacturability](#manufacturability)).                                                                                   |
 | `silk-width`           | Warning | A silkscreen line is thinner than the minimum.                                                                                                                                  |
 | `dangling-track`       | Warning | A track end is connected to nothing.                                                                                                                                            |
 | `dangling-via`         | Warning | A via connects fewer than two items.                                                                                                                                            |
@@ -99,6 +107,45 @@ The severities can be changed in the **Checks** tab of the
 [design rules](./design-rules#checks); a check set to **Ignore** does not
 run. The settings button in the panel header opens that tab.
 
+## Manufacturability
+
+Five checks look at the board the way a board house does before it builds
+it (design for manufacturing, DFM). They are warnings by default; their
+limits are [board minimums](./design-rules#board-minimums), which a
+[board maker's values](./design-rules#board-makers) can set in one step.
+
+| Code            | Reported when                                                                                                                                                                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `acid-trap`     | Two tracks of one net meet at less than 90°, at their ends or where one ends on the other. Etchant stays in the narrow wedge and eats into the copper. A pad or via on the joint fills the wedge and is fine. Route branches at 90° or 135°.                                                                 |
+| `copper-sliver` | A copper pour has a part narrower than the minimum track width (an opening of the fill by half that width leaves it out). Slivers can lift off the board and short other copper. Pours filled by ElectronicWerk with their own minimum width have none; imported fills and fills with a smaller minimum can. |
+| `mask-web`      | The solder mask between the openings of two pads of different nets is narrower than the **Solder mask web** minimum (the openings are the pads grown by their mask margin). The board house leaves such a web out, and the pads can bridge when soldered.                                                    |
+| `drill-aspect`  | A plated hole is so small that the board thickness divided by its drill exceeds the **Max. aspect ratio**; blind, buried and microvias are not counted.                                                                                                                                                      |
+| `silk-text`     | A silkscreen text is lower than the **Silkscreen text height** minimum and will not be legible.                                                                                                                                                                                                              |
+
+Board makers add their own mask expansion to the openings; with a large
+expansion, check the webs of fine-pitch parts with the maker's values.
+
+## Keep-out areas
+
+A keep-out area forbids tracks, vias, pads, parts or pours on its layers,
+as its settings say. Keep-out areas are drawn on the board as
+[zones](./zones), or come with a part: a footprint can carry its own (the
+area under the antenna of a radio module, for example; the [KiCad
+import](./import-kicad#keep-out-areas-and-net-ties-of-footprints) brings
+them over). The area of a part moves, turns and changes sides with the
+part, and the part's own pads may lie in it; a finding names the part and
+the area (**U3 Antenna**).
+
+## Net ties
+
+A net tie joins two nets on purpose at one point: a star point of two
+grounds, the sense lines at a current shunt. Its footprint has pads of
+both nets right next to each other and copper between them. The pads of a
+[net tie group](./footprint-editor#net-ties) may touch: the check reports
+no short and no clearance between them. Everything else stays checked:
+a track of one net that comes too close to a pad of the other net is a
+finding as usual.
+
 ## How distances are measured
 
 Every piece of copper is described exactly: a via is a disc, a track a
@@ -116,5 +163,7 @@ violation.
 The check was compared with KiCad 10's DRC on the KiCad example project
 used in the tests: both find the same shorts, clearance violations and
 unconnected items. KiCad has some checks that ElectronicWerk does not have
-yet: solder mask bridges between pads, hole clearance to copper of other
-nets, starved thermal reliefs and footprints that differ from their library.
+yet: hole clearance to copper of other nets, starved thermal reliefs and
+footprints that differ from their library. ElectronicWerk checks some that
+KiCad does not: acid traps, copper slivers, the aspect ratio of plated
+holes and the current capacity of tracks.

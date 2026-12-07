@@ -540,6 +540,8 @@ pub(crate) mod tests {
             models: Vec::new(),
             properties: std::collections::BTreeMap::default(),
             attributes: ew_model::pcb::FootprintAttributes::default(),
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         };
         pcb.footprints.insert(fp);
         pcb

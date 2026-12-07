@@ -535,6 +535,8 @@ impl Builder {
                 mounting,
                 ..FootprintAttributes::default()
             },
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         }
     }
 }

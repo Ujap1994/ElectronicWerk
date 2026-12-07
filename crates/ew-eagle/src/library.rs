@@ -134,6 +134,8 @@ fn package(
         texts: Vec::new(),
         models: Vec::new(),
         attributes: FootprintAttributes::default(),
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     };
     let no_inner = |_: u32| None;
     let mut smd_count = 0;

@@ -787,6 +787,25 @@ fn footprint(
             &xf,
         );
     }
+    // Keep-out areas of the part: hatched on their copper layers, as the
+    // keep-out areas of the board are.
+    for keepout in &fp.keepouts {
+        let outline: Vec<P> = keepout
+            .outline
+            .iter()
+            .map(|p| xf.apply(P::of(*p)))
+            .collect();
+        if outline.len() < 3 {
+            continue;
+        }
+        for own in &keepout.layers {
+            let Some(layer) = layers.get(flip(Layer::Copper(*own))) else {
+                continue;
+            };
+            b.polygon(layer, obj, &outline, &[], MESH_HATCH);
+            b.polyline(layer, obj, &outline, true, 0.0);
+        }
+    }
     let mut pads = Vec::with_capacity(fp.pads.len());
     for (index, pad) in fp.pads.iter().enumerate() {
         let pad_obj = b.object(ObjType::Pad, fp.id, Some(obj), Some(index));
@@ -855,6 +874,19 @@ pub fn editor(def: &ew_model::library::FootprintDef, options: &Options<'_>) -> S
             &xf,
         );
     }
+    // Keep-out areas: shown hatched, not picked (they come from imports).
+    for keepout in &def.keepouts {
+        let outline: Vec<P> = keepout.outline.iter().map(|p| xf.point(*p)).collect();
+        if outline.len() < 3 {
+            continue;
+        }
+        for copper in &keepout.layers {
+            if let Some(layer) = layers.get(Layer::Copper(*copper)) {
+                b.polygon(layer, NONE, &outline, &[], MESH_HATCH);
+                b.polyline(layer, NONE, &outline, true, 0.0);
+            }
+        }
+    }
     for (index, pad) in def.pads.iter().enumerate() {
         let obj = b.object(ObjType::Pad, item_id(PAD, index), None, None);
         draw_pad(&mut b, &layers, obj, pad, &xf, &same);
@@ -906,8 +938,6 @@ fn draw_pad(
     let place = |q: P| xf.apply(at.add(q.rotate(rotation)));
     let center = place(P::default());
     let angle = xf.shape_angle(rotation);
-    // The footprint is on the bottom when its top copper lands there.
-    let bottom = flip(Layer::Copper(CopperLayer::Top)) != Layer::Copper(CopperLayer::Top);
     let mut targets: Vec<(usize, Layer)> = Vec::new();
     for spec in &pad.layers {
         for target in layers.pad_layers(*spec, flip) {
@@ -919,16 +949,21 @@ fn draw_pad(
     for (layer, kind) in targets {
         // A padstack: the shape of this layer (mask and paste follow the
         // copper of their side).
+        // The board layer seen from the pad's own side (flipping twice
+        // gives the layer back).
+        let own_copper = |copper: CopperLayer| match flip(Layer::Copper(copper)) {
+            Layer::Copper(own) => own,
+            _ => copper,
+        };
         let own = match kind {
-            Layer::Copper(copper) => pad.on_copper(copper, bottom),
-            Layer::SolderMask(side) | Layer::Paste(side) => pad.on_copper(
-                if side == Side::Top {
+            Layer::Copper(copper) => pad.on_own_copper(own_copper(copper)),
+            Layer::SolderMask(side) | Layer::Paste(side) => {
+                pad.on_own_copper(own_copper(if side == Side::Top {
                     CopperLayer::Top
                 } else {
                     CopperLayer::Bottom
-                },
-                bottom,
-            ),
+                }))
+            }
             _ => std::borrow::Cow::Borrowed(pad),
         };
         let half_w = own.size.w as f64 / 2.0;

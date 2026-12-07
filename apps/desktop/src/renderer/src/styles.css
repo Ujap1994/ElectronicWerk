@@ -4423,6 +4423,31 @@ textarea.field__control {
   grid-column: 1 / -1;
 }
 
+/* The board maker picker: the whole row, choice and buttons side by side. */
+.board-maker {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.board-maker > .field {
+  min-width: 220px;
+}
+
+.board-maker__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.board-maker > .field__hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .board-form__row {
   display: flex;
   flex-wrap: wrap;

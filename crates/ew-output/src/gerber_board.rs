@@ -1805,6 +1805,8 @@ pub fn build(sources: &[Source], name: &str) -> Result<Built, String> {
                 mounting,
                 ..FootprintAttributes::default()
             },
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         });
     };
     for (designator, members) in &parts {

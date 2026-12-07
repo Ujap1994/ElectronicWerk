@@ -5,6 +5,7 @@ import { en } from '@shared/i18n/en';
 
 import { findingText } from './labels';
 import { padPath } from './FootprintSvg';
+import { formatNetTies, parseNetTies } from './net-ties';
 import { parsePinKind, parsePinList, placePastedPins, selectedIndices } from './pinlist';
 import { shapeKey, shapeOf } from './shapes';
 import { bodyOf, decodeItemId, fromMm, itemId, toMm, type Pad, type SymbolDef } from './types';
@@ -164,5 +165,23 @@ describe('library editor strings', () => {
 
   it('has a section for the editors', () => {
     expect(listKeys(en.libedit).length).toBeGreaterThan(200);
+  });
+});
+
+describe('net tie groups', () => {
+  it('are read and written as "1, 2; 3, 4"', () => {
+    expect(parseNetTies('1, 2; 3,4 ;')).toEqual([
+      ['1', '2'],
+      ['3', '4'],
+    ]);
+    // A group of one pad ties nothing.
+    expect(parseNetTies('1; 2, 3')).toEqual([['2', '3']]);
+    expect(parseNetTies('')).toEqual([]);
+    expect(
+      formatNetTies([
+        ['1', '2'],
+        ['A1', 'A2', 'A3'],
+      ]),
+    ).toBe('1, 2; A1, A2, A3');
   });
 });

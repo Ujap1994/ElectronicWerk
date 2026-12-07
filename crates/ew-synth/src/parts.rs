@@ -386,6 +386,8 @@ impl PartKind {
                 },
                 ..FootprintAttributes::default()
             },
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         }
     }
 }

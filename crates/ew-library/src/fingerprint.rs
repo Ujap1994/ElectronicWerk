@@ -546,6 +546,8 @@ mod tests {
             texts: Vec::new(),
             models: Vec::new(),
             attributes: ew_model::pcb::FootprintAttributes::default(),
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         }
     }
 

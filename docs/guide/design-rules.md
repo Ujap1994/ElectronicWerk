@@ -72,9 +72,38 @@ over the patterns.
 | Hole to hole               | 0.25 mm | `hole-to-hole`                                          |
 | Copper to edge             | 0.3 mm  | `copper-to-edge`                                        |
 | Silkscreen width           | 0.12 mm | `silk-width`                                            |
+| Silkscreen text height     | 0.8 mm  | `silk-text`                                             |
+| Solder mask web            | 0.1 mm  | `mask-web`                                              |
 | Microvia diameter          | 0.2 mm  | `via-diameter`                                          |
 | Microvia drill             | 0.1 mm  | `via-drill`                                             |
 | Clearance to the enclosure | 0.5 mm  | `mechanical-clearance` ([enclosure check](./enclosure)) |
+
+**Max. aspect ratio of plated holes** (default 10 : 1) is the board
+thickness divided by the drill of a plated hole; smaller holes in a thicker
+board cannot be plated reliably (`drill-aspect`).
+
+### Board makers
+
+![A board maker's values](/screenshots/layout-rules-maker.png){width=480}
+
+**Board maker** fills the minimums with what the standard service of a
+board maker manufactures: choose the maker and click **Use its values**.
+The values come from the makers' published capabilities (December 2026);
+the button with the maker's name opens that page. Board makers change
+their capabilities and charge extra for finer values, so check the page
+before you order. The switches for blind, buried and microvias stay as
+they are.
+
+| Maker        | Service                        | Track / clearance | Via drill / diameter | Annular ring | Mask web | Aspect ratio |
+| ------------ | ------------------------------ | ----------------- | -------------------- | ------------ | -------- | ------------ |
+| JLCPCB       | 1–2 layers, 1 oz               | 0.127 mm          | 0.3 / 0.56 mm        | 0.13 mm      | 0.1 mm   | 10 : 1       |
+| PCBWay       | Standard PCB                   | 0.1 mm            | 0.2 / 0.5 mm         | 0.15 mm      | 0.1 mm   | 10 : 1       |
+| AISLER       | 2 layers, 1.6 mm               | 0.15 mm           | 0.3 / 0.7 mm         | 0.2 mm       | 0.1 mm   | 8 : 1        |
+| Eurocircuits | Pattern class 6, drill class C | 0.15 mm           | 0.35 / 0.6 mm        | 0.125 mm     | 0.1 mm   | 8 : 1        |
+| OSH Park     | 2 layers                       | 0.152 mm          | 0.254 / 0.508 mm     | 0.127 mm     | 0.1 mm   | 10 : 1       |
+
+The [manufacturability checks](./drc#manufacturability) of the design rules
+check then compare the board with these values.
 
 Below the minimums, two switches allow vias that do not go through the
 whole board (both off by default, because not every board maker offers

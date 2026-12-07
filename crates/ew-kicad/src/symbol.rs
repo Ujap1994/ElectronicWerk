@@ -307,19 +307,26 @@ fn body(
                     });
                 }
                 Some("text_box") => {
-                    report.info(
-                        "text-box",
-                        Some(file),
-                        "text boxes in symbols are imported as their frame",
-                    );
-                    out.graphics.push(SymbolGraphic {
-                        geometry: Geometry::Rect {
-                            start: up(item.get("start").or_else(|| item.get("at"))),
-                            end: up(item.get("end")),
-                        },
-                        stroke: stroke(item),
-                        fill: fill(item),
-                    });
+                    // The box comes back with y down: y up again here.
+                    if let Some(boxed) = crate::textbox::symbol_text_box(item) {
+                        out.texts.push(SymbolText {
+                            text: boxed.text.clone(),
+                            at: up_xy(boxed.at.0, -boxed.at.1),
+                            rotation: angle(boxed.angle),
+                            style: boxed.style,
+                        });
+                        let ((x0, y0), (x1, y1)) = boxed.rect;
+                        if crate::textbox::has_border(item) || fill(item) != Fill::None {
+                            out.graphics.push(SymbolGraphic {
+                                geometry: Geometry::Rect {
+                                    start: up_xy(x0, -y0),
+                                    end: up_xy(x1, -y1),
+                                },
+                                stroke: stroke(item),
+                                fill: fill(item),
+                            });
+                        }
+                    }
                 }
                 Some(_) => {
                     if let Some(geometry) = geometry(item, &up_xy) {

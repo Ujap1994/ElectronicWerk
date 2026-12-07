@@ -731,6 +731,10 @@ pub const SUMMARIES: &[(&str, &str)] = &[
         "`{\"doc\"}` → `{\"nets\", \"pairs\", \"groups\"}`: the routed length of every net (its tracks; vias are not counted), the differential pairs with their skew and the class's `maxSkew`, and the length groups of the rules with their longest net and tolerance; `ok` tells whether a pair or group keeps its rule.",
     ),
     (
+        "pcb.makers",
+        "`pcb.makers` → `[{\"id\", \"name\", \"service\", \"url\", \"constraints\"}]`: what the standard service of common board makers (JLCPCB, PCBWay, AISLER, Eurocircuits, OSH Park) can manufacture, as minimums of the design rules. Apply them with `pcb.setRules`.",
+    ),
+    (
         "pcb.matchLengths",
         "`{\"doc\", \"spacing\"?, \"amplitude\"?, \"side\"?, \"apply\"?}` (`match-lengths`) → `{\"nets\": [{\"net\", \"name\", \"wanted\", \"gained\", \"reached\"}]}`: makes every net that breaks a length rule (a pair's skew, a group's tolerance) as long as its partner or the longest net of its group, with meanders on its longest straight tracks. Without `apply` only the preview (`tracks`, `hidden`).",
     ),

@@ -197,6 +197,10 @@ export const libeditEn = {
     excludeFromBom: 'Leave out of the BOM',
     excludeFromPlacement: 'Leave out of the placement file',
     dnp: 'Do not populate',
+    stackOwnLayers: 'Own shapes on the inner layers {layers} (from an import).',
+    netTies: 'Net tie pad groups',
+    netTiesHint: 'Pads of a group may join different nets, for example "1, 2; 3, 4".',
+    keepouts: '{count|keep-out area|keep-out areas} of the part (from the import)',
     usage:
       'In use: on sheets {placed} · on boards {board} · by symbols {symbols} · by components {components}',
     unused: 'Not used in the project yet.',

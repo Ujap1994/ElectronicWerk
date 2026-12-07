@@ -20,12 +20,14 @@ pub mod footprint;
 mod import;
 pub mod library;
 pub mod netlist;
+pub mod padshape;
 pub mod pcb;
 pub mod project;
 pub mod report;
 pub mod schematic;
 pub mod sexpr;
 pub mod symbol;
+pub mod textbox;
 pub mod write;
 
 pub use error::KicadError;

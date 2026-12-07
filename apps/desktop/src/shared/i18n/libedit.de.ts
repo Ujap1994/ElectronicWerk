@@ -203,6 +203,10 @@ export const libeditDe: Messages['libedit'] = {
     excludeFromBom: 'Nicht in die Stückliste',
     excludeFromPlacement: 'Nicht in die Bestückungsdatei',
     dnp: 'Nicht bestücken',
+    stackOwnLayers: 'Eigene Formen auf den Innenlagen {layers} (aus einem Import).',
+    netTies: 'Net-Tie-Padgruppen',
+    netTiesHint: 'Die Pads einer Gruppe dürfen verschiedene Netze verbinden, z. B. „1, 2; 3, 4“.',
+    keepouts: '{count|Sperrfläche|Sperrflächen} des Bauteils (aus dem Import)',
     usage:
       'Verwendet: in Schaltplänen {placed} · auf Platinen {board} · von Symbolen {symbols} · von Bauteilen {components}',
     unused: 'Im Projekt noch nicht verwendet.',

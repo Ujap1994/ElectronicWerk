@@ -29,7 +29,7 @@ import type {
 /** The board minimums that are lengths. */
 type LengthConstraint = Exclude<
   keyof Constraints,
-  'allowBlindBuriedVias' | 'allowMicroVias' | 'maxTemperatureRise'
+  'allowBlindBuriedVias' | 'allowMicroVias' | 'maxTemperatureRise' | 'maxAspectRatio'
 >;
 
 type Tab = 'classes' | 'constraints' | 'impedance' | 'lengths' | 'custom' | 'checks';
@@ -44,6 +44,8 @@ const CONSTRAINTS: readonly LengthConstraint[] = [
   'minHoleToHole',
   'minCopperToEdge',
   'minSilkWidth',
+  'minSilkTextHeight',
+  'minMaskWeb',
   'minMicroViaDiameter',
   'minMicroViaDrill',
   'minMechanicalClearance',
@@ -87,6 +89,99 @@ const RULE_FIELDS: readonly Exclude<keyof RuleConstraints, 'current'>[] = [
   'edgeClearance',
   'creepage',
 ];
+
+/** A board maker's capabilities (`pcb.makers`). */
+interface Maker {
+  readonly id: string;
+  readonly name: string;
+  readonly service: string;
+  readonly url: string;
+  readonly constraints: Partial<Constraints>;
+}
+
+/** Applies what a board maker can manufacture to the board's minimums. */
+function MakerPicker({
+  onApply,
+}: {
+  readonly onApply: (constraints: Partial<Constraints>) => void;
+}): ReactNode {
+  const { t, engine } = useAppState();
+  const { notify } = useProject();
+  const [makers, setMakers] = useState<readonly Maker[]>([]);
+  const [chosen, setChosen] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    engine
+      .call<Maker[]>('pcb.makers', {})
+      .then((list) => {
+        if (!cancelled) {
+          setMakers(list);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [engine]);
+  const maker = makers.find((m) => m.id === chosen);
+  return (
+    <div className="board-maker" data-testid="rules-maker">
+      <label className="field">
+        <span className="field__label">{t('board.rules.maker')}</span>
+        <select
+          className="field__control"
+          value={chosen}
+          data-testid="rules-maker-select"
+          onChange={(event) => {
+            setChosen(event.target.value);
+          }}
+        >
+          <option value="">{t('board.rules.makerNone')}</option>
+          {makers.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} · {m.service}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="board-maker__actions">
+        <button
+          type="button"
+          className="button button--small"
+          disabled={maker === undefined}
+          data-testid="rules-maker-apply"
+          onClick={() => {
+            if (maker !== undefined) {
+              // Keep the board's own switches (via types) as they are.
+              const values: Partial<Constraints> = { ...maker.constraints };
+              delete values.allowBlindBuriedVias;
+              delete values.allowMicroVias;
+              onApply(values);
+              notify(t('board.rules.makerApplied', { maker: maker.name }), 'info');
+            }
+          }}
+        >
+          {t('board.rules.makerApply')}
+        </button>
+        {maker !== undefined && (
+          <button
+            type="button"
+            className="button button--small button--quiet"
+            onClick={() => {
+              window.ew.app.openExternal(maker.url);
+            }}
+          >
+            <Icon name="reveal" size={14} />
+            {maker.name}
+          </button>
+        )}
+      </div>
+      {maker !== undefined && (
+        <p className="field__hint">{t('board.rules.makerHint', { service: maker.service })}</p>
+      )}
+    </div>
+  );
+}
 
 /** A condition field that checks its syntax with the engine. */
 function ConditionInput({
@@ -426,6 +521,11 @@ export function RulesDialog({
       ) : tab === 'constraints' ? (
         <div className="board-form board-form--grid">
           <p className="field__hint">{t('board.rules.constraintsHint')}</p>
+          <MakerPicker
+            onApply={(constraints) => {
+              patch({ constraints: { ...rules.constraints, ...constraints } });
+            }}
+          />
           {CONSTRAINTS.map((key) => (
             <LengthInput
               key={key}
@@ -449,6 +549,18 @@ export function RulesDialog({
             testId="constraint-maxTemperatureRise"
             onSave={(maxTemperatureRise) => {
               patch({ constraints: { ...rules.constraints, maxTemperatureRise } });
+            }}
+          />
+          <NumberInput
+            label={t('board.rules.maxAspectRatio')}
+            value={rules.constraints.maxAspectRatio}
+            integer
+            min={1}
+            max={40}
+            suffix=":1"
+            testId="constraint-maxAspectRatio"
+            onSave={(maxAspectRatio) => {
+              patch({ constraints: { ...rules.constraints, maxAspectRatio } });
             }}
           />
           <p className="field__hint">{t('board.rules.currentHint')}</p>

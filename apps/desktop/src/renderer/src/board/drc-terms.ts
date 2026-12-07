@@ -42,6 +42,13 @@ export function translateTerm(t: Translate, value: string): string {
     }
     return whole === 'a keep-out area' ? t('board.drc.areas.keepout') : t('board.drc.areas.flex');
   }
+  const pour = /^(A copper pour|Copper pour (.+))$/u.exec(value);
+  if (pour !== null) {
+    const [, , name] = pour;
+    return name === undefined
+      ? t('board.drc.areas.pour')
+      : t('board.drc.areas.pourNamed', { name });
+  }
   const fixed: Record<string, MessageKey> = {
     'board constraints': 'board.drc.sources.board',
     'pad clearance': 'board.drc.sources.pad',

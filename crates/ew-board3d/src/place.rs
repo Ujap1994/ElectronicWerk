@@ -319,6 +319,8 @@ mod tests {
             }],
             properties: std::collections::BTreeMap::new(),
             attributes: ew_model::pcb::FootprintAttributes::default(),
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         };
         let top = part(&fp, &levels);
         let m = top.models[0].matrix;

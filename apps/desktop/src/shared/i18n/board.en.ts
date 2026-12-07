@@ -389,6 +389,11 @@ export const boardEn = {
       'courtyard-overlap': 'Overlapping courtyards',
       'silk-over-pad': 'Silkscreen on a pad',
       'silk-width': 'Silkscreen line width',
+      'silk-text': 'Silkscreen text height',
+      'acid-trap': 'Acid trap (acute copper angle)',
+      'copper-sliver': 'Copper sliver',
+      'mask-web': 'Solder mask web too narrow',
+      'drill-aspect': 'Hole too small for the board thickness',
       'dangling-track': 'Unconnected track end',
       'dangling-via': 'Unconnected via',
       'zone-unfilled': 'Unfilled zone',
@@ -436,6 +441,13 @@ export const boardEn = {
       'flex-transition': '{item} is closer than {limit} to the edge of {area}',
       'courtyard-overlap': 'The courtyards of {a} and {b} overlap',
       'silk-over-pad': '{owner} lies on {item}',
+      'silk-text': 'Silkscreen text {actual} high is smaller than {required}',
+      'acid-trap': 'Tracks of {net} meet at {angle}: an acid trap (less than 90°)',
+      'copper-sliver': '{zone} has a sliver narrower than {required} ({area})',
+      'mask-web':
+        'The solder mask between {a} and {b} is {actual} wide, less than {required}: it may be left out, and the pads can bridge',
+      'drill-aspect':
+        'A plated hole of {drill} in a {board} board has an aspect ratio of {actual}, more than {required}',
       'missing-footprint': '{designator} is in the schematic but not on the board',
       'extra-footprint': '{designator} is on the board but not in the schematic',
       'net-mismatch':
@@ -471,6 +483,8 @@ export const boardEn = {
       keepoutNamed: 'keep-out area {name}',
       flex: 'the flexible part',
       flexNamed: 'flexible part {name}',
+      pour: 'A copper pour',
+      pourNamed: 'Copper pour {name}',
     },
   },
   chooser: {
@@ -686,7 +700,16 @@ export const boardEn = {
       minMicroViaDiameter: 'Microvia diameter',
       minMicroViaDrill: 'Microvia drill',
       minMechanicalClearance: 'Clearance to the enclosure',
+      minMaskWeb: 'Solder mask web',
+      minSilkTextHeight: 'Silkscreen text height',
     },
+    maxAspectRatio: 'Max. aspect ratio of plated holes',
+    maker: 'Board maker',
+    makerNone: 'Choose a board maker…',
+    makerApply: 'Use its values',
+    makerHint:
+      "Sets the minimums to what the standard service of the maker manufactures ({service}). Board makers change their capabilities: check them on the maker's page before you order.",
+    makerApplied: 'Values of {maker} applied',
     maxTemperatureRise: 'Max. temperature rise of tracks',
     currentHint:
       'Give a net class or a custom rule a current: the DRC then checks that every track of its nets carries it within this temperature rise (IPC-2152, by the copper thickness of the layer).',

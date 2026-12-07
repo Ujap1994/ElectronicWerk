@@ -2682,6 +2682,7 @@ pub fn call(
             })
         }
         "pcb.presets" => Ok(Outcome::Read(to_value(&ew_pcb::presets::presets())?)),
+        "pcb.makers" => Ok(Outcome::Read(to_value(&ew_model::rules::makers())?)),
         "pcb.applyPreset" => {
             let params: PresetParams = parse(params)?;
             board(project, params.doc)?;

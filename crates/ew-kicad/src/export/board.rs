@@ -8,13 +8,13 @@ use ew_model::id::Id;
 use ew_model::layer::{CopperLayer, Layer, LayerSpec, Side};
 use ew_model::library::FootprintDef;
 use ew_model::pcb::{
-    BoardShape, DielectricKind, FootprintAttributes, FootprintInstance, FootprintText,
-    FootprintTextKind, Graphic, Model3d, Mounting, Pad, PadKind, PadLayerShape, PadShape,
-    PadStackLayers, Pcb, StackupLayer, ViaFill, ViaType, Zone,
+    BoardShape, DielectricKind, FootprintAttributes, FootprintInstance, FootprintKeepout,
+    FootprintText, FootprintTextKind, Graphic, Model3d, Mounting, Pad, PadKind, PadLayerShape,
+    PadShape, PadStackLayers, Pcb, StackupLayer, ViaFill, ViaType, Zone,
 };
 use ew_model::shape::Geometry;
 use ew_model::text::{HAlign, TextStyle, VAlign};
-use ew_model::units::{Nm, Point};
+use ew_model::units::{Nm, Point, Size};
 
 use super::ExportReport;
 use crate::write::{Sx, at, stroke, uuid, xy};
@@ -342,6 +342,10 @@ pub struct FootprintParts<'a> {
     pub models: &'a [Model3d],
     /// Attributes.
     pub attributes: FootprintAttributes,
+    /// Keep-out areas.
+    pub keepouts: &'a [FootprintKeepout],
+    /// Net tie pad groups.
+    pub net_ties: &'a [Vec<String>],
 }
 
 /// Where a footprint lies on a board (`None` in a library).
@@ -486,6 +490,13 @@ pub fn footprint(
         attr = attr.word("allow_missing_courtyard");
     }
     node = node.child(attr);
+    if !parts.net_ties.is_empty() {
+        let mut groups = Sx::list("net_tie_pad_groups");
+        for group in parts.net_ties {
+            groups = groups.text(group.join(", "));
+        }
+        node = node.child(groups);
+    }
     for text in parts
         .texts
         .iter()
@@ -527,6 +538,25 @@ pub fn footprint(
     }
     for pad in parts.pads {
         node = node.child(pad_sx(pad, local, rotation, context, report));
+    }
+    // Keep-out areas: KiCad keeps them in board coordinates.
+    let board_xy = |p: Point| -> Sx {
+        let Some(place) = place else {
+            return local.point("xy", p);
+        };
+        let (x, y) = if bottom {
+            (-p.x as f64, p.y as f64)
+        } else {
+            (p.x as f64, p.y as f64)
+        };
+        let (sin, cos) = place.rotation.to_radians().sin_cos();
+        place.page.xy(Point::new(
+            place.at.x + x.mul_add(cos, -(y * sin)).round() as Nm,
+            place.at.y + x.mul_add(sin, y * cos).round() as Nm,
+        ))
+    };
+    for keepout in parts.keepouts {
+        node = node.child(keepout_sx(keepout, local, &board_xy));
     }
     for model in parts.models {
         node = node.child(model_sx(model, bottom));
@@ -627,7 +657,7 @@ fn pad_sx(
         node = node.child(Sx::list("solder_paste_margin").mm(margin));
     }
     if !pad.stack.is_empty() {
-        node = node.child(padstack_sx(pad, report));
+        node = node.child(padstack_sx(pad, local, report));
     }
     node
 }
@@ -662,49 +692,112 @@ fn kicad_sides(pad: &Pad, bottom: bool) -> std::borrow::Cow<'_, Pad> {
     })
 }
 
+/// One padstack entry: `(layer "Inner" (shape circle) (size 1 1))`.
+fn stack_entry_sx(name: &str, shape: &PadShape, size: Size, report: &mut ExportReport) -> Sx {
+    let word = match shape {
+        PadShape::Circle => "circle",
+        PadShape::Oval => "oval",
+        PadShape::RoundRect { .. } => "roundrect",
+        PadShape::Trapezoid { .. } => "trapezoid",
+        PadShape::Rect => "rect",
+        PadShape::Custom { .. } => {
+            report.note(
+                "padstack",
+                "a custom shape on one padstack layer was written as a rectangle".to_owned(),
+            );
+            "rect"
+        }
+    };
+    let mut entry = Sx::named("layer", name)
+        .child(Sx::pair("shape", word))
+        .child(Sx::list("size").mm(size.w).mm(size.h));
+    match shape {
+        PadShape::RoundRect { ratio } => {
+            entry = entry.child(Sx::list("roundrect_rratio").num(f64::from(*ratio) / 1000.0));
+        }
+        PadShape::Trapezoid { delta } => {
+            entry = entry.child(Sx::list("rect_delta").mm(delta.w).mm(delta.h));
+        }
+        _ => {}
+    }
+    entry
+}
+
 /// A padstack as KiCad 9 writes it: `front_inner_back` mode with an entry
 /// for the inner layers and one for the back (the pad's own shape where
-/// the stack has none).
-fn padstack_sx(pad: &Pad, report: &mut ExportReport) -> Sx {
-    let mut node = Sx::list("padstack").child(Sx::pair("mode", "front_inner_back"));
-    for (layers, name) in [
-        (PadStackLayers::Inner, "Inner"),
-        (PadStackLayers::Back, "B.Cu"),
-    ] {
-        let (shape, size) = pad
-            .stack
-            .iter()
-            .find(|e| e.layers == layers)
-            .map_or((&pad.shape, pad.size), |e| (&e.shape, e.size));
-        let word = match shape {
-            PadShape::Circle => "circle",
-            PadShape::Oval => "oval",
-            PadShape::RoundRect { .. } => "roundrect",
-            PadShape::Trapezoid { .. } => "trapezoid",
-            PadShape::Rect => "rect",
-            PadShape::Custom { .. } => {
-                report.note(
-                    "padstack",
-                    "a custom shape on one padstack layer was written as a rectangle".to_owned(),
-                );
-                "rect"
-            }
-        };
-        let mut entry = Sx::named("layer", name)
-            .child(Sx::pair("shape", word))
-            .child(Sx::list("size").mm(size.w).mm(size.h));
-        match shape {
-            PadShape::RoundRect { ratio } => {
-                entry = entry.child(Sx::list("roundrect_rratio").num(f64::from(*ratio) / 1000.0));
-            }
-            PadShape::Trapezoid { delta } => {
-                entry = entry.child(Sx::list("rect_delta").mm(delta.w).mm(delta.h));
-            }
-            _ => {}
-        }
-        node = node.child(entry);
+/// the stack has none), or `custom` mode with an entry for every inner
+/// layer when some of them have shapes of their own.
+fn padstack_sx(pad: &Pad, local: Local, report: &mut ExportReport) -> Sx {
+    fn shape_of<'p>(pad: &'p Pad, entry: Option<&'p PadLayerShape>) -> (&'p PadShape, Size) {
+        entry.map_or((&pad.shape, pad.size), |e| (&e.shape, e.size))
     }
-    node
+    let find = |layers: PadStackLayers| pad.stack.iter().find(|e| e.layers == layers);
+    let own_layers: Vec<u8> = pad
+        .stack
+        .iter()
+        .filter_map(|e| match e.layers {
+            PadStackLayers::Layer(n) => Some(n),
+            _ => None,
+        })
+        .collect();
+    let back = shape_of(pad, find(PadStackLayers::Back));
+    if own_layers.is_empty() {
+        let inner = shape_of(pad, find(PadStackLayers::Inner));
+        return Sx::list("padstack")
+            .child(Sx::pair("mode", "front_inner_back"))
+            .child(stack_entry_sx("Inner", inner.0, inner.1, report))
+            .child(stack_entry_sx("B.Cu", back.0, back.1, report));
+    }
+    let inner_count = if local.copper_count >= 2 {
+        local.copper_count - 2
+    } else {
+        own_layers.iter().copied().max().unwrap_or(0)
+    };
+    let mut node = Sx::list("padstack").child(Sx::pair("mode", "custom"));
+    for n in 1..=inner_count {
+        // The board's inner layer n, seen from the pad's own side.
+        let own = match local.layer(Layer::Copper(CopperLayer::Inner(n))) {
+            Layer::Copper(CopperLayer::Inner(own)) => own,
+            _ => n,
+        };
+        let entry = find(PadStackLayers::Layer(own)).or_else(|| find(PadStackLayers::Inner));
+        let (shape, size) = shape_of(pad, entry);
+        node = node.child(stack_entry_sx(&format!("In{n}.Cu"), shape, size, report));
+    }
+    node.child(stack_entry_sx("B.Cu", back.0, back.1, report))
+}
+
+/// A keep-out area of a footprint as a rule area (`(zone … (keepout …))`).
+fn keepout_sx(keepout: &FootprintKeepout, local: Local, xy: &dyn Fn(Point) -> Sx) -> Sx {
+    let rule = |kept_out: bool| if kept_out { "not_allowed" } else { "allowed" };
+    let mut layers = Sx::list("layers");
+    for own in &keepout.layers {
+        if let Layer::Copper(layer) = local.layer(Layer::Copper(*own)) {
+            layers = layers.text(copper_name(layer));
+        }
+    }
+    let mut node = Sx::list("zone").child(layers);
+    if !keepout.name.is_empty() {
+        node = node.child(Sx::named("name", keepout.name.clone()));
+    }
+    let rules = keepout.keepout;
+    node.child(Sx::list("hatch").word("full").num(0.5))
+        .child(Sx::list("connect_pads").child(Sx::list("clearance").num(0.0)))
+        .child(Sx::list("min_thickness").num(0.25))
+        .child(
+            Sx::list("keepout")
+                .child(Sx::pair("tracks", rule(rules.tracks)))
+                .child(Sx::pair("vias", rule(rules.vias)))
+                .child(Sx::pair("pads", rule(rules.pads)))
+                .child(Sx::pair("copperpour", rule(rules.pours)))
+                .child(Sx::pair("footprints", rule(rules.footprints))),
+        )
+        .child(
+            Sx::list("fill")
+                .child(Sx::list("thermal_gap").num(0.5))
+                .child(Sx::list("thermal_bridge_width").num(0.5)),
+        )
+        .child(Sx::list("polygon").child(pts(&keepout.outline, xy)))
 }
 
 fn model_sx(model: &Model3d, bottom: bool) -> Sx {
@@ -738,6 +831,8 @@ pub fn footprint_file(def: &FootprintDef, report: &mut ExportReport) -> String {
             texts: &def.texts,
             models: &def.models,
             attributes: def.attributes,
+            keepouts: &def.keepouts,
+            net_ties: &def.net_ties,
         },
         None,
         &FootprintContext {
@@ -1065,6 +1160,8 @@ pub fn board_file(
                 texts: &fp.texts,
                 models: &fp.models,
                 attributes: fp.attributes,
+                keepouts: &fp.keepouts,
+                net_ties: &fp.net_ties,
             },
             Some(&Placement {
                 id: fp.id,

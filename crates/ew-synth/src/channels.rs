@@ -225,6 +225,8 @@ pub fn generate(count: usize, seed: u64) -> Project {
                 models: Vec::new(),
                 properties: BTreeMap::new(),
                 attributes: definition.attributes,
+                keepouts: definition.keepouts.clone(),
+                net_ties: definition.net_ties.clone(),
             });
         }
         if k == 0 {

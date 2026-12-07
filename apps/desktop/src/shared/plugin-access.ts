@@ -160,6 +160,7 @@ export const PLUGIN_ACCESS: Readonly<Record<string, PluginAccess>> = {
   'pcb.importGerbers': 'none',
   'pcb.importSession': 'none',
   'pcb.lengths': 'read',
+  'pcb.makers': 'read',
   'pcb.matchLengths': 'edit',
   'pcb.nets': 'read',
   'pcb.pairs': 'read',

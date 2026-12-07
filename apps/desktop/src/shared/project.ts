@@ -230,12 +230,8 @@ export interface NetlistResult {
 
 /** Codes of import findings (crates/ew-kicad). */
 export const IMPORT_CODES: ReadonlySet<string> = new Set([
-  'alternate-body-style',
   'already-in-library',
-  'chamfered-pad',
   'custom-pad',
-  'padstack-shape',
-  'padstack-inner',
   'custom-rules',
   'custom-rule',
   'eagle-bus',
@@ -256,7 +252,6 @@ export const IMPORT_CODES: ReadonlySet<string> = new Set([
   'no-project-file',
   'no-schematic',
   'reused-sheet',
-  'text-box',
   'unknown-layer',
   'unreadable-file',
   'unsupported-item',

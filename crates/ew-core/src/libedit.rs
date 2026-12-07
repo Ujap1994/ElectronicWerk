@@ -285,6 +285,8 @@ fn empty(kind: LibraryKind, name: &str) -> Object {
             texts: Vec::new(),
             models: Vec::new(),
             attributes: ew_model::pcb::FootprintAttributes::default(),
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         }),
         LibraryKind::Component => Object::ComponentDef(ComponentDef {
             id: Id::random(),

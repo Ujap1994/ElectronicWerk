@@ -319,6 +319,8 @@ fn mounting_hole(designator: &str, x: i64, y: i64) -> Value {
         models: Vec::new(),
         properties: std::collections::BTreeMap::new(),
         attributes: FootprintAttributes::default(),
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     };
     let mut value = serde_json::to_value(&fp).unwrap();
     value["type"] = json!("footprint");

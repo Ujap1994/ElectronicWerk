@@ -7,18 +7,20 @@
 
 use std::collections::BTreeMap;
 
-use ew_model::layer::{Layer, LayerSpec};
+use ew_model::layer::{CopperLayer, Layer, LayerSpec};
 use ew_model::pcb::{
-    Drill, FootprintAttributes, FootprintText, FootprintTextKind, Graphic, Model3d, Mounting, Pad,
-    PadKind, PadLayerShape, PadShape, PadStackLayers, Scale3,
+    Drill, FootprintAttributes, FootprintKeepout, FootprintText, FootprintTextKind, Graphic,
+    Keepout, Model3d, Mounting, Pad, PadKind, PadLayerShape, PadShape, PadStackLayers, Scale3,
 };
 use ew_model::shape::Geometry;
 use ew_model::text::TextStyle;
 use ew_model::units::{Angle, Point, Size, Vec3};
 
 use crate::common::{self, Ids, angle, layer_specs, nm};
+use crate::padshape::{self, Corners};
 use crate::report::ImportReport;
 use crate::sexpr::Sexp;
+use crate::textbox;
 
 /// A net reference: KiCad 10 uses names, older versions net codes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,6 +78,13 @@ pub struct Footprint {
     pub properties: BTreeMap<String, String>,
     /// Attributes.
     pub attributes: FootprintAttributes,
+    /// Keep-out areas (rule areas) as seen from the top.
+    pub keepouts: Vec<FootprintKeepout>,
+    /// Net tie pad groups.
+    pub net_ties: Vec<Vec<String>>,
+    /// Copper zones inside the footprint (read by the board import as
+    /// zones of the board).
+    pub copper_zones: usize,
 }
 
 /// Converts footprint-local coordinates: y up, mirrored in x on the bottom.
@@ -187,27 +196,78 @@ pub fn graphic_geometry(node: &Sexp<'_>, xy: &dyn Fn(f64, f64) -> Point) -> Opti
     })
 }
 
+fn rratio(node: &Sexp<'_>) -> f64 {
+    node.number("roundrect_rratio")
+        .unwrap_or(0.25)
+        .clamp(0.0, 0.5)
+}
+
+/// A rectangle with cut corners (`(chamfer_ratio …) (chamfer top_left …)`)
+/// as a polygon; the other corners are rounded for `roundrect`.
+fn chamfered(node: &Sexp<'_>, shape: &str, size: [f64; 2], local: Local) -> Option<PadShape> {
+    let corners = Corners::of(node.get("chamfer"));
+    let ratio = node.number("chamfer_ratio").unwrap_or(0.0).clamp(0.0, 0.5);
+    if !corners.any() || ratio <= 0.0 || !matches!(shape, "rect" | "roundrect") {
+        return None;
+    }
+    let short = size[0].min(size[1]);
+    let radius = if shape == "roundrect" {
+        rratio(node) * short
+    } else {
+        0.0
+    };
+    let ring = padshape::chamfered_rect(size[0], size[1], radius, ratio * short, corners);
+    Some(PadShape::Custom {
+        points: ring.iter().map(|p| local_pad(local, p[0], p[1])).collect(),
+    })
+}
+
+/// The size of a pad or padstack entry in millimetres.
+fn size_mm(node: &Sexp<'_>) -> [f64; 2] {
+    let size = node.get("size");
+    let w = size.and_then(|s| s.num(0)).unwrap_or(0.0);
+    [w, size.and_then(|s| s.num(1)).unwrap_or(w)]
+}
+
+/// A custom pad: its anchor united with every shape of its `primitives`.
+fn custom_shape(
+    node: &Sexp<'_>,
+    size: [f64; 2],
+    local: Local,
+    report: &mut ImportReport,
+    file: &str,
+) -> PadShape {
+    let circle = node
+        .get("options")
+        .and_then(|o| o.value("anchor"))
+        .is_some_and(|a| a == "circle");
+    let (ring, left_out) = padshape::custom(node, size, circle);
+    if left_out {
+        report.warn(
+            "custom-pad",
+            Some(file),
+            "a custom pad of separate pieces or with a hole is imported as its largest piece",
+        );
+    }
+    if ring.len() < 3 {
+        return PadShape::Rect;
+    }
+    PadShape::Custom {
+        points: ring.iter().map(|p| local_pad(local, p[0], p[1])).collect(),
+    }
+}
+
 fn pad_shape(node: &Sexp<'_>, local: Local, report: &mut ImportReport, file: &str) -> PadShape {
     let shape = node.arg(2).unwrap_or("rect");
-    let chamfered = node.number("chamfer_ratio").is_some_and(|r| r > 0.0)
-        && node.get("chamfer").is_some_and(|c| !c.args().is_empty());
-    if chamfered {
-        report.info(
-            "chamfered-pad",
-            Some(file),
-            "chamfered pads are imported as rounded rectangles",
-        );
+    let size = size_mm(node);
+    if let Some(chamfered) = chamfered(node, shape, size, local) {
+        return chamfered;
     }
     match shape {
         "circle" => PadShape::Circle,
         "oval" => PadShape::Oval,
         "roundrect" => PadShape::RoundRect {
-            ratio: (node
-                .number("roundrect_rratio")
-                .unwrap_or(0.25)
-                .clamp(0.0, 0.5)
-                * 1000.0)
-                .round() as u16,
+            ratio: (rratio(node) * 1000.0).round() as u16,
         },
         "trapezoid" => {
             let delta = node.get("rect_delta");
@@ -218,26 +278,7 @@ fn pad_shape(node: &Sexp<'_>, local: Local, report: &mut ImportReport, file: &st
                 ),
             }
         }
-        "custom" => {
-            let primitives = node.get("primitives");
-            let polys: Vec<&Sexp<'_>> = primitives
-                .map(|p| p.args().iter().filter(|item| item.is("gr_poly")).collect())
-                .unwrap_or_default();
-            let others = primitives.map_or(0, |p| p.args().len()) - polys.len();
-            if polys.len() != 1 || others > 0 {
-                report.warn(
-                    "custom-pad",
-                    Some(file),
-                    "custom pads are imported with their first polygon only",
-                );
-            }
-            match polys.first() {
-                Some(poly) => PadShape::Custom {
-                    points: common::points(poly.get("pts"), &|x, y| local_pad(local, x, y)),
-                },
-                None => PadShape::Rect,
-            }
-        }
+        "custom" => custom_shape(node, size, local, report, file),
         _ => PadShape::Rect,
     }
 }
@@ -346,22 +387,23 @@ fn pad(
 }
 
 /// The shape of a padstack entry: `(layer "Inner" (shape circle) (size 1 1))`.
-fn stack_entry(entry: &Sexp<'_>, report: &mut ImportReport, file: &str) -> (PadShape, Size) {
-    let size = entry.get("size");
-    let size = Size::new(
-        size.and_then(|s| s.num(0)).map_or(0, nm),
-        size.and_then(|s| s.num(1)).map_or(0, nm),
-    );
-    let shape = match entry.value("shape").unwrap_or("rect") {
+fn stack_entry(
+    entry: &Sexp<'_>,
+    local: Local,
+    report: &mut ImportReport,
+    file: &str,
+) -> (PadShape, Size) {
+    let mm = size_mm(entry);
+    let size = Size::new(nm(mm[0]), nm(mm[1]));
+    let kind = entry.value("shape").unwrap_or("rect");
+    if let Some(chamfered) = chamfered(entry, kind, mm, local) {
+        return (chamfered, size);
+    }
+    let shape = match kind {
         "circle" => PadShape::Circle,
         "oval" => PadShape::Oval,
         "roundrect" => PadShape::RoundRect {
-            ratio: (entry
-                .number("roundrect_rratio")
-                .unwrap_or(0.25)
-                .clamp(0.0, 0.5)
-                * 1000.0)
-                .round() as u16,
+            ratio: (rratio(entry) * 1000.0).round() as u16,
         },
         "trapezoid" => {
             let delta = entry.get("rect_delta");
@@ -372,48 +414,42 @@ fn stack_entry(entry: &Sexp<'_>, report: &mut ImportReport, file: &str) -> (PadS
                 ),
             }
         }
-        "rect" => PadShape::Rect,
-        _ => {
-            report.info(
-                "padstack-shape",
-                Some(file),
-                "custom shapes on single padstack layers are imported as rectangles",
-            );
-            PadShape::Rect
-        }
+        "custom" => custom_shape(entry, mm, local, report, file),
+        _ => PadShape::Rect,
     };
     (shape, size)
 }
 
-/// A padstack (KiCad 9): other copper on the inner layers and the back.
-/// In a board file, a footprint on the bottom keeps the shape of the
-/// board's top in the pad itself, so its own front is the `B.Cu` entry.
+/// A padstack (KiCad 9): other copper on the inner layers and the back,
+/// one shape for all inner layers or (`(mode custom)`) one per layer. In a
+/// board file, a footprint on the bottom keeps the shape of the board's
+/// top in the pad itself, so its own front is the `B.Cu` entry, and its
+/// inner layers count from the other side.
 fn padstack(node: &Sexp<'_>, local: Local, pad: &mut Pad, report: &mut ImportReport, file: &str) {
     let Some(stack) = node.get("padstack") else {
         return;
     };
     let mut inner = None;
+    let mut layers: Vec<(u8, (PadShape, Size))> = Vec::new();
     let mut back = None;
-    let mut more_inner = false;
     for entry in stack.args().iter().filter(|e| e.is("layer")) {
         match entry.arg(0) {
-            Some("B.Cu") => back = Some(stack_entry(entry, report, file)),
-            Some(name) if name == "Inner" || name.starts_with("In") => {
-                if inner.is_none() {
-                    inner = Some(stack_entry(entry, report, file));
-                } else {
-                    more_inner = true;
+            Some("B.Cu") => back = Some(stack_entry(entry, local, report, file)),
+            Some("Inner") => inner = Some(stack_entry(entry, local, report, file)),
+            Some(name) => {
+                if let Some(CopperLayer::Inner(n)) = common::copper(name) {
+                    let own = if local.bottom {
+                        CopperLayer::Inner(n).flipped(local.copper_count)
+                    } else {
+                        CopperLayer::Inner(n)
+                    };
+                    if let CopperLayer::Inner(own) = own {
+                        layers.push((own, stack_entry(entry, local, report, file)));
+                    }
                 }
             }
-            _ => {}
+            None => {}
         }
-    }
-    if more_inner {
-        report.info(
-            "padstack-inner",
-            Some(file),
-            "padstacks with a shape per inner layer are imported with the first inner shape",
-        );
     }
     if local.bottom
         && let Some((shape, size)) = back.take()
@@ -428,6 +464,14 @@ fn padstack(node: &Sexp<'_>, local: Local, pad: &mut Pad, report: &mut ImportRep
             size,
         });
     }
+    layers.sort_by_key(|(n, _)| *n);
+    for (n, (shape, size)) in layers {
+        pad.stack.push(PadLayerShape {
+            layers: PadStackLayers::Layer(n),
+            shape,
+            size,
+        });
+    }
     if let Some((shape, size)) = back {
         pad.stack.push(PadLayerShape {
             layers: PadStackLayers::Back,
@@ -435,6 +479,124 @@ fn padstack(node: &Sexp<'_>, local: Local, pad: &mut Pad, report: &mut ImportRep
             size,
         });
     }
+}
+
+/// A keep-out area (rule area) of a footprint. KiCad stores its outline in
+/// board coordinates (in a library footprint the footprint sits at the
+/// origin), so it is turned back into the footprint's own coordinates.
+fn keepout(
+    node: &Sexp<'_>,
+    local: Local,
+    at: (f64, f64, f64),
+    report: &mut ImportReport,
+    file: &str,
+) -> Option<FootprintKeepout> {
+    let rules = node.get("keepout")?;
+    let not = |name: &str| rules.value(name) == Some("not_allowed");
+    let (sin, cos) = at.2.to_radians().sin_cos();
+    let own = |x: f64, y: f64| {
+        let (dx, dy) = (x - at.0, y - at.1);
+        local.xy(dx * cos - dy * sin, dx * sin + dy * cos)
+    };
+    let outline = common::points(node.get("polygon").and_then(|p| p.get("pts")), &own);
+    if outline.len() < 3 {
+        return None;
+    }
+    let mut names: Vec<&str> = node.value("layer").into_iter().collect();
+    if let Some(list) = node.get("layers") {
+        names.extend(list.args().iter().filter_map(Sexp::text));
+    }
+    let mut layers: Vec<CopperLayer> = Vec::new();
+    for name in names {
+        let list: Vec<CopperLayer> = match name {
+            "*.Cu" => all_copper(local.copper_count),
+            "F&B.Cu" => vec![CopperLayer::Top, CopperLayer::Bottom],
+            _ => common::copper(name).into_iter().collect(),
+        };
+        for layer in list {
+            let layer = if local.bottom {
+                layer.flipped(local.copper_count)
+            } else {
+                layer
+            };
+            if !layers.contains(&layer) {
+                layers.push(layer);
+            }
+        }
+    }
+    if layers.is_empty() {
+        report.info(
+            "zone-layer",
+            Some(file),
+            "a rule area of a footprint has no copper layer and was left out",
+        );
+        return None;
+    }
+    layers.sort();
+    Some(FootprintKeepout {
+        name: node.value("name").unwrap_or_default().to_owned(),
+        layers,
+        outline,
+        keepout: Keepout {
+            tracks: not("tracks"),
+            vias: not("vias"),
+            pads: not("pads"),
+            pours: not("copperpour"),
+            footprints: not("footprints"),
+            max_height: None,
+        },
+    })
+}
+
+/// Every copper layer of a board (all 32 of KiCad when the count is not
+/// known, as in a library footprint).
+#[must_use]
+pub fn all_copper(copper_count: u8) -> Vec<CopperLayer> {
+    let count = if copper_count < 2 { 32 } else { copper_count };
+    let mut layers = vec![CopperLayer::Top];
+    layers.extend((1..count - 1).map(CopperLayer::Inner));
+    layers.push(CopperLayer::Bottom);
+    layers
+}
+
+/// The net tie groups: `(net_tie_pad_groups "1, 2" "3,4")`. KiCad 6 knew
+/// only footprints whose name starts with `NetTie`: all their pads are one
+/// group.
+fn net_ties(node: &Sexp<'_>, name: &str, pads: &[Pad]) -> Vec<Vec<String>> {
+    let groups: Vec<Vec<String>> = node
+        .get("net_tie_pad_groups")
+        .map(|list| {
+            list.args()
+                .iter()
+                .filter_map(Sexp::text)
+                .map(|group| {
+                    group
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|n| !n.is_empty())
+                        .map(str::to_owned)
+                        .collect::<Vec<_>>()
+                })
+                .filter(|group| group.len() > 1)
+                .collect()
+        })
+        .unwrap_or_default();
+    if !groups.is_empty() {
+        return groups;
+    }
+    let base = name.rsplit(':').next().unwrap_or(name);
+    if base.starts_with("NetTie") {
+        let mut numbers: Vec<String> = Vec::new();
+        for pad in pads {
+            if !pad.number.is_empty() && !numbers.contains(&pad.number) {
+                numbers.push(pad.number.clone());
+            }
+        }
+        if numbers.len() > 1 {
+            return vec![numbers];
+        }
+    }
+    Vec::new()
 }
 
 /// A 3D model. On the bottom side, KiCad's flipped local coordinates are
@@ -543,6 +705,9 @@ pub fn footprint(
         models: Vec::new(),
         properties: BTreeMap::new(),
         attributes: FootprintAttributes::default(),
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
+        copper_zones: 0,
     };
     let xy = |x: f64, y: f64| local.xy(x, y);
     for item in node.args() {
@@ -616,11 +781,37 @@ pub fn footprint(
                     });
                 }
             }
-            "fp_text_box" => report.info(
-                "text-box",
-                Some(file),
-                "text boxes in footprints are not imported",
-            ),
+            "fp_text_box" => {
+                if let (Some(layer), Some(text)) = (
+                    item.value("layer").and_then(common::layer),
+                    textbox::text_box(item),
+                ) {
+                    let layer = local.layer(layer);
+                    out.texts.push(FootprintText {
+                        kind: FootprintTextKind::User,
+                        text: text.text.clone(),
+                        layer,
+                        at: local.xy(text.at.0, text.at.1),
+                        rotation: local.rotation(text.angle, at.2),
+                        style: text.style,
+                        visible: true,
+                    });
+                    if textbox::has_border(item) {
+                        let width = textbox::stroke_width(Some(item));
+                        for (a, b) in textbox::sides(text.rect) {
+                            out.graphics.push(Graphic {
+                                layer,
+                                geometry: Geometry::Line {
+                                    start: local.xy(a.0, a.1),
+                                    end: local.xy(b.0, b.1),
+                                },
+                                width: nm(if width > 0.0 { width } else { 0.1 }),
+                                filled: false,
+                            });
+                        }
+                    }
+                }
+            }
             "model" => out.models.push(model(item, bottom)),
             "attr" => {
                 out.attributes = FootprintAttributes {
@@ -636,11 +827,13 @@ pub fn footprint(
                     dnp: item.has_word("dnp"),
                 };
             }
-            "zone" => report.warn(
-                "footprint-zone",
-                Some(file),
-                "zones inside footprints are not imported",
-            ),
+            "zone" => {
+                if item.get("keepout").is_some() {
+                    out.keepouts.extend(keepout(item, local, at, report, file));
+                } else {
+                    out.copper_zones += 1;
+                }
+            }
             "dimension" => report.info(
                 "unsupported-item",
                 Some(file),
@@ -652,6 +845,7 @@ pub fn footprint(
     if node.flag("dnp") {
         out.attributes.dnp = true;
     }
+    out.net_ties = net_ties(node, &name, &out.pads);
     out
 }
 

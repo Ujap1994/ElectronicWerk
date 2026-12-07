@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 
 use ew_model::id::Id;
 use ew_model::layer::{CopperLayer, Side};
-use ew_model::pcb::{PadKind, Pcb, ViaType};
+use ew_model::pcb::{PadKind, Pcb, ViaType, net_tie_group};
 use ew_model::rules::{ErcSeverity, Rules};
 use ew_model::units::Point;
 use rayon::prelude::*;
@@ -19,6 +19,8 @@ use crate::connectivity::{self, Airwire, Connectivity};
 use crate::geom::{BBox, Core, Shape, V};
 use crate::items::{Board, CopperItem, ItemRef};
 use crate::rules::{Limit, Props, RuleError, RuleSet, ZoneTest};
+
+mod dfm;
 
 /// An object a finding is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
@@ -174,6 +176,11 @@ pub const LOCAL_CODES: &[&str] = &[
     "flex-hole",
     "flex-part",
     "flex-corner",
+    "acid-trap",
+    "copper-sliver",
+    "mask-web",
+    "drill-aspect",
+    "silk-text",
     "flex-transition",
     "courtyard-overlap",
     "silk-over-pad",
@@ -537,6 +544,7 @@ pub fn check_with(
     flex_regions(&mut ctx, &in_region);
     courtyards(&mut ctx, &in_region);
     silkscreen(&mut ctx, &in_region);
+    dfm::run(&mut ctx, &in_region);
     dangling(&mut ctx, &conn, &in_region);
     board_checks(&mut ctx, &conn);
 
@@ -764,6 +772,9 @@ fn clearance_hits(
             if matches!((a.net, b.net), (Some(x), Some(y)) if x == y) {
                 continue;
             }
+            if net_tied(ctx.board.pcb, a.item, b.item) {
+                continue;
+            }
             if matches!((a.item, b.item), (ItemRef::Zone { id: x, .. }, ItemRef::Zone { id: y, .. }) if x == y)
             {
                 continue;
@@ -802,6 +813,39 @@ fn clearance_hits(
         }
     }
     hits
+}
+
+/// Two pads of one part in the same net tie group: they join their nets
+/// on purpose and may touch.
+fn net_tied(pcb: &Pcb, a: ItemRef, b: ItemRef) -> bool {
+    let (
+        ItemRef::Pad {
+            footprint,
+            index: first,
+        },
+        ItemRef::Pad {
+            footprint: other,
+            index: second,
+        },
+    ) = (a, b)
+    else {
+        return false;
+    };
+    if footprint != other {
+        return false;
+    }
+    let Some(fp) = pcb.footprints.get(footprint) else {
+        return false;
+    };
+    if fp.net_ties.is_empty() {
+        return false;
+    }
+    let group = |index: usize| {
+        fp.pads
+            .get(index)
+            .and_then(|pad| net_tie_group(&fp.net_ties, &pad.number))
+    };
+    matches!((group(first), group(second)), (Some(x), Some(y)) if x == y)
 }
 
 fn report_clearance(ctx: &mut Context<'_>, hits: Vec<(usize, usize, f64, Limit, u64)>) {
@@ -1770,6 +1814,8 @@ fn keepouts(ctx: &mut Context<'_>, in_region: &Region<'_>) {
             let forbidden = match item.item {
                 ItemRef::Track { .. } => area.rules.tracks,
                 ItemRef::Via { .. } => area.rules.vias,
+                // A part's own pads may lie in its keep-out area.
+                ItemRef::Pad { footprint, .. } if Some(footprint) == area.owner => false,
                 ItemRef::Pad { .. } => area.rules.pads || area.rules.footprints,
                 ItemRef::Zone { id, .. } => area.rules.pours && id != area.zone,
                 ItemRef::Shape { .. } => area.rules.pours,

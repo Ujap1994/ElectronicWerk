@@ -165,9 +165,17 @@ KiCad cut them in with slits instead. Both read the same way.
 
 A pad (in a footprint of a board or a library) may have a `stack`: the
 [padstack](../guide/padstacks-and-via-filling), a list of
-`{"layers": "inner" | "back", "shape", "size"}` with the copper on the inner
-layers and on the back of the footprint where it differs from the pad's own
-`shape` and `size`.
+`{"layers": "inner" | "back" | {"layer": n}, "shape", "size"}` with the
+copper on the inner layers, on one inner layer `n` (counted from the
+footprint's own front) and on the back of the footprint where it differs
+from the pad's own `shape` and `size`.
+
+A footprint (on a board or in a library) may have `keepouts`: keep-out
+areas that belong to it, each with `name`, `layers` (copper layers seen
+from the footprint's own side), `outline` (in the footprint's own
+coordinates) and `keepout` (the same switches as a keep-out zone); and
+`netTies`: groups of pad numbers that join different nets on purpose
+(`[["1", "2"]]`).
 
 ### Mechanical bodies
 
@@ -280,7 +288,8 @@ connect:
     `graphics` and `texts`, and optionally an `alternate` body (the De Morgan
     form) with its own `pins`, `graphics` and `texts`.
   - A footprint has `pads`, `graphics`, `texts`, `models` (`path`, `offset`
-    in nm, `rotation` in degrees, `scale`, `hidden`) and `attributes`.
+    in nm, `rotation` in degrees, `scale`, `hidden`), `attributes`, and
+    optionally `keepouts` and `netTies` (as on a board).
   - A component (`type: "componentDef"`) has `symbol`, `footprint`, `value`,
     `manufacturer`, `mpn`, `datasheet`, `description`, `keywords`,
     `properties` and `suppliers` (`supplier`, `partNumber`, `url`). The
@@ -292,7 +301,9 @@ connect:
   the [enclosure](../guide/enclosure); older files get 0.5 mm),
   `maxTemperatureRise` (kelvin, for the
   [current capacity](../guide/design-rules#current-capacity) of tracks;
-  older files get 10), and
+  older files get 10), `minMaskWeb`, `maxAspectRatio` (10 means 10 : 1) and
+  `minSilkTextHeight` (the [manufacturability](../guide/drc#manufacturability)
+  checks; older files get 0.1 mm, 10 and 0.8 mm), and
   `allowBlindBuriedVias` and
   `allowMicroVias`, which are written only when switched on), `netClasses`
   (with `microViaDiameter` and `microViaDrill`; older files get the

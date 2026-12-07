@@ -19,6 +19,7 @@ import {
   SelectInput,
   TextInput,
 } from './fields';
+import { formatNetTies, parseNetTies } from './net-ties';
 import { SHAPE_KEYS, shapeKey, shapeOf } from './shapes';
 import {
   DIRECTIONS,
@@ -389,6 +390,21 @@ export function FootprintProps({
           setProps({ attributes: { dnp } });
         }}
       />
+      <TextInput
+        label={t('libedit.props.netTies')}
+        value={formatNetTies(def.netTies ?? [])}
+        placeholder="1, 2"
+        testId="prop-net-ties"
+        onSave={(text) => {
+          setProps({ netTies: parseNetTies(text) });
+        }}
+      />
+      <p className="field__hint">{t('libedit.props.netTiesHint')}</p>
+      {(def.keepouts?.length ?? 0) > 0 && (
+        <p className="field__hint" data-testid="prop-keepouts">
+          {t('libedit.props.keepouts', { count: def.keepouts?.length ?? 0 })}
+        </p>
+      )}
       <fieldset className="field--group">
         <legend>{t('libedit.props.courtyard')}</legend>
         <div className="libedit-props__row">
@@ -1236,16 +1252,27 @@ function PadStackFields({
 }): ReactNode {
   const { t } = useAppState();
   const stack = pad.stack ?? [];
-  const save = (layers: PadLayerShape['layers'], entry: PadLayerShape | undefined): void => {
+  // Inner layers first, then single inner layers, the back last.
+  const rank = (layers: PadLayerShape['layers']): number =>
+    layers === 'inner' ? 0 : layers === 'back' ? 1_000 : layers.layer;
+  const own = stack.flatMap((e) => (typeof e.layers === 'object' ? [e.layers.layer] : []));
+  const save = (layers: 'inner' | 'back', entry: PadLayerShape | undefined): void => {
     const rest = stack.filter((e) => e.layers !== layers);
     const next = entry === undefined ? rest : [...rest, entry];
-    next.sort((a, b) => (a.layers === b.layers ? 0 : a.layers === 'inner' ? -1 : 1));
+    next.sort((a, b) => rank(a.layers) - rank(b.layers));
     patch({ stack: next });
   };
   return (
     <fieldset className="field--group" data-testid="sel-pad-stack">
       <legend>{t('libedit.props.padstack')}</legend>
       <p className="field__hint">{t('libedit.props.padstackHint')}</p>
+      {own.length > 0 && (
+        <p className="field__hint" data-testid="sel-pad-stack-own">
+          {t('libedit.props.stackOwnLayers', {
+            layers: own.map((n) => `In${String(n)}`).join(', '),
+          })}
+        </p>
+      )}
       {(['inner', 'back'] as const).map((layers) => {
         const entry = stack.find((e) => e.layers === layers);
         return (

@@ -144,6 +144,8 @@ fn special(designator: &str, value: &str, at: Point, pad: Pad) -> FootprintInsta
             exclude_from_placement: true,
             dnp: false,
         },
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     }
 }
 

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::id::Id;
 use crate::library::PinKind;
-use crate::units::{Nm, um};
+use crate::units::{Nm, mm, um};
 
 /// Board-wide manufacturing constraints (minimum values).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -47,6 +47,14 @@ pub struct Constraints {
     /// How much warmer than its surroundings a track carrying the current
     /// of its net may get, in kelvin (IPC-2152).
     pub max_temperature_rise: u32,
+    /// Narrowest solder mask web between the openings of two pads; a
+    /// thinner one is left out by the board house, so the pads may bridge.
+    pub min_mask_web: Nm,
+    /// Largest ratio of board thickness to the drill of a plated hole
+    /// (10 means 10:1).
+    pub max_aspect_ratio: u32,
+    /// Smallest height of a silkscreen text.
+    pub min_silk_text_height: Nm,
 }
 
 impl Default for Constraints {
@@ -70,8 +78,143 @@ impl Default for Constraints {
             min_micro_via_drill: um(100),
             min_mechanical_clearance: um(500),
             max_temperature_rise: 10,
+            min_mask_web: um(100),
+            max_aspect_ratio: 10,
+            min_silk_text_height: um(800),
         }
     }
+}
+
+/// What a board maker's standard service can manufacture: the values the
+/// design rules check compares a board with. Taken from the makers'
+/// published capabilities (December 2026); check them before ordering.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Maker {
+    /// Id (`jlcpcb`).
+    pub id: &'static str,
+    /// Name.
+    pub name: &'static str,
+    /// The service the values are for.
+    pub service: &'static str,
+    /// The page with the maker's capabilities.
+    pub url: &'static str,
+    /// The values.
+    pub constraints: Constraints,
+}
+
+/// The board makers whose capabilities can be applied to the design rules.
+#[must_use]
+#[allow(clippy::too_many_lines, reason = "a table of makers")]
+pub fn makers() -> Vec<Maker> {
+    let base = Constraints::default();
+    vec![
+        Maker {
+            id: "jlcpcb",
+            name: "JLCPCB",
+            service: "1–2 layers, 1 oz",
+            url: "https://jlcpcb.com/capabilities/pcb-capabilities",
+            constraints: Constraints {
+                min_clearance: um(127),
+                min_track_width: um(127),
+                min_via_diameter: um(560),
+                min_via_drill: um(300),
+                min_annular_ring: um(130),
+                min_hole: um(300),
+                min_hole_to_hole: um(254),
+                min_copper_to_edge: um(300),
+                min_silk_width: um(153),
+                min_mask_web: um(100),
+                max_aspect_ratio: 10,
+                min_silk_text_height: mm(1),
+                ..base
+            },
+        },
+        Maker {
+            id: "pcbway",
+            name: "PCBWay",
+            service: "Standard PCB",
+            url: "https://www.pcbway.com/capabilities.html",
+            constraints: Constraints {
+                min_clearance: um(100),
+                min_track_width: um(100),
+                min_via_diameter: um(500),
+                min_via_drill: um(200),
+                min_annular_ring: um(150),
+                min_hole: um(200),
+                min_hole_to_hole: um(250),
+                min_copper_to_edge: um(250),
+                min_silk_width: um(150),
+                min_mask_web: um(100),
+                max_aspect_ratio: 10,
+                min_silk_text_height: um(800),
+                ..base
+            },
+        },
+        Maker {
+            id: "aisler",
+            name: "AISLER",
+            service: "2 layers, 1.6 mm",
+            url: "https://community.aisler.net/t/2-layer-simple-design-rules/3735",
+            constraints: Constraints {
+                min_clearance: um(150),
+                min_track_width: um(150),
+                min_via_diameter: um(700),
+                min_via_drill: um(300),
+                min_annular_ring: um(200),
+                min_hole: um(300),
+                min_hole_to_hole: um(300),
+                min_copper_to_edge: um(300),
+                min_silk_width: um(150),
+                min_mask_web: um(100),
+                max_aspect_ratio: 8,
+                min_silk_text_height: um(800),
+                ..base
+            },
+        },
+        Maker {
+            id: "eurocircuits",
+            name: "Eurocircuits",
+            service: "Pattern class 6, drill class C",
+            url: "https://www.eurocircuits.com/pcb-classification-drill-class/",
+            constraints: Constraints {
+                min_clearance: um(150),
+                min_track_width: um(150),
+                min_via_diameter: um(600),
+                min_via_drill: um(350),
+                min_annular_ring: um(125),
+                min_hole: um(350),
+                min_hole_to_hole: um(250),
+                min_copper_to_edge: um(250),
+                min_silk_width: um(150),
+                min_mask_web: um(100),
+                max_aspect_ratio: 8,
+                min_silk_text_height: um(800),
+                ..base
+            },
+        },
+        Maker {
+            id: "oshpark",
+            name: "OSH Park",
+            service: "2 layers",
+            url: "https://docs.oshpark.com/services/two-layer/",
+            constraints: Constraints {
+                min_clearance: um(152),
+                min_track_width: um(152),
+                min_via_diameter: um(508),
+                min_via_drill: um(254),
+                min_annular_ring: um(127),
+                min_hole: um(254),
+                min_hole_to_hole: um(254),
+                min_copper_to_edge: um(381),
+                min_silk_width: um(127),
+                min_mask_web: um(100),
+                max_aspect_ratio: 10,
+                min_silk_text_height: um(800),
+                ..base
+            },
+        },
+    ]
 }
 
 /// Name of the net class every net belongs to unless assigned otherwise.
@@ -464,6 +607,11 @@ pub const DRC_CHECKS: &[(&str, ErcSeverity)] = &[
     ("courtyard-overlap", ErcSeverity::Error),
     ("silk-over-pad", ErcSeverity::Warning),
     ("silk-width", ErcSeverity::Warning),
+    ("silk-text", ErcSeverity::Warning),
+    ("acid-trap", ErcSeverity::Warning),
+    ("copper-sliver", ErcSeverity::Warning),
+    ("mask-web", ErcSeverity::Warning),
+    ("drill-aspect", ErcSeverity::Warning),
     ("dangling-track", ErcSeverity::Warning),
     ("dangling-via", ErcSeverity::Warning),
     ("zone-unfilled", ErcSeverity::Warning),

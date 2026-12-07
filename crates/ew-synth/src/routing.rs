@@ -141,6 +141,8 @@ pub(crate) fn part(
             },
             ..FootprintAttributes::default()
         },
+        keepouts: Vec::new(),
+        net_ties: Vec::new(),
     }
 }
 

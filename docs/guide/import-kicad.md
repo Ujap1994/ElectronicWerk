@@ -88,10 +88,10 @@ tree under **Other files**.
 | Project file (`.kicad_pro`)                      | Project name, text variables (such as `${AUTHOR}`), net classes, net class assignments by pattern and the board constraints. These go into the **Design rules** document.                                                                                                                                                                                                                                                                              |
 | Custom design rules (`.kicad_dru`)               | Translated into [custom rules](./design-rules#custom-rules): the conditions (net, net class, type, layer, designator, width, `intersectsCourtyard`, areas as `insideZone`) and the constraints track width, clearance, hole size, via diameter, annular width, hole to hole, edge clearance and creepage. A rule with `(severity ignore)` is imported switched off. Rules with other functions or constraints are named in the report (`custom-rule`). |
 | Schematic hierarchy                              | One schematic document per sheet file, linked by sheet symbols, with the top sheet set as the project's top sheet. A sheet file used by several sheet symbols is imported once.                                                                                                                                                                                                                                                                        |
-| Sheets                                           | Placed symbols with all fields, units and mirroring; wires, buses and bus entries; junctions; no-connect flags; local, global and hierarchical labels; texts and graphics; title block.                                                                                                                                                                                                                                                                |
-| Symbols                                          | The symbols the design uses (from the schematic's symbol cache) and the symbols of the project's own libraries, with units, pins, pin names and numbers, and derived symbols resolved.                                                                                                                                                                                                                                                                 |
-| Board (`.kicad_pcb`)                             | Layer stackup (copper layers, dielectrics, board thickness, surface finish), footprints, tracks and arc tracks, vias with their filling and covering (KiCad 9), zones with their filled areas and keep-out areas, [dimensions and leaders](./dimensions), board graphics, texts and the board outline.                                                                                                                                                 |
-| Footprints                                       | Pads of every shape (round, oval, rectangle, rounded rectangle, trapezoid, custom), [padstacks](./padstacks-and-via-filling) (KiCad 9), drills and slots, pad clearances, graphics, texts, attributes, properties and 3D model references.                                                                                                                                                                                                             |
+| Sheets                                           | Placed symbols with all fields, units and mirroring; wires, buses and bus entries; junctions; no-connect flags; local, global and hierarchical labels; texts and graphics with their line style (dashed, dotted, dash-dot); text boxes and tables (see below); title block.                                                                                                                                                                            |
+| Symbols                                          | The symbols the design uses (from the schematic's symbol cache) and the symbols of the project's own libraries, with units, alternate body styles (De Morgan), pins, pin names and numbers, text boxes, and derived symbols resolved.                                                                                                                                                                                                                  |
+| Board (`.kicad_pcb`)                             | Layer stackup (copper layers, dielectrics, board thickness, surface finish), footprints, tracks and arc tracks, vias with their filling and covering (KiCad 9), zones with their filled areas and keep-out areas, [dimensions and leaders](./dimensions), board graphics, texts, text boxes and tables, and the board outline.                                                                                                                         |
+| Footprints                                       | Pads of every shape (round, oval, rectangle, rounded rectangle, trapezoid, chamfered, custom), [padstacks](./padstacks-and-via-filling) (KiCad 9) with one shape for all inner layers or one per layer, drills and slots, pad clearances, graphics, texts, attributes, properties, 3D model references, [keep-out areas](#keep-out-areas-and-net-ties-of-footprints) and [net ties](#keep-out-areas-and-net-ties-of-footprints).                       |
 | Library tables (`sym-lib-table`, `fp-lib-table`) | Libraries inside the project folder (`${KIPRJMOD}`) are imported into the project library. Libraries outside the project are not copied; the symbols and footprints the design uses come from the design itself.                                                                                                                                                                                                                                       |
 | Components                                       | A placed symbol and its footprint are linked as one component, so you can find a part on the sheet and on the board.                                                                                                                                                                                                                                                                                                                                   |
 | Nets                                             | All net names of the board, from every KiCad version (names in KiCad 10, net codes before).                                                                                                                                                                                                                                                                                                                                                            |
@@ -104,49 +104,80 @@ rounded to a grid.
 The new project also gets a default fabrication [output job](./project-tree#output-jobs)
 and a `.gitignore`, as a [new project](./projects) does.
 
+## Pads, text boxes and tables
+
+- **Chamfered pads** (KiCad's _chamfered rectangle_) keep their exact
+  outline: the chamfered corners are cut, the others rounded as in KiCad.
+  They become custom pads.
+- **Custom pads** are the union of their anchor and every shape KiCad adds
+  to it: polygons, rectangles, circles, lines and arcs with their width.
+  Only a custom pad of separate pieces, or one with a hole, is simplified
+  to its largest piece (`custom-pad`).
+- **Padstacks** with a shape per inner layer (KiCad's _custom_ padstack
+  mode) keep the shape of every layer. On a part on the bottom side the
+  inner layers count from the other side, as in KiCad.
+- **Text boxes and tables** become texts and lines: the text of a box or
+  cell is wrapped to the width of the box, as ElectronicWerk draws it, and
+  placed as KiCad aligns it; the border, the line under the header and the
+  lines between rows and columns become lines of their own. After the
+  import, move and edit them like any text and line.
+- **Dashed, dotted and dash-dot lines** of sheets and symbols keep their
+  style.
+
+## Keep-out areas and net ties of footprints
+
+Footprints can bring rules with them, and the import keeps them:
+
+- **Keep-out areas** inside a footprint (KiCad's rule areas, for example
+  the area under the antenna of a radio module, which is in 229 footprints
+  of KiCad's own library) belong to the part: they move and turn with it
+  and go to the other side with it. The [design rules
+  check](./drc#keep-out-areas), the router, the autorouter and the zone
+  filler respect them, and the part's own pads may lie in them. The
+  [footprint editor](./footprint-editor#keep-out-areas) shows them hatched.
+- **Copper zones** inside a footprint come over as zones of the board
+  (`footprint-zone`); they do not move with the part.
+- **Net ties** (`net_tie_pad_groups`, and footprints whose name starts
+  with `NetTie` from KiCad 6) come over as [net tie pad
+  groups](./footprint-editor#net-ties): the pads of a group join different
+  nets on purpose and may touch.
+
+When the board is [exported back to KiCad](./export-kicad), the keep-out
+areas, net ties and padstacks are written as KiCad writes them.
+
 ## What is not imported (yet)
 
-| KiCad                                          | What happens                                                                                                                                 |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Text boxes, images, tables                     | Not imported; the report names each kind (`unsupported-item`).                                                                               |
-| Padstacks with a shape per inner layer         | The first inner shape is used for every inner layer (`padstack-inner`); custom shapes on single layers become rectangles (`padstack-shape`). |
-| Alternate body styles (De Morgan)              | Only the standard body style is imported (`alternate-body-style`).                                                                           |
-| Custom pads made of several shapes             | Simplified to their first polygon (`custom-pad`).                                                                                            |
-| Chamfered pads                                 | Imported as rounded rectangles (`chamfered-pad`).                                                                                            |
-| Zones inside footprints                        | Not imported (`footprint-zone`).                                                                                                             |
-| Libraries outside the project folder           | Not copied (`external-library`); use [Importing KiCad libraries](#importing-kicad-libraries) to add symbols and footprints from them.        |
-| Dashed and dotted lines                        | Imported, but drawn as solid lines for now.                                                                                                  |
-| Page frame reference zones                     | The title block is imported; the letters and numbers along the page frame are not drawn yet.                                                 |
-| Simulation models, ERC settings, plot settings | Not imported.                                                                                                                                |
+| KiCad                                          | What happens                                                                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Images                                         | Not imported; the report names them (`unsupported-item`).                                                                             |
+| Copper zones inside footprints                 | Come over as zones of the board (`footprint-zone`) that do not move with the part.                                                    |
+| Dashed lines on boards and in footprints       | Drawn as solid lines (on sheets and in symbols they keep their style).                                                                |
+| Libraries outside the project folder           | Not copied (`external-library`); use [Importing KiCad libraries](#importing-kicad-libraries) to add symbols and footprints from them. |
+| Simulation models, ERC settings, plot settings | Not imported.                                                                                                                         |
 
 ## Report codes
 
-| Code                   | Severity           | Meaning                                                                                                                                           |
-| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `missing-sheet`        | error              | A sheet symbol refers to a sheet file that does not exist.                                                                                        |
-| `unreadable-file`      | error/warning/note | A file could not be read or is not valid. Sheets and the board are errors; library files and library tables are warnings or notes.                |
-| `custom-rules`         | note               | Custom design rules from `.kicad_dru` were imported into the design rules.                                                                        |
-| `custom-rule`          | warning            | A custom rule (or one of its constraints) has no counterpart in ElectronicWerk and was left out.                                                  |
-| `custom-pad`           | warning            | A custom pad made of several shapes was simplified.                                                                                               |
-| `footprint-zone`       | warning            | A zone inside a footprint was not imported.                                                                                                       |
-| `missing-parent`       | warning            | A derived symbol (`extends`) refers to a symbol that is not in its library.                                                                       |
-| `missing-symbol`       | warning            | A placed symbol is missing from the schematic's symbol cache.                                                                                     |
-| `unknown-layer`        | warning            | A track or graphic is on a layer that ElectronicWerk does not know; it was left out.                                                              |
-| `unsupported-item`     | note/warning       | An item kind that is not imported yet (text boxes, images and so on).                                                                             |
-| `alternate-body-style` | note               | Alternate body styles of a symbol are not imported.                                                                                               |
-| `already-in-library`   | note               | A library import skipped symbols or footprints that the library already has.                                                                      |
-| `chamfered-pad`        | note               | A chamfered pad was imported as a rounded rectangle.                                                                                              |
-| `padstack-inner`       | note               | A padstack with a shape per inner layer was imported with its first inner shape.                                                                  |
-| `padstack-shape`       | note               | A custom shape on one padstack layer was imported as a rectangle.                                                                                 |
-| `external-library`     | note               | A library table entry points outside the project; it was not copied.                                                                              |
-| `no-board`             | note               | The KiCad project has no board.                                                                                                                   |
-| `no-designator`        | note               | A footprint on the board has no designator.                                                                                                       |
-| `no-project-file`      | note               | There is no `.kicad_pro` file; default settings were used.                                                                                        |
-| `no-schematic`         | note               | The KiCad project has no schematic.                                                                                                               |
-| `reused-sheet`         | note               | A sheet file is used by several sheet symbols. It is imported once; each use keeps its designators, and the link to the board uses the first use. |
-| `text-box`             | note               | Text boxes in symbols are imported as their frame; text boxes in footprints are left out.                                                         |
-| `vertical-slot`        | note               | A vertical slot in an oval pad is drawn along the pad's width for now.                                                                            |
-| `zone-layer`           | note               | Zones and rule areas on non-copper layers are not imported.                                                                                       |
+| Code                 | Severity           | Meaning                                                                                                                                           |
+| -------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `missing-sheet`      | error              | A sheet symbol refers to a sheet file that does not exist.                                                                                        |
+| `unreadable-file`    | error/warning/note | A file could not be read or is not valid. Sheets and the board are errors; library files and library tables are warnings or notes.                |
+| `custom-rules`       | note               | Custom design rules from `.kicad_dru` were imported into the design rules.                                                                        |
+| `custom-rule`        | warning            | A custom rule (or one of its constraints) has no counterpart in ElectronicWerk and was left out.                                                  |
+| `custom-pad`         | warning            | A custom pad of separate pieces or with a hole was imported as its largest piece.                                                                 |
+| `footprint-zone`     | note/warning       | Copper zones inside a footprint came over as zones of the board; in a library footprint they are left out.                                        |
+| `missing-parent`     | warning            | A derived symbol (`extends`) refers to a symbol that is not in its library.                                                                       |
+| `missing-symbol`     | warning            | A placed symbol is missing from the schematic's symbol cache.                                                                                     |
+| `unknown-layer`      | warning            | A track or graphic is on a layer that ElectronicWerk does not know; it was left out.                                                              |
+| `unsupported-item`   | note/warning       | An item kind that is not imported yet (images and so on).                                                                                         |
+| `already-in-library` | note               | A library import skipped symbols or footprints that the library already has.                                                                      |
+| `external-library`   | note               | A library table entry points outside the project; it was not copied.                                                                              |
+| `no-board`           | note               | The KiCad project has no board.                                                                                                                   |
+| `no-designator`      | note               | A footprint on the board has no designator.                                                                                                       |
+| `no-project-file`    | note               | There is no `.kicad_pro` file; default settings were used.                                                                                        |
+| `no-schematic`       | note               | The KiCad project has no schematic.                                                                                                               |
+| `reused-sheet`       | note               | A sheet file is used by several sheet symbols. It is imported once; each use keeps its designators, and the link to the board uses the first use. |
+| `vertical-slot`      | note               | A vertical slot in an oval pad is drawn along the pad's width for now.                                                                            |
+| `zone-layer`         | note               | Zones and rule areas on non-copper layers are not imported.                                                                                       |
 
 ## Checking the result
 

@@ -8,6 +8,31 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Manufacturability checks** in the design rules check: acid traps (tracks
+  of a net meeting at less than 90°), copper slivers in pours, solder mask
+  webs between pads of different nets that are too narrow to be made, holes
+  too small for the board thickness (aspect ratio) and silkscreen text too
+  small to read. Their limits are new board minimums.
+- **Board makers** in the design rules: the values of the standard service
+  of JLCPCB, PCBWay, AISLER, Eurocircuits and OSH Park become the board
+  minimums in one step (`pcb.makers` in the engine).
+- **Net ties**: footprints can join different nets on purpose (a star point,
+  the sense lines of a shunt) with net tie pad groups, set in the footprint
+  editor or read from KiCad; their pads may touch.
+- **Keep-out areas of footprints**: they move, turn and change sides with
+  the part, and the design rules check, the router, the autorouter, the zone
+  filler and the Specctra export respect them. The part's own pads may lie
+  in them.
+- **KiCad import**: chamfered pads keep their exact outline; custom pads are
+  the union of all their shapes; padstacks keep a shape per inner layer;
+  keep-out areas and net ties of footprints come over (copper zones of
+  footprints become zones of the board); text boxes and tables of sheets,
+  symbols, boards and footprints become texts and lines, wrapped as KiCad
+  wraps them; zones on all copper layers (`*.Cu`) include the inner layers.
+  The export writes keep-out areas, net ties and per-layer padstacks back.
+- **Sheets**: dashed, dotted and dash-dot lines are drawn in their style (on
+  screen and in prints), and the frame has zone references (numbers along
+  the top and bottom, letters down the sides).
 - **Rigid-flex boards**: flexible parts drawn on the board (Tools →
   Flexible part…) with their own copper layers and thickness. The design
   rules check finds copper on layers a flexible part lacks, holes and parts
@@ -21,8 +46,15 @@ project uses [Semantic Versioning](https://semver.org/).
   settings after their permissions are shown; switched on and off, removed.
   An example plugin is in `examples/plugins/part-tools`.
 
+### Changed
+
+- Electron 45.6.1 and the current patch versions of the build and test
+  tools and of the Rust crates.
+
 ### Fixed
 
+- KiCad zones and rule areas on `*.Cu` were imported on the outer layers
+  only.
 - A pad lying wholly inside a keep-out area was not reported by the design
   rules check.
 - Adding a copper zone, keep-out area or flexible part now has a readable

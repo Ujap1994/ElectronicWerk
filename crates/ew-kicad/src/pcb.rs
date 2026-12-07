@@ -10,6 +10,7 @@ use ew_model::pcb::{
     BoardShape, BoardText, DielectricKind, FilledArea, FootprintInstance, Keepout, Net, Pcb,
     Stackup, StackupLayer, Track, Via, ViaFill, Zone, ZoneFill,
 };
+use ew_model::shape::Geometry;
 use ew_model::text::TextStyle;
 use ew_model::units::{Nm, Point, mm};
 
@@ -17,6 +18,7 @@ use crate::common::{self, Frame, Ids, angle, derived_id, nm};
 use crate::footprint::{self, NetRef};
 use crate::report::ImportReport;
 use crate::sexpr::Sexp;
+use crate::textbox;
 
 /// Page height of a KiCad paper size (landscape unless `portrait`).
 #[must_use]
@@ -221,6 +223,89 @@ fn width(node: &Sexp<'_>) -> Nm {
         .map_or(0, nm)
 }
 
+/// The line width of a frame drawn with width 0.
+const FRAME_WIDTH: f64 = 0.1;
+
+fn board_text(text: &textbox::BoxText, layer: Layer, id: Id, frame: Frame) -> BoardText {
+    BoardText {
+        id,
+        layer,
+        text: text.text.clone(),
+        at: frame.point(text.at.0, text.at.1),
+        rotation: angle(text.angle),
+        style: text.style,
+        mirrored: text.mirrored,
+    }
+}
+
+fn board_line(layer: Layer, id: Id, (a, b): textbox::Line, width: f64, frame: Frame) -> BoardShape {
+    BoardShape {
+        id,
+        layer,
+        geometry: Geometry::Line {
+            start: frame.point(a.0, a.1),
+            end: frame.point(b.0, b.1),
+        },
+        width: nm(if width > 0.0 { width } else { FRAME_WIDTH }),
+        filled: false,
+    }
+}
+
+/// A text box on the board: its text and, with a border, its frame.
+fn board_box(
+    pcb: &mut Pcb,
+    layer: Layer,
+    text: &textbox::BoxText,
+    border: Option<f64>,
+    ids: &mut Ids,
+    item: &Sexp<'_>,
+    frame: Frame,
+) {
+    pcb.texts
+        .insert(board_text(text, layer, ids.of(item, &["text-box"]), frame));
+    if let Some(width) = border {
+        for (index, side) in textbox::sides(text.rect).into_iter().enumerate() {
+            pcb.shapes.insert(board_line(
+                layer,
+                ids.of(item, &["text-box-frame", &index.to_string()]),
+                side,
+                width,
+                frame,
+            ));
+        }
+    }
+}
+
+/// A table on the board: the texts of its cells and its lines.
+fn board_table(
+    pcb: &mut Pcb,
+    layer: Layer,
+    table: &textbox::Table,
+    ids: &mut Ids,
+    item: &Sexp<'_>,
+    frame: Frame,
+) {
+    for (index, cell) in table.cells.iter().enumerate() {
+        let id = ids.of(item, &["table-text", &index.to_string()]);
+        pcb.texts.insert(board_text(cell, layer, id, frame));
+    }
+    let lines = table
+        .border
+        .iter()
+        .map(|line| (line, table.border_width))
+        .chain(
+            table
+                .separators
+                .iter()
+                .map(|line| (line, table.separator_width)),
+        );
+    for (index, (line, width)) in lines.enumerate() {
+        let id = ids.of(item, &["table-line", &index.to_string()]);
+        pcb.shapes
+            .insert(board_line(layer, id, *line, width, frame));
+    }
+}
+
 fn zone(
     node: &Sexp<'_>,
     frame: Frame,
@@ -228,6 +313,7 @@ fn zone(
     ids: &mut Ids,
     report: &mut ImportReport,
     file: &str,
+    copper_count: u8,
 ) -> Option<Zone> {
     let mut layers: Vec<CopperLayer> = Vec::new();
     let mut names: Vec<&str> = node.value("layer").into_iter().collect();
@@ -236,7 +322,8 @@ fn zone(
     }
     for name in names {
         match name {
-            "*.Cu" | "F&B.Cu" => {
+            "*.Cu" => layers.extend(footprint::all_copper(copper_count)),
+            "F&B.Cu" => {
                 layers.extend([CopperLayer::Top, CopperLayer::Bottom]);
             }
             _ => match common::copper(name) {
@@ -249,6 +336,7 @@ fn zone(
             },
         }
     }
+    layers.sort();
     layers.dedup();
     if layers.is_empty() {
         return None;
@@ -409,7 +497,26 @@ pub fn board(
                         texts: fp.texts.clone(),
                         models: fp.models.clone(),
                         attributes: fp.attributes,
+                        keepouts: fp.keepouts.clone(),
+                        net_ties: fp.net_ties.clone(),
                     });
+                // Copper zones of a footprint are stored in board
+                // coordinates: they come over as zones of the board.
+                if fp.copper_zones > 0 {
+                    for zone_node in item.args().iter().filter(|z| z.is("zone")) {
+                        if zone_node.get("keepout").is_none()
+                            && let Some(zone) =
+                                zone(zone_node, frame, &mut nets, ids, report, file, copper_count)
+                        {
+                            pcb.zones.insert(zone);
+                        }
+                    }
+                    report.info(
+                        "footprint-zone",
+                        Some(file),
+                        "copper zones inside footprints come over as zones of the board",
+                    );
+                }
                 if fp.designator.is_empty() {
                     report.info(
                         "no-designator",
@@ -433,6 +540,8 @@ pub fn board(
                     models: fp.models,
                     properties: fp.properties,
                     attributes: fp.attributes,
+                    keepouts: fp.keepouts,
+                    net_ties: fp.net_ties,
                 });
             }
             "segment" | "arc" => {
@@ -485,7 +594,7 @@ pub fn board(
                 });
             }
             "zone" => {
-                if let Some(zone) = zone(item, frame, &mut nets, ids, report, file) {
+                if let Some(zone) = zone(item, frame, &mut nets, ids, report, file, copper_count) {
                     pcb.zones.insert(zone);
                 }
             }
@@ -548,7 +657,21 @@ pub fn board(
                     "a centre mark or an incomplete dimension was not imported",
                 ),
             },
-            "gr_text_box" | "target" | "image" | "table" | "generated" | "gr_bbox" => {
+            "gr_text_box" => {
+                if let Some(layer) = item.value("layer").and_then(common::layer)
+                    && let Some(text) = textbox::text_box(item)
+                {
+                    let border =
+                        textbox::has_border(item).then(|| textbox::stroke_width(Some(item)));
+                    board_box(&mut pcb, layer, &text, border, ids, item, frame);
+                }
+            }
+            "table" => {
+                if let Some(layer) = item.value("layer").and_then(common::layer) {
+                    board_table(&mut pcb, layer, &textbox::table(item), ids, item, frame);
+                }
+            }
+            "target" | "image" | "generated" | "gr_bbox" => {
                 report.info(
                     "unsupported-item",
                     Some(file),

@@ -290,10 +290,13 @@ pub struct Drill {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PadStackLayers {
-    /// Every inner layer.
+    /// Every inner layer (that has no entry of its own).
     Inner,
     /// The back (the bottom for a part on the top).
     Back,
+    /// One inner layer, counted from the footprint's own front (1 is the
+    /// first inner layer below it).
+    Layer(u8),
 }
 
 /// The copper of a pad on some layers, where it differs from the pad.
@@ -557,6 +560,37 @@ pub struct FootprintInstance {
     /// Assembly attributes.
     #[serde(default, skip_serializing_if = "is_default")]
     pub attributes: FootprintAttributes,
+    /// Keep-out areas that belong to the part and move with it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keepouts: Vec<FootprintKeepout>,
+    /// Net ties: groups of pad numbers whose pads join different nets on
+    /// purpose (a star point, the sense lines of a shunt). The design rules
+    /// check lets the pads of a group touch.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub net_ties: Vec<Vec<String>>,
+}
+
+/// A keep-out area of a footprint, in the footprint's own coordinates
+/// and seen from its own side (like its pads).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FootprintKeepout {
+    /// Name.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// The copper layers (the front is the footprint's own side).
+    pub layers: Vec<CopperLayer>,
+    /// Outline.
+    pub outline: Vec<Point>,
+    /// What is kept out.
+    pub keepout: Keepout,
+}
+
+/// The net tie group of a pad: the index of the group its number is in.
+#[must_use]
+pub fn net_tie_group(ties: &[Vec<String>], number: &str) -> Option<usize> {
+    ties.iter()
+        .position(|group| group.iter().any(|n| n == number))
 }
 
 /// Placeholders of the designator that library footprints carry (KiCad,
@@ -675,21 +709,42 @@ pub struct Via {
 impl Pad {
     /// The pad as it is on a board copper layer: the shape of the padstack
     /// entry for that layer (`bottom`: the footprint is on the bottom side,
-    /// so the board's top is the pad's back).
+    /// so the board's top is the pad's back and its inner layers count
+    /// from the other side; `copper_count`: the board's copper layers).
     #[must_use]
-    pub fn on_copper(&self, layer: CopperLayer, bottom: bool) -> std::borrow::Cow<'_, Self> {
+    pub fn on_copper(
+        &self,
+        layer: CopperLayer,
+        bottom: bool,
+        copper_count: u8,
+    ) -> std::borrow::Cow<'_, Self> {
+        self.on_own_copper(if bottom {
+            layer.flipped(copper_count)
+        } else {
+            layer
+        })
+    }
+
+    /// The pad on one of its own copper layers (the front is the pad's
+    /// shape itself): the shape of the padstack entry for that layer.
+    #[must_use]
+    pub fn on_own_copper(&self, own: CopperLayer) -> std::borrow::Cow<'_, Self> {
         if self.stack.is_empty() {
             return std::borrow::Cow::Borrowed(self);
         }
-        let back = matches!(
-            (layer, bottom),
-            (CopperLayer::Bottom, false) | (CopperLayer::Top, true)
-        );
-        let inner = matches!(layer, CopperLayer::Inner(_));
-        let entry = self.stack.iter().find(|e| match e.layers {
-            PadStackLayers::Inner => inner,
-            PadStackLayers::Back => back,
-        });
+        let entry = match own {
+            CopperLayer::Top => None,
+            CopperLayer::Bottom => self.stack.iter().find(|e| e.layers == PadStackLayers::Back),
+            CopperLayer::Inner(n) => self
+                .stack
+                .iter()
+                .find(|e| e.layers == PadStackLayers::Layer(n))
+                .or_else(|| {
+                    self.stack
+                        .iter()
+                        .find(|e| e.layers == PadStackLayers::Inner)
+                }),
+        };
         match entry {
             Some(e) => std::borrow::Cow::Owned(Self {
                 shape: e.shape.clone(),
@@ -1296,6 +1351,8 @@ mod tests {
             models: Vec::new(),
             properties: BTreeMap::new(),
             attributes: FootprintAttributes::default(),
+            keepouts: Vec::new(),
+            net_ties: Vec::new(),
         };
         let text = |kind: FootprintTextKind, content: &str| FootprintText {
             kind,

@@ -262,7 +262,11 @@ paper.
 
 The title block shows the sheet name, the file, the page size, the date and
 the revision. Text variables such as `${REVISION}` are replaced with their
-values (see [Text variables](./project-tree#text-variables)). Symbols whose
+values (see [Text variables](./project-tree#text-variables)). Along the
+border, numbers (left to right) and letters (top to bottom) divide the
+sheet into zones of 50 mm, so that a place can be named in a review or a
+note (**B3**), as on KiCad's and most drawing frames. Lines drawn dashed,
+dotted or dash-dotted keep their style on the sheet and in prints. Symbols whose
 definition is missing from the project library appear as a box with a
 question mark.
 
