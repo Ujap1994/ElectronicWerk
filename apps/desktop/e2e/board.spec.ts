@@ -194,12 +194,19 @@ test('routes with a blind via once the design rules allow it', async () => {
   await expect(rules).toBeVisible();
   await page.getByTestId('rules-tab-constraints').click();
   // A board maker's values become the minimums; the via switches stay.
+  // Closed without saving: the board keeps its own values.
   await page.getByTestId('rules-maker-select').selectOption('jlcpcb');
   await page.getByTestId('rules-maker-apply').click();
   await expect(page.getByTestId('constraint-minTrackWidth')).toHaveValue('0.127');
   await expect(page.getByTestId('constraint-minMaskWeb')).toHaveValue('0.1');
   await expect(page.getByTestId('constraint-maxAspectRatio')).toHaveValue('10');
   await expect(page.getByTestId('constraint-allowBlindBuriedVias')).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(rules).toBeHidden();
+  await page.getByTestId('board-rules').click();
+  await expect(rules).toBeVisible();
+  await page.getByTestId('rules-tab-constraints').click();
+  await expect(page.getByTestId('constraint-minTrackWidth')).not.toHaveValue('0.127');
   await page.getByTestId('constraint-allowBlindBuriedVias').check();
   await page.getByTestId('rules-save').click();
   await expect(rules).toBeHidden();
