@@ -79,8 +79,9 @@ test('shows the voltage drop of a supply net and the copper that carries too muc
   await page.getByTestId('power-run').click();
 
   // U2 sees the largest drop; its 0.5 mm branch is too thin for 1.5 A.
+  // The engine of the test runs is a debug build: the analysis takes longer.
   const summary = page.getByTestId('power-summary');
-  await expect(summary).toContainText('Largest drop');
+  await expect(summary).toContainText('Largest drop', { timeout: 90_000 });
   await expect(summary).toContainText('U2.1');
   await expect(summary).toContainText('1.82 A');
   await expect(page.getByTestId('power-result-U2-1')).toContainText('4.97');
@@ -100,7 +101,7 @@ test('shows the voltage drop of a supply net and the copper that carries too muc
 
   // Show takes the overloaded track to the board.
   await page.getByTestId('power-run').click();
-  await page.getByTestId('power-show-0').click();
+  await page.getByTestId('power-show-0').click({ timeout: 90_000 });
   await expect(dialog).toBeHidden();
 
   // The ground pour: the ground pins lie above the connector.
@@ -111,7 +112,7 @@ test('shows the voltage drop of a supply net and the copper that carries too muc
   await load(page, 'U2-4', 1500);
   await load(page, 'U3-4', 20);
   await page.getByTestId('power-run').click();
-  await expect(page.getByTestId('power-summary')).toContainText('U2.4');
+  await expect(page.getByTestId('power-summary')).toContainText('U2.4', { timeout: 90_000 });
   // The ground pin of U2 reaches its via over the same thin track.
   await expect(page.getByTestId('power-warnings')).toContainText('0.50 mm track carries 1.50 A');
   await page.getByTestId('power-layer-cu.bottom').click();
