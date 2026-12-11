@@ -1225,7 +1225,14 @@ missing from the Gerber profile. See ADR-0024.
   (acid traps, copper slivers, solder mask webs, aspect ratio of plated
   holes, silkscreen text height) with the values of five board makers, and
   the current Electron — **released in v0.27.0** together with the plugins
-  and rigid-flex boards.
+  and rigid-flex boards. Then, before the maintainer's own small project
+  (2026-12-11): the library editors made quicker (library picker for
+  symbols and footprints, new symbols as a box around a pin list or copied
+  from the base library, item menu and keys, pin names in the component
+  preview), the live 3D view sent in tiles with fingerprints (only changed
+  tiles travel; 0.8 → 0.2–0.3 s on a 600-part board) and its depth range
+  fitted to the board (no copper flashing through the mask), and the layout
+  editor's pours kept between updates — **released in v0.28.0**.
 - **Acceptance on real designs** before the release, planned with the
   maintainer: an existing board of the maintainer rebuilt in ElectronicWerk
   (schematic and a clean layout, every check automated as a test, kept
@@ -1373,4 +1380,5 @@ missing from the Gerber profile. See ADR-0024.
 | 2026-12-07 | v0.40      | v0.26.0: copy and paste on the board, alignment guides, split view, parts table, pin and gate swap, buses with members; prices and stock (Mouser, DigiKey), parametric search, bodies for parts without a model, basic parts by part number; interactive BOM and power distribution analysis. Next: renders, EasyEDA and Altium import, plugin API, rigid-flex.                                                                                            |
 | 2026-12-07 | v0.41      | Plugins in a sandbox of their own (ADR-0025): commands of JavaScript plugins in the command palette, engine calls checked against read/edit permissions. Rigid-flex boards: flexible parts with their own copper layers, five design rules checks, pours stop at them, thin polyimide in 3D. EasyEDA and Altium import wait for real test files.                                                                                                           |
 | 2026-12-07 | v0.42      | v0.27.0: plugins and rigid-flex boards, and the review list of 2026-12-07 (maintainer: "finish your part"): KiCad import gaps closed, net ties, keep-out areas of footprints, manufacturability checks and board makers, Electron 45.6.1. Left for after v1.0: KiCad 5 schematics, Eagle dimensions, OCR, editable panels, test point coverage, thermal and signal integrity analysis, back drilling.                                                      |
+| 2026-12-11 | v0.43      | v0.28.0 before the maintainer's small project: library picker, box symbols from pin lists, item menu and keys in the library editor; live 3D in tiles with fingerprints and a fitted depth range (no copper through the mask); pours of the layout editor kept between updates.                                                                                                                                                                            |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |

@@ -9,6 +9,13 @@ DipTrace and Eagle, but it is written from scratch and released under the
 
 ## What you can do today
 
+Version 0.28 makes the **[library editor](./library-editor)** quicker to
+use: symbols and footprints come straight from the base library through a
+[library picker](./library-editor#the-library-picker), a new symbol can
+start as a box around a pasted pin list, and the item list has a menu and
+keys. The **[live 3D view](./view-3d#live-updates)** follows edits on large
+boards in a fraction of the time and no longer shows copper flashing through
+the mask while it turns.
 Version 0.27 brings JavaScript **[plugins](./plugins)** in a sandbox of
 their own, **[rigid-flex boards](./rigid-flex)**, **[net
 ties](./footprint-editor#net-ties)**, keep-out areas that belong to a part,

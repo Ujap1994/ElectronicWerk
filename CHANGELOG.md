@@ -6,6 +6,54 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-11
+
+### Added
+
+- **Library picker**: symbols and footprints of the installed base library
+  can be taken straight from the library editors. A library button next to
+  a symbol's default footprint and next to a component's symbol and
+  footprint searches the base library with a preview and copies the chosen
+  entry into the project library.
+- **New library items start the way you need them**: empty, as a box around
+  a pasted pin list (supply pins on top, ground at the bottom, inputs left,
+  outputs right; the layout of the part generator), copied from the base
+  library under a name of your choice, or from the footprint wizard
+  (`libedit.create` takes `pins`).
+- **Item menu and keys in the library editor**: a right-click on an item
+  renames, duplicates, copies the name or deletes it, and opens a
+  component's symbol or footprint; <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd>,
+  <kbd>Del</kbd> and the arrow keys work in the list.
+- The component editor's preview names the pins of the symbol.
+- `e2e/view3d-benchmark.spec.ts` and `crates/ew-core/tests/board3d_profile.rs`
+  measure the 3D view and its live updates on a real project.
+
+### Changed
+
+- **Faster live 3D**: the board comes to the 3D view in tiles, each with a
+  fingerprint of its content. After an edit only the tiles that changed are
+  built and sent (`board3d.scene` takes `known`), and pours have tiles of
+  their own. The layers have no normals (the view shades their flat faces
+  itself), and the copper's walls share the corners of its faces. On a
+  through-hole board with 600 parts a turned part sends about 1 MB instead
+  of 145 MB, and the layers follow in 0.2 to 0.3 s instead of 0.8 s; small
+  boards follow in well under 0.1 s.
+- **Faster layout editor on boards with large pours**: the triangles of
+  large polygons are kept between updates. A pour with a thousand holes no
+  longer costs a third of a second after every edit (335 → 29 ms for the
+  board above).
+- The library editor's list is tidier: **From datasheet** is shorter, and
+  **Duplicate** and **Delete** sit beside the search field.
+
+### Fixed
+
+- The 3D view showed white triangles on large boards while it turned:
+  copper flashed through the solder mask and the mask through the
+  silkscreen, because the depth buffer could no longer tell layers a few
+  micrometres apart. The view now fits the depth range to the board before
+  every frame and draws the mask, silkscreen and paste slightly ahead of the
+  layers under them.
+
 ## [0.27.0] - 2026-12-07
 
 ### Added
@@ -2050,7 +2098,8 @@ quality gates and the delivery pipeline that every later feature builds on.
   process ([ujap1994.github.io/ElectronicWerk](https://ujap1994.github.io/ElectronicWerk/)).
   **Help → Documentation** opens it.
 
-[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Ujap1994/ElectronicWerk/compare/v0.24.0...v0.25.0

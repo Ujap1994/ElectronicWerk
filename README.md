@@ -9,7 +9,12 @@ schematic, symbol, footprint and layout editing, a live 3D view, ERC/DRC,
 manufacturing outputs, online part search, KiCad and Eagle exchange and a
 full CLI.
 
-> **Status:** on the way to version 1.0. Version 0.27 adds JavaScript
+> **Status:** on the way to version 1.0. Version 0.28 makes the library
+> editors quicker to use — symbols and footprints taken straight from the
+> base library, new symbols as a box around a pasted pin list, an item menu
+> and keys — and the live 3D view faster and clean on large boards (only
+> changed tiles are sent; no more copper flashing through the mask).
+> Version 0.27 adds JavaScript
 > **plugins** in a sandbox, **rigid-flex** boards, **net ties**, keep-out
 > areas that move with their part, **manufacturability checks** (acid
 > traps, copper slivers, solder mask webs, aspect ratio of holes) with the
