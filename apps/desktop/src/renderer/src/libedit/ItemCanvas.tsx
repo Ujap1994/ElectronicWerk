@@ -537,7 +537,10 @@ export function ItemCanvas({
             ? ' '
             : t('viewer.cursor', { x: length(view.cursor[0]), y: length(view.cursor[1]) })}
         </span>
-        <span className="viewer__hint">{t(state.hint)}</span>
+        {/* The whole hint as a tooltip when the line is too narrow. */}
+        <span className="viewer__hint" title={t(state.hint)}>
+          {t(state.hint)}
+        </span>
         <span className="viewer__spacer" />
         <span>{t('viewer.zoom', { percent })}</span>
       </footer>

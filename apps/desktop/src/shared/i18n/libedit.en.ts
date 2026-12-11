@@ -18,11 +18,12 @@ export const libeditEn = {
     component: 'Component',
   },
   list: {
-    fromDatasheet: 'Create from a datasheet',
+    fromDatasheet: 'From datasheet',
     fromDatasheetHint:
       'Make symbol, footprint, 3D model and component from the PDF datasheet of a part.',
     label: 'Items of the library',
     search: 'Search by name or description',
+    searchShort: 'Search…',
     emptySymbols: 'This library has no symbols yet.',
     emptyFootprints: 'This library has no footprints yet.',
     emptyComponents:
@@ -39,6 +40,12 @@ export const libeditEn = {
     rename: 'Rename',
     delete: 'Delete',
     wizard: 'Wizard',
+    open: 'Open',
+    copyName: 'Copy name',
+    copied: 'Copied “{name}”.',
+    menu: 'Actions for {name}',
+    openSymbol: 'Open the symbol',
+    openFootprint: 'Open the footprint',
   },
   tools: {
     select: 'Select and move',
@@ -375,6 +382,61 @@ export const libeditEn = {
     pads: '{count|pad|pads}',
     courtyard: 'Courtyard {size}',
     invalid: 'These values do not make a footprint: {message}',
+  },
+  picker: {
+    from: {
+      symbol: 'Take a symbol from the library',
+      footprint: 'Take a footprint from the library',
+    },
+    search: {
+      symbol: 'Search symbols: LM358, op amp, relay …',
+      footprint: 'Search footprints: SOIC-8, 0805, TO-220 …',
+    },
+    count: '{count|entry|entries}',
+    more: 'The first {shown} of {total}: search more precisely to narrow it down.',
+    hint: 'Choose an entry to see it. A double-click or Enter takes it.',
+    pins: '{count|pin|pins}',
+    pads: '{count|pad|pads}',
+    use: 'Use',
+    choose: 'Choose',
+    noLibrary:
+      'The base library is not installed yet. Install it in the library window; then its symbols and footprints can be taken from here.',
+    openLibrary: 'Open the library',
+    copied: '“{name}” was copied into the project library.',
+    existing: 'The project library already has “{name}”: it is used.',
+  },
+  start: {
+    label: 'Start with',
+    empty: 'Empty',
+    emptyHint: {
+      symbol: 'An empty drawing: pins, lines and texts by hand.',
+      footprint: 'An empty footprint: pads by hand or as a pad array.',
+      component: 'Choose its symbol and footprint afterwards.',
+    },
+    box: 'Box from a pin list',
+    boxHint: {
+      symbol:
+        'Paste the pin table of the datasheet: the pins go around a box, supply on top, ground below, inputs left, outputs right.',
+      footprint: 'Pins around a box (symbols only).',
+      component: 'Pins around a box (symbols only).',
+    },
+    library: 'Copy from the library',
+    libraryHint: {
+      symbol: 'Start from a symbol of the base library and change it.',
+      footprint: 'Start from a footprint of the base library and change it.',
+      component: 'Start from an entry of the base library.',
+    },
+    wizard: 'Footprint wizard',
+    wizardHint: {
+      symbol: 'Land patterns from package dimensions (footprints only).',
+      footprint: 'Computes the land pattern from the package dimensions (IPC-7351).',
+      component: 'Land patterns from package dimensions (footprints only).',
+    },
+    openWizard: 'Open the wizard',
+    boxCount: '{count|pin|pins} around a box.',
+    nothingChosen: 'Nothing chosen yet.',
+    chosen: '{name} from {library}',
+    choose: 'Choose…',
   },
   dialogs: {
     newTitle: 'New {kind}',

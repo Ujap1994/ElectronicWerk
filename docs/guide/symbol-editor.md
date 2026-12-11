@@ -129,6 +129,11 @@ apart and pointing right. Move them into place afterwards, for example
 select half of them, mirror them with <kbd>Y</kbd> and drag them to the right
 side.
 
+For a new symbol, **New** → **Box from a pin list** takes the same list and
+places the pins around a box at once: supply on top, ground at the bottom,
+inputs on the left, outputs on the right (see
+[Starting a new item](./library-editor#starting-a-new-item)).
+
 ## Units and alternate bodies
 
 The options row shows the **unit** and the **body style** of the drawing:
@@ -167,19 +172,19 @@ bulk edits.
 
 **Symbol properties:**
 
-| Property                                 | Meaning                                                                                                                                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name**                                 | Change it with **Rename**; references follow (see [the library editor](./library-editor#creating-copying-renaming-and-deleting)).                                    |
-| **Description**                          | Shown in the symbol chooser and searched. The [checks](./library-checks) note symbols without one.                                                                   |
-| **Keywords**                             | Extra search words (`opamp amplifier`).                                                                                                                              |
-| **Designator prefix**                    | `R`, `C`, `U`, `Q` … [Annotation](./schematic-editor#annotation) numbers placed parts with it. `#` starts the prefix of symbols that are not parts (`#PWR`, `#FLG`). |
-| **Default value**                        | The value of a newly placed symbol.                                                                                                                                  |
-| **Default footprint**                    | The footprint a placed symbol gets; suggestions come from the project's footprints.                                                                                  |
-| **Datasheet**                            | A link or file name.                                                                                                                                                 |
-| **Power symbol**                         | The symbol is a power port such as `GND`: its power-input pin joins the net named like the placed symbol's value, everywhere in the project.                         |
-| **Hide pin numbers**, **Hide pin names** | For passives, whose pin numbers say nothing on the sheet.                                                                                                            |
-| **Pin name offset**                      | Distance of pin names from the body edge. `0` puts names above the pin line, outside the body.                                                                       |
-| **Fields**                               | Extra fields that every placed symbol inherits (`Tolerance`, `Voltage`). Add one by name, change its value, remove it with the trash button.                         |
+| Property                                 | Meaning                                                                                                                                                                                         |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**                                 | Change it with **Rename**; references follow (see [the library editor](./library-editor#creating-copying-renaming-and-deleting)).                                                               |
+| **Description**                          | Shown in the symbol chooser and searched. The [checks](./library-checks) note symbols without one.                                                                                              |
+| **Keywords**                             | Extra search words (`opamp amplifier`).                                                                                                                                                         |
+| **Designator prefix**                    | `R`, `C`, `U`, `Q` … [Annotation](./schematic-editor#annotation) numbers placed parts with it. `#` starts the prefix of symbols that are not parts (`#PWR`, `#FLG`).                            |
+| **Default value**                        | The value of a newly placed symbol.                                                                                                                                                             |
+| **Default footprint**                    | The footprint a placed symbol gets; suggestions come from the project's footprints. The library button takes one from the base library ([library picker](./library-editor#the-library-picker)). |
+| **Datasheet**                            | A link or file name.                                                                                                                                                                            |
+| **Power symbol**                         | The symbol is a power port such as `GND`: its power-input pin joins the net named like the placed symbol's value, everywhere in the project.                                                    |
+| **Hide pin numbers**, **Hide pin names** | For passives, whose pin numbers say nothing on the sheet.                                                                                                                                       |
+| **Pin name offset**                      | Distance of pin names from the body edge. `0` puts names above the pin line, outside the body.                                                                                                  |
+| **Fields**                               | Extra fields that every placed symbol inherits (`Tolerance`, `Voltage`). Add one by name, change its value, remove it with the trash button.                                                    |
 
 The line below the name tells you where the symbol is used: on sheets, by
 components.

@@ -10,6 +10,7 @@ import type { Units } from '@shared/project';
 
 import { Icon } from '../components/Icon';
 import { useAppState } from '../state';
+import { FromLibraryButton } from './LibraryPicker';
 import { layerLabel as layerName } from '../viewer/labels';
 import {
   CheckInput,
@@ -123,6 +124,7 @@ function UsageLine({ usage }: { readonly usage: Usage }): ReactNode {
 
 /** The properties of a symbol. */
 export function SymbolProps({
+  doc,
   def,
   usage,
   units,
@@ -130,6 +132,8 @@ export function SymbolProps({
   setProps,
   onRename,
 }: {
+  /** The project library. */
+  readonly doc: string;
   readonly def: SymbolDef;
   readonly usage: Usage;
   readonly units: Units;
@@ -191,14 +195,17 @@ export function SymbolProps({
       </div>
       <label className="field field--compact">
         <span className="field__label">{t('libedit.props.footprint')}</span>
-        <FootprintField
-          value={def.footprint ?? ''}
-          footprints={footprints}
-          testId="prop-footprint"
-          onSave={(footprint) => {
-            setProps({ footprint });
-          }}
-        />
+        <span className="field__row">
+          <FootprintField
+            value={def.footprint ?? ''}
+            footprints={footprints}
+            testId="prop-footprint"
+            doc={doc}
+            onSave={(footprint) => {
+              setProps({ footprint });
+            }}
+          />
+        </span>
       </label>
       <TextInput
         label={t('libedit.props.datasheet')}
@@ -249,16 +256,22 @@ export function SymbolProps({
   );
 }
 
-/** A footprint name with suggestions from the project's libraries. */
+/**
+ * A footprint name with suggestions from the project's libraries and, with
+ * `doc`, a button that takes one from the base library.
+ */
 export function FootprintField({
   value,
   footprints,
   testId,
+  doc,
   onSave,
 }: {
   readonly value: string;
   readonly footprints: readonly string[];
   readonly testId: string;
+  /** The project library the base library's footprints are copied into. */
+  readonly doc?: string;
   readonly onSave: (value: string) => void;
 }): ReactNode {
   const [draft, setDraft] = useState(value);
@@ -298,6 +311,20 @@ export function FootprintField({
           <option key={name} value={name} />
         ))}
       </datalist>
+      {doc !== undefined && (
+        <FromLibraryButton
+          doc={doc}
+          kind="footprint"
+          taken={footprints}
+          testId={`${testId}-library`}
+          onPicked={(name) => {
+            setDraft(name);
+            if (name !== value) {
+              onSave(name);
+            }
+          }}
+        />
+      )}
     </>
   );
 }

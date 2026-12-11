@@ -34,9 +34,16 @@ export interface SymbolDefJson {
   readonly name: string;
   readonly prefix?: string;
   readonly power?: boolean;
+  /** How pin numbers and names are shown (names `nameOffset` inside the body). */
+  readonly pinText?: {
+    readonly hideNumbers?: boolean;
+    readonly hideNames?: boolean;
+    readonly nameOffset?: number;
+  };
   readonly units: readonly {
     readonly pins?: readonly {
       readonly number?: string;
+      readonly name?: string;
       readonly at: Point;
       readonly direction?: 'right' | 'left' | 'up' | 'down';
       readonly length?: number;

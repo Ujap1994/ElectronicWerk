@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 use ew_libedit::check::{self, Finding, Severity};
 use ew_libedit::footprint::FootprintEdit;
+use ew_libedit::generate;
 use ew_libedit::refs::{self, LibraryKind};
 use ew_libedit::symbol::{Body, SymbolEdit};
 use ew_libedit::wizard::{self, Wizard};
@@ -151,6 +152,25 @@ struct CreateParams {
     /// Generate a footprint.
     #[serde(default)]
     wizard: Option<Wizard>,
+    /// A symbol: a box with these pins around it (supply on top, ground at
+    /// the bottom, inputs left, outputs right).
+    #[serde(default)]
+    pins: Option<Vec<PinParam>>,
+}
+
+/// A pin of a new box symbol.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PinParam {
+    number: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default = "passive")]
+    kind: ew_model::library::PinKind,
+}
+
+const fn passive() -> ew_model::library::PinKind {
+    ew_model::library::PinKind::Passive
 }
 
 #[derive(Deserialize)]
@@ -434,6 +454,30 @@ pub fn call(project: &Project, method: &str, params: &Value) -> Result<Outcome, 
                 let parsed: Object = serde_json::from_value(value)
                     .map_err(|error| EngineError::invalid_params(format!("definition: {error}")))?;
                 renamed(&parsed, &name)?
+            } else if let Some(pins) = &params.pins {
+                if params.kind != LibraryKind::Symbol {
+                    return Err(EngineError::invalid_params("pins make symbols"));
+                }
+                if pins.is_empty() {
+                    return Err(EngineError::invalid_params("a box symbol needs pins"));
+                }
+                let specs: Vec<generate::PinSpec> = pins
+                    .iter()
+                    .map(|pin| generate::PinSpec {
+                        number: pin.number.clone(),
+                        name: if pin.name.is_empty() {
+                            pin.number.clone()
+                        } else {
+                            pin.name.clone()
+                        },
+                        kind: pin.kind,
+                    })
+                    .collect();
+                let mut object = empty(params.kind, &name);
+                if let Object::SymbolDef(def) = &mut object {
+                    def.units = generate::symbol_units(&specs, &generate::SymbolLayout::default());
+                }
+                object
             } else if let Some(wizard) = &params.wizard {
                 if params.kind != LibraryKind::Footprint {
                     return Err(EngineError::invalid_params("wizards make footprints"));

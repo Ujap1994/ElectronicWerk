@@ -17,7 +17,9 @@ import type { ViewerController } from '../viewer/controller';
 import { ChecksPanel } from './ChecksPanel';
 import { ComponentEditor } from './ComponentEditor';
 import { useLibraryItem, useLibraryList } from './data';
-import { DeleteDialog, NameDialog } from './dialogs';
+import { ContextMenu, SEPARATOR, tidy } from '../components/ContextMenu';
+import { DeleteDialog, NameDialog, NewItemDialog, type NewStart } from './dialogs';
+import { copyFromLibrary } from './LibraryPicker';
 import { ItemCanvas } from './ItemCanvas';
 import type { ItemEditor } from './item-editor';
 import { ModelAlign } from './ModelAlign';
@@ -368,6 +370,7 @@ function SymbolEditorView({
           run={actions.run}
         />
         <SymbolProps
+          doc={doc}
           def={def}
           usage={item.usage}
           units={units}
@@ -499,6 +502,9 @@ function ComponentView({
   );
 }
 
+/** What the list's menu and keys do with an item. */
+export type ItemAction = 'rename' | 'duplicate' | 'delete' | 'copyName' | 'symbol' | 'footprint';
+
 function ItemList({
   kind,
   items,
@@ -506,6 +512,8 @@ function ItemList({
   query,
   onQuery,
   onSelect,
+  onAction,
+  tools,
 }: {
   readonly kind: LibraryKind;
   readonly items: readonly ItemSummary[];
@@ -513,8 +521,17 @@ function ItemList({
   readonly query: string;
   readonly onQuery: (query: string) => void;
   readonly onSelect: (name: string) => void;
+  readonly onAction: (action: ItemAction, name: string) => void;
+  /** Buttons beside the search field. */
+  readonly tools?: ReactNode;
 }): ReactNode {
   const { t } = useAppState();
+  const [menu, setMenu] = useState<{ x: number; y: number; item: ItemSummary } | null>(null);
+  const focusItem = (name: string): void => {
+    document
+      .querySelector<HTMLElement>(`[data-testid="libedit-item-${CSS.escape(name)}"]`)
+      ?.focus();
+  };
   const needle = query.trim().toLowerCase();
   const shown =
     needle === ''
@@ -531,23 +548,60 @@ function ItemList({
   };
   return (
     <>
-      <input
-        type="search"
-        className="field__control libedit__search"
-        value={query}
-        placeholder={t('libedit.list.search')}
-        aria-label={t('libedit.list.search')}
-        data-testid="libedit-search"
-        onChange={(event) => {
-          onQuery(event.target.value);
-        }}
-      />
+      <div className="libedit__search-row">
+        <input
+          type="search"
+          className="field__control libedit__search"
+          value={query}
+          placeholder={t('libedit.list.searchShort')}
+          aria-label={t('libedit.list.search')}
+          title={t('libedit.list.search')}
+          data-testid="libedit-search"
+          onChange={(event) => {
+            onQuery(event.target.value);
+          }}
+        />
+        {tools}
+      </div>
       {shown.length === 0 && (
         <p className="libedit__empty">
           {items.length === 0 ? t(empty[kind]) : t('libedit.list.noMatch', { query })}
         </p>
       )}
-      <ul className="libedit__items" aria-label={t('libedit.list.label')}>
+      <ul
+        className="libedit__items"
+        aria-label={t('libedit.list.label')}
+        onKeyDown={(event) => {
+          // Keys of the focused item: F2 renames, Delete deletes, Ctrl+D
+          // duplicates, the arrows move through the list.
+          const name = (event.target as HTMLElement).dataset['name'];
+          if (name === undefined) {
+            return;
+          }
+          const mod = event.ctrlKey || event.metaKey;
+          let action: ItemAction | null = null;
+          if (event.key === 'F2') {
+            action = 'rename';
+          } else if (event.key === 'Delete' || (event.key === 'Backspace' && mod)) {
+            action = 'delete';
+          } else if (mod && event.key.toLowerCase() === 'd') {
+            action = 'duplicate';
+          } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            const at = shown.findIndex((item) => item.name === name);
+            const next = shown[at + (event.key === 'ArrowDown' ? 1 : -1)];
+            if (next !== undefined) {
+              event.preventDefault();
+              onSelect(next.name);
+              focusItem(next.name);
+            }
+            return;
+          }
+          if (action !== null) {
+            event.preventDefault();
+            onAction(action, name);
+          }
+        }}
+      >
         {shown.map((item) => {
           const facts =
             kind === 'symbol'
@@ -570,8 +624,14 @@ function ItemList({
                 className="libedit__item"
                 aria-current={item.name === selected}
                 data-testid={`libedit-item-${item.name}`}
+                data-name={item.name}
                 onClick={() => {
                   onSelect(item.name);
+                }}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  onSelect(item.name);
+                  setMenu({ x: event.clientX, y: event.clientY, item });
                 }}
               >
                 <span className="libedit__item-name">{item.name}</span>
@@ -594,6 +654,80 @@ function ItemList({
           );
         })}
       </ul>
+      {menu !== null && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          label={t('libedit.list.menu', { name: menu.item.name })}
+          testId="libedit-item-menu"
+          onClose={() => {
+            setMenu(null);
+          }}
+          entries={tidy([
+            kind === 'component' && menu.item.symbol !== undefined && menu.item.symbol !== ''
+              ? {
+                  id: 'symbol',
+                  label: t('libedit.list.openSymbol'),
+                  icon: 'reveal',
+                  run: () => {
+                    onAction('symbol', menu.item.name);
+                  },
+                }
+              : null,
+            kind === 'component' &&
+            menu.item.footprint !== undefined &&
+            menu.item.footprint !== null &&
+            menu.item.footprint !== ''
+              ? {
+                  id: 'footprint',
+                  label: t('libedit.list.openFootprint'),
+                  icon: 'reveal',
+                  run: () => {
+                    onAction('footprint', menu.item.name);
+                  },
+                }
+              : null,
+            SEPARATOR,
+            {
+              id: 'rename',
+              label: t('libedit.list.rename'),
+              icon: 'edit',
+              shortcut: 'F2',
+              run: () => {
+                onAction('rename', menu.item.name);
+              },
+            },
+            {
+              id: 'duplicate',
+              label: t('libedit.list.duplicate'),
+              icon: 'duplicate',
+              shortcut: 'Ctrl+D',
+              run: () => {
+                onAction('duplicate', menu.item.name);
+              },
+            },
+            {
+              id: 'copyName',
+              label: t('libedit.list.copyName'),
+              icon: 'copy',
+              run: () => {
+                onAction('copyName', menu.item.name);
+              },
+            },
+            SEPARATOR,
+            {
+              id: 'delete',
+              label: t('libedit.list.delete'),
+              icon: 'trash',
+              shortcut: 'Del',
+              danger: true,
+              run: () => {
+                onAction('delete', menu.item.name);
+              },
+            },
+          ])}
+        />
+      )}
     </>
   );
 }
@@ -648,6 +782,50 @@ export function LibraryEditor({
   const rename = (old: string): void => {
     setDialog({ type: 'rename', name: old });
   };
+  const act = (action: ItemAction, item: string): void => {
+    switch (action) {
+      case 'rename':
+        rename(item);
+        break;
+      case 'duplicate':
+        setDialog({ type: 'duplicate', name: item });
+        break;
+      case 'delete':
+        setDialog({ type: 'delete', name: item });
+        break;
+      case 'copyName':
+        void navigator.clipboard.writeText(item).then(() => {
+          notify(t('libedit.list.copied', { name: item }));
+        });
+        break;
+      case 'symbol':
+      case 'footprint': {
+        const component = list?.components.find((entry) => entry.name === item);
+        const target = action === 'symbol' ? component?.symbol : component?.footprint;
+        if (typeof target === 'string' && target !== '') {
+          choose(action, target);
+        }
+      }
+    }
+  };
+  const startNew = (newName: string, start: NewStart): void => {
+    switch (start.type) {
+      case 'wizard':
+        setDialog({ type: 'wizard' });
+        break;
+      case 'box':
+        create(newName, { pins: start.pins });
+        break;
+      case 'library':
+        copyFromLibrary(engine, doc, start.entry, taken, newName).then((copied) => {
+          setDialog(null);
+          choose(kind, copied.name);
+        }, fail);
+        break;
+      case 'empty':
+        create(newName, {});
+    }
+  };
 
   let content: ReactNode;
   if (list === null) {
@@ -695,6 +873,42 @@ export function LibraryEditor({
       />
     );
   }
+
+  // Duplicate and delete the chosen item: next to the search field.
+  const itemTools = (
+    <span className="libedit__actions-end">
+      <button
+        type="button"
+        className="button button--small button--quiet"
+        disabled={name === null}
+        title={t('libedit.list.duplicate')}
+        aria-label={t('libedit.list.duplicate')}
+        data-testid="libedit-duplicate"
+        onClick={() => {
+          if (name !== null) {
+            setDialog({ type: 'duplicate', name });
+          }
+        }}
+      >
+        <Icon name="duplicate" size={14} />
+      </button>
+      <button
+        type="button"
+        className="button button--small button--quiet"
+        disabled={name === null}
+        title={t('libedit.list.delete')}
+        aria-label={t('libedit.list.delete')}
+        data-testid="libedit-delete"
+        onClick={() => {
+          if (name !== null) {
+            setDialog({ type: 'delete', name });
+          }
+        }}
+      >
+        <Icon name="trash" size={14} />
+      </button>
+    </span>
+  );
 
   return (
     <div className="libedit" data-testid="library-editor" data-kind={kind}>
@@ -754,36 +968,6 @@ export function LibraryEditor({
               {t('libedit.list.wizard')}
             </button>
           )}
-          <button
-            type="button"
-            className="button button--small button--quiet"
-            disabled={name === null}
-            title={t('libedit.list.duplicate')}
-            aria-label={t('libedit.list.duplicate')}
-            data-testid="libedit-duplicate"
-            onClick={() => {
-              if (name !== null) {
-                setDialog({ type: 'duplicate', name });
-              }
-            }}
-          >
-            <Icon name="duplicate" size={14} />
-          </button>
-          <button
-            type="button"
-            className="button button--small button--quiet"
-            disabled={name === null}
-            title={t('libedit.list.delete')}
-            aria-label={t('libedit.list.delete')}
-            data-testid="libedit-delete"
-            onClick={() => {
-              if (name !== null) {
-                setDialog({ type: 'delete', name });
-              }
-            }}
-          >
-            <Icon name="trash" size={14} />
-          </button>
         </div>
         {list !== null && (
           <ItemList
@@ -795,19 +979,19 @@ export function LibraryEditor({
             onSelect={(next) => {
               choose(kind, next);
             }}
+            onAction={(action, item) => {
+              act(action, item);
+            }}
+            tools={itemTools}
           />
         )}
       </aside>
       <div className="libedit__main">{content}</div>
       {dialog?.type === 'new' && (
-        <NameDialog
-          title={t('libedit.dialogs.newTitle', { kind: t(`libedit.kind.${kind}`) })}
-          initial=""
+        <NewItemDialog
+          kind={kind}
           taken={taken}
-          confirm={t('libedit.dialogs.create')}
-          onSubmit={(newName) => {
-            create(newName, {});
-          }}
+          onCreate={startNew}
           onClose={() => {
             setDialog(null);
           }}

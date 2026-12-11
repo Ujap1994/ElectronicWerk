@@ -162,15 +162,119 @@ export function symbolBounds(def: SymbolDefJson): [number, number, number, numbe
 }
 
 /** A symbol drawn to fit a box (the chooser preview). */
+/** Text height of pin names and numbers in previews (mm). */
+const PIN_TEXT = 1;
+
+/** Nanometres per millimetre: the labels are laid out in mm (huge font sizes do not render). */
+const NM = 1_000_000;
+
+/** A pin's direction towards the body as a unit vector (y up). */
+function towards(direction: string | undefined): [number, number] {
+  return direction === 'left'
+    ? [-1, 0]
+    : direction === 'up'
+      ? [0, 1]
+      : direction === 'down'
+        ? [0, -1]
+        : [1, 0];
+}
+
+/**
+ * The numbers and names of a unit's pins, in SVG coordinates (y down): the
+ * numbers beside the pin lines, the names inside the body (or above the
+ * line when the symbol puts them there, `nameOffset` 0).
+ */
+function PinLabels({ def }: { readonly def: SymbolDefJson }): ReactNode {
+  const unit = def.units[0];
+  const text = def.pinText ?? {};
+  const offset = (text.nameOffset ?? 508_000) / NM;
+  const labels: ReactNode[] = [];
+  for (const pin of unit?.pins ?? []) {
+    if (pin.hidden === true) {
+      continue;
+    }
+    const [dx, dy] = towards(pin.direction);
+    const length = (pin.length ?? 0) / NM;
+    const [x, y] = [pin.at[0] / NM, pin.at[1] / NM];
+    const vertical = dx === 0;
+    const mid: Point = [x + (dx * length) / 2, y + (dy * length) / 2];
+    const key = `${pin.number ?? ''}-${x.toString()}-${y.toString()}`;
+    // Beside the line: above horizontal pins, left of vertical ones.
+    const beside = (at: Point, side: number): { x: number; y: number; transform?: string } => {
+      const gap = 0.35 * PIN_TEXT * side;
+      const px = vertical ? at[0] - gap : at[0];
+      const py = vertical ? -at[1] : -(at[1] + gap);
+      return vertical ? { x: px, y: py, transform: `rotate(-90 ${px} ${py})` } : { x: px, y: py };
+    };
+    if (text.hideNumbers !== true && pin.number !== undefined && pin.number !== '') {
+      labels.push(
+        <text
+          key={`n-${key}`}
+          className="ghost__number"
+          fontSize={PIN_TEXT * 0.85}
+          textAnchor="middle"
+          dominantBaseline={offset === 0 ? 'hanging' : 'auto'}
+          {...beside(mid, offset === 0 ? -1 : 1)}
+        >
+          {pin.number}
+        </text>,
+      );
+    }
+    if (text.hideNames === true || pin.name === undefined || pin.name === '' || pin.name === '~') {
+      continue;
+    }
+    if (offset === 0) {
+      labels.push(
+        <text
+          key={`m-${key}`}
+          className="ghost__name"
+          fontSize={PIN_TEXT}
+          textAnchor="middle"
+          {...beside(mid, 1)}
+        >
+          {pin.name}
+        </text>,
+      );
+      continue;
+    }
+    const at: Point = [x + dx * (length + offset), y + dy * (length + offset)];
+    const [px, py] = [at[0], -at[1]];
+    // Reading from the pin into the body.
+    const anchor = vertical ? (dy < 0 ? 'end' : 'start') : dx > 0 ? 'start' : 'end';
+    labels.push(
+      <text
+        key={`m-${key}`}
+        className="ghost__name"
+        fontSize={PIN_TEXT}
+        textAnchor={anchor}
+        dominantBaseline="middle"
+        x={px}
+        y={py}
+        {...(vertical ? { transform: `rotate(-90 ${px} ${py})` } : {})}
+      >
+        {pin.name}
+      </text>,
+    );
+  }
+  return (
+    <g className="ghost__labels" transform={`scale(${String(NM)})`}>
+      {labels}
+    </g>
+  );
+}
+
 export function SymbolPreview({
   def,
   label,
+  labels = false,
 }: {
   readonly def: SymbolDefJson;
   readonly label: string;
+  /** Show the pin numbers and names. */
+  readonly labels?: boolean;
 }): ReactNode {
   const [x0, y0, x1, y1] = symbolBounds(def);
-  const pad = Math.max(x1 - x0, y1 - y0) * 0.08 + 2e5;
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.08 + (labels ? 1.5e6 : 2e5);
   const w = x1 - x0 + 2 * pad;
   const h = y1 - y0 + 2 * pad;
   return (
@@ -184,6 +288,7 @@ export function SymbolPreview({
       <g className="ghost ghost--preview" transform="scale(1 -1)">
         <SymbolShapes def={def} />
       </g>
+      {labels && <PinLabels def={def} />}
     </svg>
   );
 }

@@ -25,6 +25,7 @@ export const libeditDe: Messages['libedit'] = {
       'Symbol, Footprint, 3D-Modell und Bauteil aus dem PDF-Datenblatt eines Bauteils erzeugen.',
     label: 'Elemente der Bibliothek',
     search: 'Name oder Beschreibung',
+    searchShort: 'Suchen…',
     emptySymbols: 'Diese Bibliothek hat noch keine Symbole.',
     emptyFootprints: 'Diese Bibliothek hat noch keine Footprints.',
     emptyComponents:
@@ -41,6 +42,12 @@ export const libeditDe: Messages['libedit'] = {
     rename: 'Umbenennen',
     delete: 'Löschen',
     wizard: 'Assistent',
+    open: 'Öffnen',
+    copyName: 'Namen kopieren',
+    copied: '„{name}“ kopiert.',
+    menu: 'Aktionen für {name}',
+    openSymbol: 'Symbol öffnen',
+    openFootprint: 'Footprint öffnen',
   },
   tools: {
     select: 'Auswählen und verschieben',
@@ -383,6 +390,61 @@ export const libeditDe: Messages['libedit'] = {
     pads: '{count|Pad|Pads}',
     courtyard: 'Sperrfläche {size}',
     invalid: 'Aus diesen Werten entsteht kein Footprint: {message}',
+  },
+  picker: {
+    from: {
+      symbol: 'Symbol aus der Bibliothek übernehmen',
+      footprint: 'Footprint aus der Bibliothek übernehmen',
+    },
+    search: {
+      symbol: 'Symbole suchen: LM358, OPV, Relais …',
+      footprint: 'Footprints suchen: SOIC-8, 0805, TO-220 …',
+    },
+    count: '{count|Eintrag|Einträge}',
+    more: 'Die ersten {shown} von {total}: genauer suchen, um einzugrenzen.',
+    hint: 'Einen Eintrag wählen, um ihn zu sehen. Doppelklick oder Enter übernimmt ihn.',
+    pins: '{count|Pin|Pins}',
+    pads: '{count|Pad|Pads}',
+    use: 'Übernehmen',
+    choose: 'Wählen',
+    noLibrary:
+      'Die Basisbibliothek ist noch nicht installiert. Installiere sie im Bibliotheksfenster; dann lassen sich ihre Symbole und Footprints von hier übernehmen.',
+    openLibrary: 'Bibliothek öffnen',
+    copied: '„{name}“ wurde in die Projektbibliothek kopiert.',
+    existing: 'Die Projektbibliothek hat „{name}“ schon: es wird verwendet.',
+  },
+  start: {
+    label: 'Beginnen mit',
+    empty: 'Leer',
+    emptyHint: {
+      symbol: 'Eine leere Zeichnung: Pins, Linien und Texte von Hand.',
+      footprint: 'Ein leerer Footprint: Pads von Hand oder als Pad-Reihe.',
+      component: 'Symbol und Footprint danach wählen.',
+    },
+    box: 'Kasten aus einer Pinliste',
+    boxHint: {
+      symbol:
+        'Die Pintabelle aus dem Datenblatt einfügen: Die Pins kommen um einen Kasten, Versorgung oben, Masse unten, Eingänge links, Ausgänge rechts.',
+      footprint: 'Pins um einen Kasten (nur Symbole).',
+      component: 'Pins um einen Kasten (nur Symbole).',
+    },
+    library: 'Aus der Bibliothek kopieren',
+    libraryHint: {
+      symbol: 'Von einem Symbol der Basisbibliothek ausgehen und es ändern.',
+      footprint: 'Von einem Footprint der Basisbibliothek ausgehen und ihn ändern.',
+      component: 'Von einem Eintrag der Basisbibliothek ausgehen.',
+    },
+    wizard: 'Footprint-Assistent',
+    wizardHint: {
+      symbol: 'Landeflächen aus Gehäusemaßen (nur Footprints).',
+      footprint: 'Berechnet die Landeflächen aus den Gehäusemaßen (IPC-7351).',
+      component: 'Landeflächen aus Gehäusemaßen (nur Footprints).',
+    },
+    openWizard: 'Assistent öffnen',
+    boxCount: '{count|Pin|Pins} um einen Kasten.',
+    nothingChosen: 'Noch nichts gewählt.',
+    chosen: '{name} aus {library}',
+    choose: 'Wählen…',
   },
   dialogs: {
     newTitle: 'Neu: {kind}',

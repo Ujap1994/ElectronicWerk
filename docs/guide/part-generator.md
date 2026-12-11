@@ -26,14 +26,14 @@ ElectronicWerk.
 
 Open the generator in one of these ways while a project is open:
 
-- In the [library editor](./library-editor), click **Create from a
-  datasheet** above the list of symbols, footprints or components. The part
-  goes into this library.
+- In the [library editor](./library-editor), click **From datasheet** above
+  the list of symbols, footprints or components. The part goes into this
+  library.
 - In the [command palette](./command-palette), run **Generate a part from a
   datasheet**.
 - Drag a PDF file from your file manager onto the ElectronicWerk window.
 
-![Create from a datasheet in the library editor](/screenshots/partgen-entry.png)
+![From datasheet in the library editor](/screenshots/partgen-entry.png)
 
 Click **Open datasheet…** and choose the PDF file. Reading takes a moment
 for long datasheets (a 650-page microcontroller datasheet takes about half a

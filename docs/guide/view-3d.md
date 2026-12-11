@@ -170,13 +170,39 @@ footprint.
 
 ## Live updates
 
-The 3D view follows every change of its board without a reload: a moved,
-turned or flipped part is placed again within a fraction of a second (the
-parts come from a quick update of their placements, about 7 ms for a board
-with 5,000 parts); the copper, mask and silkscreen follow as soon as the
-edits pause. Undo and redo work the same way. Building the 3D board takes
-about 60 ms for a board with 500 parts and 20,000 track segments and about
-0.6 s for 5,000 parts and 200,000 segments.
+The 3D view follows every change of its board without a reload. A moved,
+turned or flipped part is placed again at once: the parts come from a quick
+update of their placements, about 7 ms for a board with 5,000 parts. The
+copper, mask, silkscreen and holes follow about 40 ms after the last edit, so
+that a drag is one update and not dozens. Undo and redo work the same way.
+
+The layers stay fast on large boards because only what changed travels to
+the view:
+
+- The board is cut into square tiles, about an eighth of its longer side,
+  and every layer is sent tile by tile. Each tile carries a fingerprint of
+  its content. After an edit the view gets only the tiles whose fingerprint
+  changed, usually the few around the edited part.
+- Large copper pours have tiles of their own, so a part moved next to a pour
+  does not send the pour again unless the part's holes cut into it.
+- Tiles the engine built before are kept and reused, so it only builds the
+  changed ones again.
+- The layers come without normals (their faces are flat, so the view shades
+  them from their positions), and the walls of the copper share the corners
+  of its faces. That halves the data of the first load.
+
+On a through-hole board with 600 parts, about 2.9 million triangles in all,
+turning a part sends about 1 MB instead of 145 MB. The layers are back
+within about 0.2 to 0.3 s instead of 0.8 s. A small board follows in well
+under 0.1 s.
+
+The layers of the board lie only micrometres apart: the solder mask 10 µm
+over the copper and the silkscreen 5 µm over the mask. The view fits the
+range of its depth buffer to the board before every frame, from just in
+front of the nearest part to just behind the farthest corner, and it draws
+the mask, silkscreen and paste a little ahead of the layers under them. So
+the layers keep their order at every angle and distance, and no copper
+shows through the mask while the board turns.
 
 ## Sections
 

@@ -17,23 +17,30 @@ Open the [library editor](./library-editor), choose **Components** and click
 
 ![The component editor: symbol, footprint, order data and the pin-to-pad check](/screenshots/libedit-component.png)
 
-| Field                         | Meaning                                                                                                                          |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Symbol**                    | A symbol of the library. The button next to it opens the symbol in the symbol editor.                                            |
-| **Footprint**                 | The footprint; suggestions come from the library. The button opens it in the footprint editor.                                   |
-| **Value**                     | The value shown on the sheet (`10k`, `LM358`). Empty means the symbol's default value.                                           |
-| **Manufacturer**              | The maker of the part.                                                                                                           |
-| **Manufacturer part number**  | The exact part number (MPN). The [library checks](./library-checks) note components without one.                                 |
-| **Datasheet**                 | A link or file name.                                                                                                             |
-| **Description**, **Keywords** | Shown and searched in the symbol chooser.                                                                                        |
-| **Suppliers**                 | Distributors with their order number and an optional link. Type a supplier's name, click **Add supplier**, then fill in the row. |
-| **Fields**                    | Any further fields (`Tolerance`, `Voltage`, `Temperature range`).                                                                |
+| Field                         | Meaning                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Symbol**                    | A symbol of the library. The library button takes one from the base library; the other button opens the symbol in the symbol editor.              |
+| **Footprint**                 | The footprint; suggestions come from the library. The library button takes one from the base library; the other opens it in the footprint editor. |
+| **Value**                     | The value shown on the sheet (`10k`, `LM358`). Empty means the symbol's default value.                                                            |
+| **Manufacturer**              | The maker of the part.                                                                                                                            |
+| **Manufacturer part number**  | The exact part number (MPN). The [library checks](./library-checks) note components without one.                                                  |
+| **Datasheet**                 | A link or file name.                                                                                                                              |
+| **Description**, **Keywords** | Shown and searched in the symbol chooser.                                                                                                         |
+| **Suppliers**                 | Distributors with their order number and an optional link. Type a supplier's name, click **Add supplier**, then fill in the row.                  |
+| **Fields**                    | Any further fields (`Tolerance`, `Voltage`, `Temperature range`).                                                                                 |
 
 Every change is one undo step, like all other edits.
 
+The library buttons open the [library picker](./library-editor#the-library-picker)
+on the installed [base library](./library). The chosen symbol or footprint is
+copied into the project library under its own name and set at once. So a
+component can join your own symbol with a standard footprint such as
+`R_0805_2012Metric` without typing its name.
+
 ## Pins and pads
 
-The right column shows the symbol and the footprint, the findings of the
+The right column shows the symbol with its pin numbers and names and the
+footprint with its pad numbers, the findings of the
 [library checks](./library-checks) for this component, and the **pins and
 pads** table: every pin number of the symbol (all units, normal bodies) next
 to the pad with the same number.

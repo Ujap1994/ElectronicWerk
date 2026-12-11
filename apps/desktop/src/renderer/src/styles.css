@@ -2922,6 +2922,19 @@ textarea.field__control {
   stroke: #b8692c;
 }
 
+/* Pin numbers and names in symbol previews. */
+.ghost__labels text {
+  font-family: var(--font-mono, monospace);
+}
+
+.ghost__labels .ghost__number {
+  fill: #b8692c;
+}
+
+.ghost__labels .ghost__name {
+  fill: var(--color-text);
+}
+
 .ghost--preview path,
 .ghost--preview rect,
 .ghost--preview circle {
@@ -3585,6 +3598,44 @@ textarea.field__control {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+/* The search field with duplicate and delete beside it. */
+.libedit__search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.libedit__search-row > .libedit__search {
+  flex: 1;
+  min-width: 0;
+}
+
+.libedit__actions-end {
+  display: flex;
+  gap: 2px;
+}
+
+/* The start options of a new library item. */
+.new-item__starts {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin-bottom: var(--space-3);
+}
+
+.new-item__chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.picker__empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-height: 160px;
 }
 
 .libedit__items {

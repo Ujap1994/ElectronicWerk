@@ -13,7 +13,7 @@
 //! 2. in the base library, by its library and name (the mesh of a downloaded
 //!    library, or the STEP file of a library built from local folders).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use ew_board3d::board::{self, BoardOptions};
@@ -376,6 +376,10 @@ struct SceneParams {
     doc: Id,
     #[serde(default)]
     inner: bool,
+    /// The meshes the view already shows (key → hash): they come back
+    /// without data.
+    #[serde(default)]
+    known: HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -456,11 +460,12 @@ pub fn scene(
     let resolve = |text: &str| session.resolve_text(text, Some(doc));
     let options = BoardOptions {
         inner: params.inner,
+        live: true,
         ..BoardOptions::default()
     };
     let built = board::build(pcb, &resolve, &options);
     let parts = place::parts(pcb, &built.levels);
-    let (meta, data) = scene::encode(&pcb.name, &built, parts);
+    let (meta, data) = scene::encode_known(&pcb.name, &built, parts, &params.known);
     let mut value = to_value(&meta)?;
     if let Some(object) = value.as_object_mut() {
         object.insert(

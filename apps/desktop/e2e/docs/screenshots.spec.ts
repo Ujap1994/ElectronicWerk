@@ -1103,16 +1103,38 @@ async function cell(page: Page, testId: string, value: string): Promise<void> {
 }
 
 test('library editor', async () => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   freshProjects();
-  const { page, close } = await start({ settings: { theme: 'light' } });
+  const { page, close } = await start({
+    settings: { theme: 'light' },
+    libraryFeed: demoLibraryRelease(),
+  });
   await page.setViewportSize({ width: 1600, height: 940 });
+  // The demo base library, for the library picker.
+  await page.getByTestId('library').click();
+  await page.getByTestId('library-download').click();
+  await expect(page.getByTestId('library-manager')).toHaveAttribute('data-installed', 'true');
+  await page.getByTestId('library-close').click();
   await createDemo(page, 'Level Shifter', 'board-2l');
   await page.locator('[data-testid^="tree-doc:"]', { hasText: 'Project library' }).dblclick();
   await expect(page.getByTestId('library-editor')).toBeVisible();
   await page.getByTestId('libedit-item-Q_NPN_BCE').click();
   await settleItem(page);
   await shoot(page, 'libedit-library');
+
+  // A box symbol from the pin table of a datasheet.
+  await page.getByTestId('libedit-new').click();
+  await page.getByTestId('libedit-start-box').click();
+  await page.getByTestId('libedit-name-input').fill('TXS0102');
+  await page
+    .getByTestId('libedit-start-pins')
+    .fill('1\tB2\tB\n2\tGND\tW\n3\tVCCA\tW\n4\tA2\tB\n5\tA1\tB\n6\tOE\tI\n7\tVCCB\tW\n8\tB1\tB');
+  await shoot(page.getByTestId('libedit-name-dialog'), 'libedit-new-box');
+  await page.getByTestId('libedit-name-confirm').click();
+  await expect(page.getByTestId('item-name')).toHaveText('TXS0102');
+  await settleItem(page);
+  await page.mouse.move(10, 10);
+  await shoot(page, 'libedit-new-box-result');
 
   // A new symbol: four pins from a pasted list on the left …
   await page.getByTestId('libedit-new').click();
@@ -1243,6 +1265,15 @@ test('library editor', async () => {
   await page.getByTestId('libedit-name-input').fill('LVL_SHIFT_2CH_SO8');
   await page.getByTestId('libedit-name-confirm').click();
   await page.getByTestId('component-symbol').selectOption('LVL_SHIFT_2CH');
+  // The library picker (a footprint of the base library); here the
+  // footprint drawn above is used instead.
+  await page.getByTestId('component-footprint-library').click();
+  await page.getByTestId('picker-search').fill('SOIC');
+  await page.locator('[data-testid^="picker-item-"][data-name="SOIC-8"]').first().click();
+  await expect(page.getByTestId('picker-preview')).toHaveAttribute('data-state', 'ready');
+  await page.waitForTimeout(300);
+  await shoot(page.getByTestId('library-picker'), 'libedit-picker');
+  await page.getByTestId('library-picker').getByRole('button', { name: 'Cancel' }).click();
   await page.getByTestId('component-footprint').fill('SOIC-8_HandSolder');
   await page.getByTestId('component-footprint').press('Enter');
   await cell(page, 'component-value', 'LVL_SHIFT_2CH');

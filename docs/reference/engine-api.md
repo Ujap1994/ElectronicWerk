@@ -1634,10 +1634,10 @@ glTF and three.js store them).
 
 ### `board3d.scene`
 
-`board3d.scene {"doc", "inner"?}` builds the 3D board of a board document:
-the laminate (outline minus holes), the copper, solder mask, silkscreen and
-paste of each side, the plated walls of holes and, with `inner: true`, the
-inner copper layers. The reply:
+`board3d.scene {"doc", "inner"?, "known"?}` builds the 3D board of a board
+document: the laminate (outline minus holes), the copper, solder mask,
+silkscreen and paste of each side, the plated walls of holes and, with
+`inner: true`, the inner copper layers. The reply:
 
 ```json
 {
@@ -1652,7 +1652,11 @@ inner copper layers. The reply:
   },
   "meshes": [
     { "key": "body", "vertices": 1520, "triangles": 1748,
-      "positions": 0, "normals": 18240, "indices": 36480 }
+      "positions": 0, "normals": 18240, "indices": 36480,
+      "hash": "5f0c2a9e81d3b417", "bounds": [100, 80, 0, 140, 110, 1.5558] },
+    { "key": "copper:top#9", "vertices": 2210, "triangles": 3180,
+      "positions": 59184, "normals": null, "indices": 85704,
+      "hash": "c41e09b7a2f65d30", "bounds": [105, 85, 1.5558, 125, 105, 1.5908] }
   ],
   "parts": [ … as in board3d.parts … ],
   "models": [ … as in board3d.resolve … ],
@@ -1660,11 +1664,28 @@ inner copper layers. The reply:
 }
 ```
 
-`meshes` names the meshes (`body`, `barrels`, `copper:top`, `mask:bottom`,
-`silk:top`, `paste:top`, `copper:in1`, …) and where they lie in the binary
-buffer: positions and normals as little-endian `f32` triples, indices as
-`u32` triples. JSON clients get the buffer base64-encoded in `data`; the
-desktop app receives it as binary next to the JSON.
+`meshes` names the meshes and where they lie in the binary buffer:
+positions and normals as little-endian `f32` triples, indices as `u32`
+triples. JSON clients get the buffer base64-encoded in `data`; the desktop
+app receives it as binary next to the JSON.
+
+The walls of the board edge (`body`) and a rigid-flex board's flexible parts
+(`flex`) come as one mesh each, with normals. Everything else comes in square
+tiles, about an eighth of the board's longer side: the faces and hole walls of
+the laminate (`body#12`), the plated walls (`barrels#12`, with normals) and
+the layers (`copper:top#9`, `mask:bottom#14`, `silk:top#3`, `paste:top#0`,
+`copper:in1#5`, …). The tiles other than the plated walls have no normals
+(`"normals": null`): their faces are flat, so the view shades them from their
+positions. The walls of the copper share the vertices of its faces. A polygon
+belongs to the tile of the middle of its box, so an edit changes only the
+tiles around it; polygons larger than a tile (pours) get tiles of their own,
+numbered after the regular ones. A rigid-flex board's laminate stays one
+mesh (`body`).
+
+`known` makes live updates cheap: the view sends the key and `hash` of every
+mesh it shows, and each mesh whose hash is unchanged comes back with
+`"reused": true` and no data in the buffer. After a part moves, only the
+tiles around it travel again.
 
 ### `board3d.parts`
 
@@ -2098,10 +2119,33 @@ the [file format](./file-format), where it is used (`{"placed", "board",
 
 ### `libedit.create`
 
-`{"doc", "kind", "name", "copyOf"?, "def"?, "wizard"?}` (`create-library-item`).
-An empty item, a copy of another item of the library (`copyOf`), a given
-definition (`def`) or a footprint from a wizard (see `libedit.wizard`). Returns
+`{"doc", "kind", "name", "copyOf"?, "def"?, "wizard"?, "pins"?}`
+(`create-library-item`). An empty item, a copy of another item of the library
+(`copyOf`), a given definition (`def`), a footprint from a wizard (see
+`libedit.wizard`) or a symbol drawn as a box around `pins`. Returns
 `{"name"}`; a name in use fails with `conflict`.
+
+`pins` is a list of `{"number", "name"?, "kind"?}` (`kind` as in a symbol's
+pins, default `passive`; a missing name becomes the number). The box puts the
+supply pins on top, ground and unconnected pins at the bottom, inputs on the
+left and outputs on the right; pins of one group (`PA0`…`PA7`, `D0`…`D7`)
+stay together, and bidirectional and passive groups go to the side with fewer
+pins. Above 64 pins the symbol is split into units: one for the supply pins,
+then units of whole groups. The part generator lays out its symbols the same
+way.
+
+```json
+{
+  "doc": "…",
+  "kind": "symbol",
+  "name": "LVL_SHIFT_2CH",
+  "pins": [
+    { "number": "1", "name": "VCCA", "kind": "powerIn" },
+    { "number": "2", "name": "A1", "kind": "bidirectional" },
+    { "number": "4", "name": "GND", "kind": "powerIn" }
+  ]
+}
+```
 
 ### `libedit.delete`
 

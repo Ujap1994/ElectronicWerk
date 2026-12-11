@@ -29,6 +29,7 @@ import {
   PointsMaterial,
   Raycaster,
   Scene,
+  Sphere,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -38,6 +39,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { orthographicRange, perspectiveRange } from './clipping';
 import { pixelsToPng, renderPixels, type RenderOptions } from './render';
 
 import type {
@@ -102,6 +104,18 @@ function isDrawn(object: Object3D): object is Mesh | Line | Points {
   return object instanceof Mesh || object instanceof Line || object instanceof Points;
 }
 
+/** Kind and side of a board mesh: `copper:top#9` → `['copper', 'top']`. */
+function layerOf(key: string): string[] {
+  return (key.split('#')[0] ?? '').split(':');
+}
+
+/** Depth offsets of the mask, the silkscreen and the paste. */
+const LIFT = [1, 2, 3].map((step) => ({
+  polygonOffset: true,
+  polygonOffsetFactor: -step,
+  polygonOffsetUnits: -2 * step,
+}));
+
 export class Board3dScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -134,6 +148,8 @@ export class Board3dScene {
   private measuring = false;
   private measurePoints: (readonly [number, number, number])[] = [];
   private frame = 0;
+  /** Boxes of the board, each part and each body (for the depth range). */
+  private boxes: { whole: Box3; list: Box3[] } | null = null;
   private aspect = 1;
   private disposed = false;
   private down: { x: number; y: number } | null = null;
@@ -233,13 +249,32 @@ export class Board3dScene {
     let material = this.materials.get(key);
     if (material === undefined) {
       material = make();
+      material.name = key;
       this.materials.set(key, material);
     }
     return material;
   }
 
-  private boardMaterial(key: string): MeshStandardMaterial {
-    const [kind = '', side] = key.split(':');
+  /**
+   * The material of a board mesh. Meshes without normals (the layers in
+   * the live view) are shaded flat from their positions.
+   */
+  private boardMaterial(key: string, flat: boolean): MeshStandardMaterial {
+    const material = this.layerMaterial(key);
+    if (!flat) {
+      return material;
+    }
+    const name = `${material.name}:flat`;
+    return this.material(name, () => {
+      const copy = material.clone();
+      copy.name = name;
+      copy.flatShading = true;
+      return copy;
+    });
+  }
+
+  private layerMaterial(key: string): MeshStandardMaterial {
+    const [kind = '', side = ''] = layerOf(key);
     const top = side !== 'bottom';
     switch (kind) {
       case 'body':
@@ -256,6 +291,8 @@ export class Board3dScene {
           'copper',
           () => new MeshStandardMaterial({ metalness: 0.85, roughness: 0.32 }),
         );
+      // The layers over the copper win the depth test a little early: they
+      // lie only micrometres above it (see clipping.ts).
       case 'mask':
         return this.material(
           `mask:${top ? 'top' : 'bottom'}`,
@@ -266,15 +303,19 @@ export class Board3dScene {
               transparent: true,
               opacity: 0.9,
               depthWrite: false,
+              ...LIFT[0],
             }),
         );
       case 'silk':
         return this.material(
           `silk:${top ? 'top' : 'bottom'}`,
-          () => new MeshStandardMaterial({ roughness: 0.75 }),
+          () => new MeshStandardMaterial({ roughness: 0.75, ...LIFT[1] }),
         );
       default:
-        return this.material('paste', () => new MeshStandardMaterial({ roughness: 0.9 }));
+        return this.material(
+          'paste',
+          () => new MeshStandardMaterial({ roughness: 0.9, ...LIFT[2] }),
+        );
     }
   }
 
@@ -283,6 +324,7 @@ export class Board3dScene {
     const c = info.colors;
     const set = (key: string, rgb: Rgb): void => {
       this.materials.get(key)?.color.copy(color(rgb));
+      this.materials.get(`${key}:flat`)?.color.copy(color(rgb));
     };
     set('body', c.body);
     set('flex', c.flex ?? [0.82, 0.55, 0.16]);
@@ -303,15 +345,25 @@ export class Board3dScene {
     const keep = new Set<string>();
     for (const info of reply.meshes) {
       keep.add(info.key);
-      const geometry = this.geometry(buffer as ArrayBuffer, base, info);
       const existing = this.boardMeshes.get(info.key);
+      if (info.reused === true) {
+        // Unchanged since the last update (a mesh this view no longer has
+        // comes again with the next one).
+        if (existing === undefined) {
+          keep.delete(info.key);
+        }
+        continue;
+      }
+      const geometry = this.geometry(buffer as ArrayBuffer, base, info);
       if (existing !== undefined) {
         existing.geometry.dispose();
         existing.geometry = geometry;
+        existing.userData['hash'] = info.hash;
         continue;
       }
-      const mesh = new Mesh(geometry, this.boardMaterial(info.key));
+      const mesh = new Mesh(geometry, this.boardMaterial(info.key, info.normals === null));
       mesh.name = info.key;
+      mesh.userData['hash'] = info.hash;
       // Transparent mask after the copper and the silkscreen under it.
       mesh.renderOrder = info.key.startsWith('mask') ? 2 : 0;
       this.boardMeshes.set(info.key, mesh);
@@ -325,6 +377,7 @@ export class Board3dScene {
       }
     }
     this.paint(reply.board);
+    this.boxes = null;
     this.applyVisibility();
     this.applySection();
     if (first) {
@@ -335,15 +388,37 @@ export class Board3dScene {
 
   private geometry(buffer: ArrayBuffer, base: number, info: MeshInfo): BufferGeometry {
     const geometry = new BufferGeometry();
-    // Copies: the engine's buffer is replaced on the next update.
+    // Copies: a mesh outlives the reply's buffer (the next update keeps
+    // the meshes that did not change).
     const positions = new Float32Array(buffer, base + info.positions, info.vertices * 3).slice();
-    const normals = new Float32Array(buffer, base + info.normals, info.vertices * 3).slice();
     const indices = new Uint32Array(buffer, base + info.indices, info.triangles * 3).slice();
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
-    geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+    if (info.normals !== null) {
+      const normals = new Float32Array(buffer, base + info.normals, info.vertices * 3).slice();
+      geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+    }
     geometry.setIndex(new BufferAttribute(indices, 1));
-    geometry.computeBoundingSphere();
+    const b = info.bounds;
+    if (b?.length === 6) {
+      // The engine knows the bounds: no pass over the vertices.
+      geometry.boundingBox = new Box3(new Vector3(b[0], b[1], b[2]), new Vector3(b[3], b[4], b[5]));
+      geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new Sphere());
+    } else {
+      geometry.computeBoundingSphere();
+    }
     return geometry;
+  }
+
+  /** The meshes shown, by key: their hashes (for `known`). */
+  meshHashes(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [key, mesh] of this.boardMeshes) {
+      const hash: unknown = mesh.userData['hash'];
+      if (typeof hash === 'string') {
+        out[key] = hash;
+      }
+    }
+    return out;
   }
 
   /** Places the parts; loads models it has not seen yet. */
@@ -377,6 +452,7 @@ export class Board3dScene {
         this.partObjects.delete(id);
       }
     }
+    this.boxes = null;
     this.applyVisibility();
     this.updateSelection();
     this.render();
@@ -476,6 +552,7 @@ export class Board3dScene {
             }
           }
         }
+        this.boxes = null;
         this.onModelLoaded(path, template !== null);
         this.applySection();
         this.render();
@@ -530,6 +607,7 @@ export class Board3dScene {
         this.bodyObjects.delete(id);
       }
     }
+    this.boxes = null;
     this.fitWhenLoaded();
     this.applySection();
     this.render();
@@ -633,6 +711,7 @@ export class Board3dScene {
             this.fillBody(object);
           }
         }
+        this.boxes = null;
         this.onBodyLoaded(file, template !== null);
         this.fitWhenLoaded();
         this.applySection();
@@ -740,7 +819,7 @@ export class Board3dScene {
       return;
     }
     for (const [key, mesh] of this.boardMeshes) {
-      const [kind, side = ''] = key.split(':');
+      const [kind, side = ''] = layerOf(key);
       mesh.visible =
         kind === 'body' || kind === 'flex'
           ? v.body
@@ -860,11 +939,6 @@ export class Board3dScene {
     const distance = (radius / Math.sin((this.perspective.fov * Math.PI) / 360)) * 0.85;
     this.camera.position.copy(centre).addScaledVector(direction, distance);
     this.controls.target.copy(centre);
-    for (const camera of [this.perspective, this.orthographic]) {
-      camera.near = distance / 1000;
-      camera.far = distance * 100;
-    }
-    this.orthographic.near = -distance * 10;
     this.orthographic.zoom = 1;
     this.perspective.updateProjectionMatrix();
     this.updateOrthographic();
@@ -1127,6 +1201,7 @@ export class Board3dScene {
     // Selection, markers and measurements stay out of the picture.
     const overlay = this.overlay.visible;
     this.overlay.visible = false;
+    this.fitDepth();
     const pixels = await renderPixels(
       {
         renderer: this.renderer,
@@ -1169,6 +1244,7 @@ export class Board3dScene {
 
   /** The view as a PNG file. */
   async screenshot(): Promise<Uint8Array> {
+    this.fitDepth();
     this.renderer.render(this.scene, this.camera);
     const blob = await new Promise<Blob | null>((resolve) => {
       this.canvas.toBlob(resolve, 'image/png');
@@ -1179,12 +1255,56 @@ export class Board3dScene {
     return new Uint8Array(await blob.arrayBuffer());
   }
 
+  /** The boxes the depth range is fitted to (cached until they change). */
+  private objectBoxes(): { whole: Box3; list: Box3[] } {
+    if (this.boxes !== null) {
+      return this.boxes;
+    }
+    const list: Box3[] = [];
+    const b = this.info?.bounds;
+    if (b?.length === 6) {
+      list.push(new Box3(new Vector3(b[0], b[1], b[2]), new Vector3(b[3], b[4], b[5])));
+    }
+    this.parts.updateMatrixWorld(true);
+    for (const object of this.partObjects.values()) {
+      list.push(new Box3().setFromObject(object.group));
+    }
+    this.mechanical.updateMatrixWorld(true);
+    for (const object of this.bodyObjects.values()) {
+      list.push(new Box3().setFromObject(object.group));
+    }
+    const whole = new Box3();
+    for (const box of list) {
+      whole.union(box);
+    }
+    this.boxes = { whole, list };
+    return this.boxes;
+  }
+
+  /**
+   * Fits the camera's near and far planes to the scene, so that the thin
+   * layers of the board keep their order in the depth buffer.
+   */
+  private fitDepth(): void {
+    const { whole, list } = this.objectBoxes();
+    const range =
+      this.camera === this.perspective
+        ? perspectiveRange(this.perspective, whole, list)
+        : orthographicRange(this.orthographic, whole);
+    if (this.camera.near !== range.near || this.camera.far !== range.far) {
+      this.camera.near = range.near;
+      this.camera.far = range.far;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
   render(): void {
     if (this.frame !== 0 || this.disposed) {
       return;
     }
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
+      this.fitDepth();
       this.renderer.render(this.scene, this.camera);
       this.canvas.dataset['rendered'] = 'true';
     });

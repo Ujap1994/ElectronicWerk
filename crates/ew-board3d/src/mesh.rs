@@ -115,6 +115,158 @@ impl Mesh {
         }
     }
 
+    fn point(&mut self, x: f64, y: f64, z: f64) -> u32 {
+        let index = u32::try_from(self.positions.len()).unwrap_or(u32::MAX);
+        self.positions.push([x as f32, y as f32, z as f32]);
+        index
+    }
+
+    /// Flat polygons at height `z` (mm), facing up (`up`) or down, with
+    /// walls to `base`, and without normals: for the live 3D view, which
+    /// shades the flat faces from their positions. The walls share the
+    /// vertices of the cap's rings, so a layer needs about a third of the
+    /// memory of [`Mesh::cap`] plus [`Mesh::walls`].
+    pub fn prism(&mut self, polygons: &[Vec<Vec<V>>], z: f64, base: Option<f64>, up: bool) {
+        for polygon in polygons {
+            self.prism_one(polygon, z, base, up);
+        }
+    }
+
+    fn prism_one(&mut self, polygon: &[Vec<V>], z: f64, base: Option<f64>, up: bool) {
+        let Some(outline) = polygon.first() else {
+            return;
+        };
+        if outline.len() < 3 {
+            return;
+        }
+        let rings: Vec<&Vec<V>> = std::iter::once(outline)
+            .chain(polygon.iter().skip(1).filter(|h| h.len() >= 3))
+            .collect();
+        if polygon.len() > MAX_HOLES {
+            // Ear clipping slows down with many holes: the cap in tiles,
+            // the walls on their own vertices.
+            let pieces = tiles(polygon);
+            let meshes: Vec<Self> = pieces
+                .par_chunks(16)
+                .map(|chunk| {
+                    let mut mesh = Self::default();
+                    mesh.prism(chunk, z, None, up);
+                    mesh
+                })
+                .collect();
+            for mesh in &meshes {
+                self.append(mesh);
+            }
+            if let Some(base) = base {
+                for (index, ring) in rings.iter().enumerate() {
+                    let start = self.positions.len();
+                    for p in *ring {
+                        self.point(mm(p.x), mm(p.y), z);
+                    }
+                    self.shared_wall(start, ring, index == 0, z, base);
+                }
+            }
+            return;
+        }
+        let start = self.positions.len();
+        let base_index = u32::try_from(start).unwrap_or(u32::MAX);
+        for ring in &rings {
+            for p in *ring {
+                self.point(mm(p.x), mm(p.y), z);
+            }
+        }
+        if rings.len() == 1 && is_convex(outline) {
+            let ccw = signed_area2(outline) > 0.0;
+            let n = u32::try_from(outline.len()).unwrap_or(u32::MAX);
+            for i in 1..n - 1 {
+                let (b, c) = (base_index + i, base_index + i + 1);
+                if ccw == up {
+                    self.indices.extend([base_index, b, c]);
+                } else {
+                    self.indices.extend([base_index, c, b]);
+                }
+            }
+        } else {
+            let mut coords: Vec<[f64; 2]> = Vec::new();
+            let mut holes: Vec<u32> = Vec::new();
+            for (index, ring) in rings.iter().enumerate() {
+                if index > 0 {
+                    holes.push(u32::try_from(coords.len()).unwrap_or(u32::MAX));
+                }
+                coords.extend(ring.iter().map(|p| [mm(p.x), mm(p.y)]));
+            }
+            let mut triangles: Vec<u32> = Vec::new();
+            earcut::Earcut::new().earcut_slice(&coords, &holes, &mut triangles);
+            for tri in triangles.chunks_exact(3) {
+                let (a, b, c) = (
+                    coords[tri[0] as usize],
+                    coords[tri[1] as usize],
+                    coords[tri[2] as usize],
+                );
+                let ccw = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0.0;
+                let [i, j, k] = [tri[0], tri[1], tri[2]].map(|t| base_index + t);
+                if ccw == up {
+                    self.indices.extend([i, j, k]);
+                } else {
+                    self.indices.extend([i, k, j]);
+                }
+            }
+        }
+        if let Some(base) = base {
+            let mut at = start;
+            for (index, ring) in rings.iter().enumerate() {
+                self.shared_wall(at, ring, index == 0, z, base);
+                at += ring.len();
+            }
+        }
+    }
+
+    /// A wall from a ring whose vertices at height `z` start at `start`
+    /// down (or up) to `base`, facing away from the material: outwards from
+    /// an outline, into a hole.
+    fn shared_wall(&mut self, start: usize, ring: &[V], outline: bool, z: f64, base: f64) {
+        let n = ring.len();
+        let first = u32::try_from(start).unwrap_or(u32::MAX);
+        let low = u32::try_from(self.positions.len()).unwrap_or(u32::MAX);
+        for p in ring {
+            self.point(mm(p.x), mm(p.y), base);
+        }
+        // With the material on the left of each edge (outlines
+        // counter-clockwise, holes clockwise), the faces look to the right.
+        let forward = (signed_area2(ring) > 0.0) == outline;
+        let (top, bottom) = if z >= base {
+            (first, low)
+        } else {
+            (low, first)
+        };
+        let n32 = u32::try_from(n).unwrap_or(u32::MAX);
+        for i in 0..n32 {
+            let j = (i + 1) % n32;
+            let (a, b) = if forward { (i, j) } else { (j, i) };
+            self.indices.extend([
+                bottom + a,
+                bottom + b,
+                top + b,
+                bottom + a,
+                top + b,
+                top + a,
+            ]);
+        }
+    }
+
+    /// The wall of a hole from `z0` to `z1` (mm), facing into the hole,
+    /// without normals (live view).
+    pub fn hole_wall(&mut self, ring: &[V], z0: f64, z1: f64) {
+        if ring.len() < 3 {
+            return;
+        }
+        let start = self.positions.len();
+        for p in ring {
+            self.point(mm(p.x), mm(p.y), z1);
+        }
+        self.shared_wall(start, ring, false, z1, z0);
+    }
+
     /// A convex ring as a triangle fan.
     fn fan(&mut self, ring: &[V], z: f64, up: bool) {
         let normal = [0.0, 0.0, if up { 1.0 } else { -1.0 }];

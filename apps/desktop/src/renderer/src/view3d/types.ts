@@ -6,13 +6,23 @@
 
 /** Where one mesh lies in the binary buffer (byte offsets). */
 export interface MeshInfo {
-  /** `body`, `barrels`, `copper:top`, `mask:bottom`, `copper:in1`, … */
+  /**
+   * `body`, `barrels`, `flex`, or a tile of a layer: `copper:top#9`,
+   * `mask:bottom#14`, `copper:in1#5`, …
+   */
   readonly key: string;
   readonly vertices: number;
   readonly triangles: number;
   readonly positions: number;
-  readonly normals: number;
+  /** `null`: no normals (flat faces, shaded from their positions). */
+  readonly normals: number | null;
   readonly indices: number;
+  /** Hash of the content: sent back in `known` for live updates. */
+  readonly hash?: string;
+  /** `[x0, y0, z0, x1, y1, z1]` in mm. */
+  readonly bounds?: readonly number[];
+  /** The view already shows this mesh: no data in the buffer. */
+  readonly reused?: boolean;
 }
 
 export interface Levels {

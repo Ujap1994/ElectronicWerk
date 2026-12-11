@@ -1,12 +1,66 @@
 //! Collects objects and primitives and writes them into one binary buffer.
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use ew_model::id::Id;
 use serde::Serialize;
 
 use crate::geom::{BBox, P};
 use crate::text::{self, TextItem};
+
+/// Polygons with at least this many points keep their triangles in
+/// [`TRIANGLES`].
+const CACHED_POINTS: usize = 2_000;
+
+/// Triangles of large polygons by a hash of their points: copper pours with
+/// a thousand holes take ear clipping a third of a second, and a board's
+/// scene is built again after every edit while its pours rarely change.
+static TRIANGLES: OnceLock<Mutex<HashMap<u64, Arc<[u32]>>>> = OnceLock::new();
+
+/// At most this many large polygons are remembered.
+const CACHED_POLYGONS: usize = 512;
+
+fn points_hash(coords: &[[f64; 2]], hole_starts: &[u32]) -> u64 {
+    const K: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut h = (coords.len() as u64).wrapping_mul(K);
+    let mut eat = |word: u64| {
+        h = (h ^ word).wrapping_mul(K).rotate_left(29);
+    };
+    for c in coords {
+        eat(c[0].to_bits());
+        eat(c[1].to_bits());
+    }
+    for &start in hole_starts {
+        eat(u64::from(start));
+    }
+    h
+}
+
+/// Ear clipping of an outline with holes (indices into `coords`).
+fn triangulate(coords: &[[f64; 2]], hole_starts: &[u32]) -> Arc<[u32]> {
+    let ear_clip = || {
+        let mut triangles: Vec<u32> = Vec::new();
+        earcut::Earcut::new().earcut_slice(coords, hole_starts, &mut triangles);
+        Arc::<[u32]>::from(triangles)
+    };
+    if coords.len() < CACHED_POINTS {
+        return ear_clip();
+    }
+    let key = points_hash(coords, hole_starts);
+    let cache = TRIANGLES.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(found) = cache.lock().ok().and_then(|map| map.get(&key).cloned()) {
+        return found;
+    }
+    let triangles = ear_clip();
+    if let Ok(mut map) = cache.lock() {
+        if map.len() >= CACHED_POLYGONS {
+            map.clear();
+        }
+        map.insert(key, Arc::clone(&triangles));
+    }
+    triangles
+}
 
 /// "No object" / "no net" marker in the u32 tables.
 pub const NONE: u32 = u32::MAX;
@@ -607,8 +661,7 @@ impl SceneBuilder {
             hole_starts.push(u32::try_from(coords.len()).unwrap_or(u32::MAX));
             coords.extend(hole.iter().map(|p| [p.x, p.y]));
         }
-        let mut triangles: Vec<u32> = Vec::new();
-        earcut::Earcut::new().earcut_slice(&coords, &hole_starts, &mut triangles);
+        let triangles = triangulate(&coords, &hole_starts);
         let mut bbox = BBox::EMPTY;
         for p in outline {
             bbox = bbox.with(*p);
@@ -1101,6 +1154,39 @@ impl Writer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn large_polygons_keep_their_triangles() {
+        // A pour of 3,000 points with 40 holes.
+        let ring = |cx: f64, cy: f64, r: f64, n: usize, ccw: bool| -> Vec<[f64; 2]> {
+            (0..n)
+                .map(|i| {
+                    let a = (i as f64 / n as f64)
+                        * std::f64::consts::TAU
+                        * if ccw { 1.0 } else { -1.0 };
+                    [cx + r * a.cos(), cy + r * a.sin()]
+                })
+                .collect()
+        };
+        let mut coords = ring(0.0, 0.0, 1e8, 2_600, true);
+        let mut starts = Vec::new();
+        for k in 0..40 {
+            starts.push(u32::try_from(coords.len()).unwrap());
+            let (x, y) = (f64::from(k % 8) * 2e7 - 7e7, f64::from(k / 8) * 2e7 - 4e7);
+            coords.extend(ring(x, y, 5e6, 10, false));
+        }
+        assert!(coords.len() >= CACHED_POINTS);
+        let mut direct = Vec::new();
+        earcut::Earcut::new().earcut_slice(&coords, &starts, &mut direct);
+        let first = triangulate(&coords, &starts);
+        let second = triangulate(&coords, &starts);
+        assert_eq!(&*first, direct.as_slice());
+        // The second time comes from the cache.
+        assert!(Arc::ptr_eq(&first, &second));
+        // Another polygon is not mistaken for it.
+        coords[0][0] += 1.0;
+        assert!(!Arc::ptr_eq(&first, &triangulate(&coords, &starts)));
+    }
 
     #[test]
     fn morton_interleaves() {

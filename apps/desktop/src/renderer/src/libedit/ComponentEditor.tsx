@@ -12,6 +12,7 @@ import { useLibraryItem } from './data';
 import { findingText } from './labels';
 import { TextInput } from './fields';
 import { FootprintSvg } from './FootprintSvg';
+import { FromLibraryButton } from './LibraryPicker';
 import { FieldsEditor, FootprintField } from './properties';
 import type {
   ComponentDef,
@@ -255,6 +256,15 @@ export function ComponentEditor({
                 </option>
               ))}
             </select>
+            <FromLibraryButton
+              doc={doc}
+              kind="symbol"
+              taken={symbols}
+              testId="component-symbol-library"
+              onPicked={(name) => {
+                setProps({ symbol: name });
+              }}
+            />
             <button
               type="button"
               className="button button--small button--quiet"
@@ -276,6 +286,7 @@ export function ComponentEditor({
               value={def.footprint ?? ''}
               footprints={footprints}
               testId="component-footprint"
+              doc={doc}
               onSave={(value) => {
                 setProps({ footprint: value === '' ? null : value });
               }}
@@ -330,7 +341,7 @@ export function ComponentEditor({
         <h4 className="libedit-props__title">{t('libedit.component.preview')}</h4>
         <div className="component-editor__previews">
           {symbol !== null && (
-            <SymbolPreview def={symbol.def} label={t('libedit.component.symbol')} />
+            <SymbolPreview def={symbol.def} label={t('libedit.component.symbol')} labels />
           )}
           {footprint !== null && (
             <FootprintSvg

@@ -51,10 +51,22 @@ fn the_demo_board_in_3d() {
         .iter()
         .map(|m| m["key"].as_str().unwrap())
         .collect();
+    // The body's edge as one mesh, the layers in tiles without normals.
     assert!(keys.contains(&"body"), "{keys:?}");
-    assert!(keys.contains(&"copper:top"), "{keys:?}");
-    assert!(keys.contains(&"mask:top"), "{keys:?}");
+    assert!(
+        keys.iter().any(|k| k.starts_with("copper:top#")),
+        "{keys:?}"
+    );
+    assert!(keys.iter().any(|k| k.starts_with("mask:top#")), "{keys:?}");
+    assert!(keys.iter().any(|k| k.starts_with("body#")), "{keys:?}");
+    for mesh in scene["meshes"].as_array().unwrap() {
+        let key = mesh["key"].as_str().unwrap();
+        let flat = key.contains('#') && !key.starts_with("barrels");
+        assert_eq!(mesh["normals"].is_null(), flat, "{key}");
+        assert_eq!(mesh["hash"].as_str().map(str::len), Some(16), "{key}");
+    }
     assert!(scene["data"].as_str().is_some_and(|d| !d.is_empty()));
+
     let parts = scene["parts"].as_array().unwrap();
     assert_ne!(parts.len(), 0);
     // Every part has a placement matrix; models are listed with where they
@@ -133,4 +145,36 @@ fn the_demo_board_in_3d() {
     let directory = report["directory"].as_str().unwrap();
     let text = std::fs::read_to_string(std::path::Path::new(directory).join(file)).unwrap();
     assert!(text.contains("MANIFOLD_SOLID_BREP"));
+}
+
+#[test]
+fn a_view_gets_only_the_meshes_it_lacks() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = Engine::without_journal();
+    let snapshot = call(
+        &mut engine,
+        "project.create",
+        json!({"path": dir.path().join("Demo"), "name": "Demo", "template": "demo"}),
+    );
+    let board = doc_of(&snapshot, "pcb");
+    let scene = call(&mut engine, "board3d.scene", json!({"doc": board}));
+    let meshes = scene["meshes"].as_array().unwrap();
+    // Asked again with the meshes it shows, the view gets no data.
+    let known: serde_json::Map<String, Value> = meshes
+        .iter()
+        .map(|m| (m["key"].as_str().unwrap().to_owned(), m["hash"].clone()))
+        .collect();
+    let again = call(
+        &mut engine,
+        "board3d.scene",
+        json!({"doc": board, "known": known}),
+    );
+    assert!(
+        again["meshes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["reused"] == true)
+    );
+    assert_eq!(again["data"].as_str(), Some(""));
 }

@@ -96,6 +96,9 @@ function mm(value: number): string {
   return `${value.toFixed(3)} mm`;
 }
 
+/** Milliseconds from an edit to the update of the board's layers. */
+const LAYER_DELAY = 40;
+
 /** Changed objects of a change event that belong to `doc`. */
 function changesOf(event: unknown, doc: string): { any: boolean; parts: boolean } {
   const record = event as {
@@ -152,6 +155,8 @@ export function Board3dView({
   const [parts, setParts] = useState<readonly Part3d[]>([]);
   // Applied part updates (live updates; for tests).
   const [updates, setUpdates] = useState(0);
+  // Applied board updates (for tests and benchmarks).
+  const [scenes, setScenes] = useState(0);
   const [sources, setSources] = useState<readonly ModelSource[]>([]);
   const [modelState, setModelState] = useState<{ loaded: number; failed: readonly string[] }>({
     loaded: 0,
@@ -378,9 +383,11 @@ export function Board3dView({
       busy = true;
       try {
         const inner = view3dSettings.get().visibility.inner;
+        // The tiles this view shows come back without data if unchanged.
+        const known = scene.meshHashes();
         const reply = system
           ? await engine.call<SceneReply>('system.scene', { doc }, 300_000)
-          : await engine.call<SceneReply>('board3d.scene', { doc, inner }, 120_000);
+          : await engine.call<SceneReply>('board3d.scene', { doc, inner, known }, 120_000);
         if (cancelled) {
           return;
         }
@@ -395,6 +402,7 @@ export function Board3dView({
         setParts(shown.parts);
         setWarnings(reply.board.warnings);
         setBounds(reply.board.bounds);
+        setScenes((count) => count + 1);
         setError(null);
       } catch (reason) {
         if (!cancelled) {
@@ -435,14 +443,15 @@ export function Board3dView({
       if (!change.any) {
         return;
       }
-      // Parts move at once; the layers follow when the edits pause.
+      // Parts move at once; the layers follow right after (a burst of
+      // edits, such as a drag, is one update).
       if (change.parts) {
         void loadParts();
       }
       clearTimeout(reloadTimer);
       reloadTimer = setTimeout(() => {
         void loadScene();
-      }, 200);
+      }, LAYER_DELAY);
     });
     return () => {
       cancelled = true;
@@ -941,6 +950,7 @@ export function Board3dView({
           data-ready={!loading && error === null}
           data-models={`${done}/${total}`}
           data-updates={updates}
+          data-scenes={scenes}
           data-board={boardRect}
           data-bodies={`${String(bodyState.loaded)}/${String(new Set(bodies.map((b) => b.file)).size)}`}
           data-markers={

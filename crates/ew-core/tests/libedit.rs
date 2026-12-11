@@ -298,3 +298,61 @@ fn symbols_footprints_and_components() {
     // The id depends on whether this machine has a base library.
     assert!(model["id"].is_null() || model["id"].is_i64(), "{model}");
 }
+
+#[test]
+fn a_box_symbol_from_a_pin_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut engine, lib, _) = project(dir.path());
+    let reply = call(
+        &mut engine,
+        "libedit.create",
+        json!({"doc": lib, "kind": "symbol", "name": "SHIFTER", "pins": [
+            {"number": "1", "name": "VCCA", "kind": "powerIn"},
+            {"number": "2", "name": "A1", "kind": "input"},
+            {"number": "3", "name": "B1", "kind": "output"},
+            {"number": "4", "name": "GND", "kind": "powerIn"},
+            {"number": "5"}
+        ]}),
+    );
+    assert_eq!(reply["name"], "SHIFTER");
+    let item = call(
+        &mut engine,
+        "libedit.item",
+        json!({"doc": lib, "kind": "symbol", "name": "SHIFTER"}),
+    );
+    let unit = &item["def"]["units"][0];
+    let pins = unit["pins"].as_array().unwrap();
+    assert_eq!(pins.len(), 5);
+    let direction = |name: &str| -> String {
+        // `right` is the default and not written.
+        pins.iter().find(|p| p["name"] == name).unwrap()["direction"]
+            .as_str()
+            .unwrap_or("right")
+            .to_owned()
+    };
+    // Supply on top (pointing down into the box), ground at the bottom,
+    // inputs left, outputs right; a pin without a name is named by its
+    // number and passive.
+    assert_eq!(direction("VCCA"), "down");
+    assert_eq!(direction("GND"), "up");
+    assert_eq!(direction("A1"), "right");
+    assert_eq!(direction("B1"), "left");
+    let five = pins.iter().find(|p| p["number"] == "5").unwrap();
+    assert_eq!(five["name"], "5");
+    // Passive is the default type (not written).
+    assert!(
+        five["kind"].is_null() || five["kind"] == "passive",
+        "{five}"
+    );
+    // The box is drawn.
+    assert_ne!(unit["graphics"].as_array().unwrap().len(), 0);
+    // Only symbols are made from pins.
+    assert_eq!(
+        call_err(
+            &mut engine,
+            "libedit.create",
+            json!({"doc": lib, "kind": "footprint", "name": "X", "pins": [{"number": "1"}]}),
+        ),
+        "invalidParams"
+    );
+}

@@ -267,7 +267,7 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "board3d.scene",
-        "`board3d.scene {\"doc\", \"inner\"?}` builds the 3D board of a board document: the laminate (outline minus holes), the copper, solder mask, silkscreen and paste of each side, the plated walls of holes and, with `inner: true`, the inner copper layers. The reply:",
+        "`board3d.scene {\"doc\", \"inner\"?, \"known\"?}` builds the 3D board of a board document: the laminate (outline minus holes), the copper, solder mask, silkscreen and paste of each side, the plated walls of holes and, with `inner: true`, the inner copper layers. The reply:",
     ),
     (
         "design.arrange",
@@ -436,7 +436,7 @@ pub const SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "libedit.create",
-        "`{\"doc\", \"kind\", \"name\", \"copyOf\"?, \"def\"?, \"wizard\"?}` (`create-library-item`). An empty item, a copy of another item of the library (`copyOf`), a given definition (`def`) or a footprint from a wizard (see `libedit.wizard`). Returns `{\"name\"}`; a name in use fails with `conflict`.",
+        "`{\"doc\", \"kind\", \"name\", \"copyOf\"?, \"def\"?, \"wizard\"?, \"pins\"?}` (`create-library-item`). An empty item, a copy of another item of the library (`copyOf`), a given definition (`def`), a footprint from a wizard (see `libedit.wizard`) or a symbol drawn as a box around `pins` (`[{\"number\", \"name\"?, \"kind\"?}]`: supply pins on top, ground and unconnected pins at the bottom, inputs left, outputs right, groups such as `PA0`…`PA7` together; more than 64 pins become units). Returns `{\"name\"}`; a name in use fails with `conflict`.",
     ),
     (
         "libedit.delete",
