@@ -1215,9 +1215,8 @@ missing from the Gerber profile. See ADR-0024.
   distribution analysis and rendered pictures of the 3D view — **released
   in v0.26.0**. Then plugins in a sandbox of their own (ADR-0025) and
   rigid-flex boards (flexible parts with their own layers, checked, thin in
-  3D). The EasyEDA and Altium import wait for real files of the maintainer
-  to test against (the public EasyEDA interface refuses automated
-  clients). Then, chosen by the maintainer from the review of 2026-12-07:
+  3D). The EasyEDA and Altium import were planned against real files of the
+  maintainer; the maintainer struck them on 2026-12-12. Then, chosen by the maintainer from the review of 2026-12-07:
   the gaps of the KiCad import closed (chamfered pads, custom pads of
   several shapes, padstacks per inner layer, keep-out areas of footprints
   that move with the part, text boxes and tables, dashed lines, zone
@@ -1331,6 +1330,10 @@ missing from the Gerber profile. See ADR-0024.
   HTML assembly list, photorealistic 3D renders, Altium and EasyEDA/LCSC
   import, ordering data and prices, power distribution analysis, rigid-flex
   boards.
+- **Struck by the maintainer (2026-12-12):** the EasyEDA and Altium
+  import, the GitHub integration (hidden since v0.14.1, `EW_ENABLE_GITHUB=1`)
+  and code signing of the release packages. They come back only if the
+  maintainer brings them up again.
 - **Collaboration (several people on one design):** taken off the plan by
   the maintainer. It is taken up again, and planned properly, only once
   v1.0.0 runs cleanly in the maintainer's daily work.
@@ -1381,4 +1384,5 @@ missing from the Gerber profile. See ADR-0024.
 | 2026-12-07 | v0.41      | Plugins in a sandbox of their own (ADR-0025): commands of JavaScript plugins in the command palette, engine calls checked against read/edit permissions. Rigid-flex boards: flexible parts with their own copper layers, five design rules checks, pours stop at them, thin polyimide in 3D. EasyEDA and Altium import wait for real test files.                                                                                                           |
 | 2026-12-07 | v0.42      | v0.27.0: plugins and rigid-flex boards, and the review list of 2026-12-07 (maintainer: "finish your part"): KiCad import gaps closed, net ties, keep-out areas of footprints, manufacturability checks and board makers, Electron 45.6.1. Left for after v1.0: KiCad 5 schematics, Eagle dimensions, OCR, editable panels, test point coverage, thermal and signal integrity analysis, back drilling.                                                      |
 | 2026-12-11 | v0.43      | v0.28.0 before the maintainer's small project: library picker, box symbols from pin lists, item menu and keys in the library editor; live 3D in tiles with fingerprints and a fitted depth range (no copper through the mask); pours of the layout editor kept between updates.                                                                                                                                                                            |
+| 2026-12-12 | v0.44      | Struck by the maintainer: EasyEDA and Altium import, the GitHub integration and code signing.                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-11-16 | v0.27      | M15 complete: v0.16.0 with blind, buried and microvias, push and shove, the impedance calculator with the working modes, differential pairs, length matching, teardrops, stitching vias, channels and assembly variants. Back drilling deferred (ADR-0016).                                                                                                                                                                                                |
